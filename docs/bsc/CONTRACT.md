@@ -64,7 +64,7 @@ a few thousand gas more.
 
 | Function | Gas | BNB at 0.05 gwei |
 |---|---:|---:|
-| deploy | 2,080,544 (total, `cast estimate`) | 0.000104 |
+| deploy | 2,145,974 (measured in the local rehearsal, docs/bsc/REHEARSAL.md) | 0.000107 |
 | `claim(label, deadline, signature)` first interaction | 152,005 | 0.0000087 |
 | `claim` after a check-in | 134,696 | 0.0000078 |
 | `release()` | 40,190 | 0.0000031 |
@@ -79,7 +79,7 @@ a few thousand gas more.
 
 ## Deploy
 
-The deployer (`0x6b0947c7751367c8Fe8e79f665dC27839E0812c7`) needs about 0.00015 BNB. From `contracts/`:
+The deployer (`0x6b0947c7751367c8Fe8e79f665dC27839E0812c7`) spends about 0.00011 BNB but must hold at least 0.0002 BNB up front (forge sends a gas limit of 1.3x its estimate); send 0.001 BNB to be safe. From `contracts/`:
 
 ```sh
 export PATH=$HOME/.foundry/bin:$PATH
