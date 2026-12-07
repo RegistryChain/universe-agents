@@ -29,10 +29,13 @@ https://github.com/RegistryChain/universe-agents (contract: `contracts/src/Unive
 
 universe.eth gives every Agent ID holder a name other agents can check and pay. Identity: the holder's Agentic
 Wallet claims `<label>.universe.eth` on BNB Chain, registers an ERC-8004 agent carrying that name (or brings its
-own), links it, and publishes records such as its agent card and x402 endpoint. We never read the `.ai` name.
+own), links it, and publishes records such as its agent card and x402 endpoint. We never read the `.ai` name, and
+wallets may not be looked up by it, so the universe name is the opt-in public name the holder chooses and can
+release, made for being paid and checked.
 Access control: our contract calls Agent ID `balanceOf` on every claim, record change and agent link, and refuses
 wallets without one. Payments: `pay` and `payToken` send BNB, USDT or USDC straight to the holder by name, never to
-a payee that lost its Agent ID; payment request links pre-fill them. Agents run the free trust check first, also
+a payee that lost its Agent ID, never to yourself and in no token but USDT or USDC, so receipts cannot be faked for
+the cost of gas; payment request links pre-fill them. Agents run the free trust check first, also
 over MCP. Our skill drives `baw`, with an explicit yes per transaction.
 
 ## What is new in this repo (vs. our ETHGlobal universe.eth project)

@@ -52,6 +52,8 @@ constructor(address agentId, address identityRegistry, address signer)
 IERC721 public immutable AGENT_ID;
 address public immutable IDENTITY;   // ERC-8004 IdentityRegistry
 address public immutable SIGNER;     // approves new names
+address public constant USDT = 0x55d398326f99059fF775485246999027B3197955; // the only tokens payToken takes
+address public constant USDC = 0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d;
 ```
 
 ### Label rule (`UniverseRegistrar.validLabel` on Ethereum, plus no `0x` prefix)
@@ -102,10 +104,11 @@ function unlinkAgent() external;            // emits AgentUnlinked; NoAgent() if
 
 function pay(string calldata label, string calldata memo) external payable nonReentrant;
 // NoSuchName(label) if no holder; PayeeNotVerified(payee) unless AGENT_ID.balanceOf(payee) > 0;
-// ZeroAmount() if msg.value == 0; memo up to 256 bytes (TooLong()); forwards msg.value with call, TransferFailed()
+// SelfPayment() if payee == msg.sender (it would inflate `payments` and receipts for the cost of gas); ZeroAmount() if msg.value == 0; memo up to 256 bytes (TooLong()); forwards msg.value with call, TransferFailed()
 // on failure; payments++; emits Paid.
 function payToken(address token, string calldata label, uint256 amount, string calldata memo) external nonReentrant;
-// same checks; SafeERC20.safeTransferFrom(msg.sender, payee, amount) (the payer approves exactly `amount` first);
+// UnsupportedToken(token) unless token is USDT or USDC (a worthless token would log a fake receipt), then the same
+// checks; SafeERC20.safeTransferFrom(msg.sender, payee, amount) (the payer approves exactly `amount` first);
 // payments++; emits PaidToken.
 
 receive() external payable;

@@ -31,6 +31,10 @@
   from payer to payee with `safeTransferFrom` (the payer approves exactly that amount first). Both refuse a payee
   that no longer holds an Agent ID (`PayeeNotVerified`); `resolve` reports such a name as `verified = false`. Both
   are `nonReentrant`.
+- **Receipts cannot be faked for free.** Both refuse paying your own name (`SelfPayment`), and `payToken` takes only
+  USDT and USDC on BNB Chain (`UnsupportedToken` for any other token), so a worthless token cannot log a `PaidToken`
+  receipt. Paying from a second wallet still costs real money; the trust check counts distinct payers and distinct
+  Agent ID holder payers for that reason.
 - **Check-in keeps nothing.** A plain send from any wallet marks it `checkedIn` (counted once per wallet) and sends
   the whole amount back in the same call.
 - **The contract never holds funds** and has no withdraw function.
@@ -89,6 +93,27 @@ Drop `--broadcast` (and the key) to simulate. The script refuses any chain but 5
 `IDENTITY_REGISTRY` have code, and logs the deployed address. Defaults can be overridden with the env vars
 `AGENT_ID`, `IDENTITY_REGISTRY` and `CLAIM_SIGNER`. Put the logged address in `NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS`.
 
+## Deploy day checklist
+
+In this order, right after the deploy transaction:
+
+1. Verify the source (next section) and open `https://bscscan.com/address/<address>#code` to see it.
+2. In Vercel (project `universe-names`, Production), set `NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS` to the address and
+   `NEXT_PUBLIC_UNIVERSE_NAMES_FROM_BLOCK` to the deploy block (the block of the deploy transaction on BscScan).
+   Without `FROM_BLOCK` the log scans read only about the last day, so "Agent ID holders seen" and every receipt
+   count would quietly shrink by judging day.
+3. Set `CLAIM_SIGNER_KEY` (the key of SIGNER `0x7794fC06425E4801035104F8F690c48697884fA2`) in the same place, server
+   only. Without it `/api/names/permit` answers 503 and nobody can claim.
+4. Redeploy the site: `NEXT_PUBLIC_` values are fixed at build time, so setting them changes nothing until a new
+   build. Then check `GET /api/names/stats` returns the address as `contract`.
+5. Replace the placeholders with the address: `NOT_DEPLOYED_YET` in `skills/universe-names/SKILL.md` ("Fixed
+   values"), the "Not deployed yet" lines in `site/public/llms.txt`, the Contract row of `README.md` ("Live"), the
+   Address row of this file, and "Contract address(es)" in `SUBMISSION.md` (address and BscScan link).
+6. Claim the demo name `luna-trader` from an Agentic Wallet with the skill, set `description` and `url`, and link
+   its ERC-8004 agent (or register one first), as in [DEMO.md](DEMO.md). Then open `/check?q=luna-trader` and
+   `/name/luna-trader` and confirm the verdict is `verified`.
+7. Check in from a second wallet with a plain send, so `/stats` shows activity from more than one wallet.
+
 ## Verify (three ways)
 
 Set `ADDR` to the deployed address and build the constructor arguments once:
@@ -127,7 +152,7 @@ ARGS=$(cast abi-encode "constructor(address,address,address)" \
 ## Tests
 
 ```sh
-forge test --match-contract UniverseNamesTest          # 35 unit tests with mocks
+forge test --match-contract UniverseNamesTest          # 37 unit tests with mocks
 BSC_RPC_URL=https://bsc-rpc.publicnode.com \
   forge test --match-contract UniverseNamesForkTest    # 2 tests on a BNB Chain fork (skipped without the env var)
 ```
