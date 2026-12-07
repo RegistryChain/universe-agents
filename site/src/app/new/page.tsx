@@ -249,7 +249,7 @@ export default function CreateAgentPage() {
               <dt>Network</dt>
               <dd>Ethereum</dd>
               <dt>Owner</dt>
-              <dd>{address ? <code>{address}</code> : 'The wallet you log in with'}</dd>
+              <dd>{address ? <code>{address}</code> : 'The wallet you connect'}</dd>
             </dl>
             <details>
               <summary>Registration file</summary>
@@ -280,7 +280,7 @@ export default function CreateAgentPage() {
           </button>
         ) : (
           <button className="btn" disabled={status.kind === 'busy' || (!!address && !!error)} onClick={() => void create()} type="button">
-            {address ? 'Create agent' : 'Log in with wallet'}
+            {address ? 'Create agent' : 'Connect wallet'}
           </button>
         )}
       </div>

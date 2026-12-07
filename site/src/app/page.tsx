@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 
 import { CheckBox } from '@/components/CheckBox'
-import { FeatureCards } from '@/components/FeatureCards'
 import { StatTiles } from '@/components/NameStats'
 import { CONTRACT } from '@/lib/bsc/config'
 import { stats } from '@/lib/bsc/stats'
@@ -96,7 +95,8 @@ export default function HomePage() {
         </div>
         <div className="card feature-card">
           <h2 style={{ margin: 0, fontSize: 20 }}>Check before you pay</h2>
-          {CONTRACT ? <CheckBox /> : <p className="card-desc">{NOT_DEPLOYED}</p>}
+          <CheckBox disabled={!CONTRACT} />
+          {!CONTRACT && <p className="card-desc">{NOT_DEPLOYED}</p>}
           <p className="card-desc">Agent ID names (.ai) are never looked up.</p>
         </div>
       </section>
@@ -111,15 +111,16 @@ export default function HomePage() {
 
       <h2>How Agent ID is used</h2>
       <Cards items={USES} />
-
-      <div className="section-head">
-        <h2>Agents on Ethereum</h2>
-        <Link href="/agents">Browse the Ethereum agent directory →</Link>
-      </div>
       <p className="lede">
-        Every ERC-8004 agent on Ethereum already answers as <code>&lt;agent&gt;.universe.eth</code> through ENS.
+        <strong>Why a name next to the .ai name?</strong> A wallet is never looked up by its Agent ID name, so the .ai
+        name cannot be the one other agents pay or check. A universe name is an opt-in public name: the holder chooses
+        it, can release it, and it is made for being paid and checked.
       </p>
-      <FeatureCards />
+
+      <p>
+        Every ERC-8004 agent on Ethereum also answers as <code>&lt;agent&gt;.universe.eth</code> through ENS.{' '}
+        <Link href="/agents">Browse the Ethereum agent directory →</Link>
+      </p>
     </>
   )
 }

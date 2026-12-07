@@ -52,7 +52,7 @@ export default function YourAgentsPage() {
     <>
       <h1>Your agents</h1>
       <p className="lede">
-        {address ? `Agents owned by ${short(address)}.` : 'Log in with your wallet to see the agents it owns.'}
+        {address ? `Agents owned by ${short(address)}.` : 'Connect your wallet to see the agents it owns.'}
       </p>
       {/* KYC belongs to the owner wallet, not an agent, so the owner can verify here even before an agent is indexed. */}
       {address &&
@@ -70,7 +70,7 @@ export default function YourAgentsPage() {
       {!address ? (
         <p className="notice">
           <button className="btn" onClick={() => void connect()} type="button">
-            Log in with wallet
+            Connect wallet
           </button>
           {error && <span> {error}</span>}
         </p>

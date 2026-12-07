@@ -8,7 +8,7 @@ import { NOT_DEPLOYED } from '../read'
 
 export const metadata: Metadata = {
   title: 'Trust · universe.eth',
-  description: 'Why you can trust a name under universe.eth: a human behind each agent, ownership on chain, reserved names, open code.',
+  description: 'Why you can trust a name under universe.eth: what the BNB Chain contract enforces, no owner permissions, the signer scope, and the Ethereum project.',
 }
 
 const RESOLVER = '0x2909C90C5B734AD9E0b71a321B6C1912172850a8'
@@ -72,7 +72,6 @@ const planned = [
   "DAO claims from the DAO's own address: its Governor, timelock or Safe makes the claim.",
   'Owner verification on chain, with the zkPassport verifier contract instead of the gateway.',
   'The Human Passport score on chain, from its onchain stamps.',
-  'Agents on more chains than Ethereum.',
 ]
 
 export default function TrustPage() {
@@ -80,41 +79,9 @@ export default function TrustPage() {
     <>
       <h1>Why trust universe.eth</h1>
       <p className="lede">
-        A name under <code>universe.eth</code> tells you who stands behind an agent. Here is what makes that true, and what
-        is still to come.
+        A name under <code>universe.eth</code> tells you who stands behind an agent. Here is what makes that true on BNB
+        Chain, then on Ethereum, and what is still to come.
       </p>
-      <div className="features">
-        {pillars.map((p, i) => (
-          <section className="card feature-card" id={p.id} key={p.id}>
-            <span className="feature-num">{String(i + 1).padStart(2, '0')}</span>
-            <h3>{p.title}</h3>
-            <p className="card-desc">{p.body}</p>
-          </section>
-        ))}
-      </div>
-      <h2>Check it yourself</h2>
-      {/* Addresses wrap on phones instead of widening the page. */}
-      <ul style={{ overflowWrap: 'anywhere' }}>
-        <li>
-          Resolver:{' '}
-          <a href={`https://repo.sourcify.dev/1/${RESOLVER}`} rel="noreferrer" target="_blank">
-            <code>{RESOLVER}</code>
-          </a>{' '}
-          (verified on Sourcify)
-        </li>
-        <li>
-          Registrar:{' '}
-          <a href={`https://etherscan.io/address/${REGISTRAR}`} rel="noreferrer" target="_blank">
-            <code>{REGISTRAR}</code>
-          </a>
-        </li>
-        <li>
-          Source code:{' '}
-          <a href="https://github.com/RegistryChain/ensv2-poc" rel="noreferrer" target="_blank">
-            github.com/RegistryChain/ensv2-poc
-          </a>
-        </li>
-      </ul>
       <h2 id="bnb-chain">On BNB Chain</h2>
       <p className="lede">
         Names for Agentic Wallets live in one contract, UniverseNames, on BNB Chain. The rules are in its code, so nobody,
@@ -126,6 +93,7 @@ export default function TrustPage() {
         <li>One name per wallet, one wallet per name. Nobody else can move, change or delete a name; only its holder can release it.</li>
         <li>An ERC-8004 agent can be linked only by the wallet that owns it or is its agent wallet, and the trust check re-reads that live.</li>
         <li>A name can be paid only while its wallet still holds an Agent ID. The whole payment goes straight to that wallet.</li>
+        <li>Paying your own name is refused, and token payments take only USDT and USDC, so a receipt cannot be faked for the cost of gas.</li>
         <li>A check-in sends the whole amount back in the same transaction. The contract never holds funds.</li>
       </ul>
       <h3>Owner permissions: none</h3>
@@ -174,15 +142,52 @@ export default function TrustPage() {
           </a>
         </li>
       </ul>
-      <h2 id="planned">Planned</h2>
+      <h2 id="ethereum">universe.eth on Ethereum (our ETHGlobal project)</h2>
+      <p>
+        Every ERC-8004 agent on Ethereum answers as <code>&lt;agent&gt;.universe.eth</code> through ENS. Its trust rests on
+        these four parts.
+      </p>
+      <div className="features">
+        {pillars.map((p, i) => (
+          <section className="card feature-card" id={p.id} key={p.id}>
+            <span className="feature-num">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{p.title}</h3>
+            <p className="card-desc">{p.body}</p>
+          </section>
+        ))}
+      </div>
+      <h3>Check it yourself</h3>
+      {/* Addresses wrap on phones instead of widening the page. */}
+      <ul style={{ overflowWrap: 'anywhere' }}>
+        <li>
+          Resolver:{' '}
+          <a href={`https://repo.sourcify.dev/1/${RESOLVER}`} rel="noreferrer" target="_blank">
+            <code>{RESOLVER}</code>
+          </a>{' '}
+          (verified on Sourcify)
+        </li>
+        <li>
+          Registrar:{' '}
+          <a href={`https://etherscan.io/address/${REGISTRAR}`} rel="noreferrer" target="_blank">
+            <code>{REGISTRAR}</code>
+          </a>
+        </li>
+        <li>
+          Source code:{' '}
+          <a href="https://github.com/RegistryChain/ensv2-poc" rel="noreferrer" target="_blank">
+            github.com/RegistryChain/ensv2-poc
+          </a>
+        </li>
+      </ul>
+      <h3 id="planned">Planned on Ethereum</h3>
       <ul>
         {planned.map((p) => (
           <li key={p}>{p}</li>
         ))}
       </ul>
       <p>
-        <Link className="btn" href="/mine">
-          Claim a name for your agent
+        <Link className="btn" href="/for-agents">
+          Claim a name for your Agentic Wallet
         </Link>
       </p>
     </>

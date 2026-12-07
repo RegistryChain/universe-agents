@@ -22,7 +22,7 @@ type State = { kind: 'idle' } | { kind: 'busy'; note: string } | { kind: 'error'
 const errorText = (err: unknown) => (err instanceof Error ? ((err as { shortMessage?: string }).shortMessage ?? err.message) : String(err))
 
 /**
- * Pays a verified name from the logged-in browser wallet on BNB Chain: `pay` for BNB, an exact approve then `payToken`
+ * Pays a verified name from the connected browser wallet on BNB Chain: `pay` for BNB, an exact approve then `payToken`
  * for USDT or USDC. `initial` (a payment request link) only fills the form; nothing is sent until the person clicks Pay.
  */
 export function PayForm({ label, holder, contract, initial }: { label: string; holder: Address; contract: Address; initial: Prefill }) {
@@ -143,7 +143,7 @@ export function PayForm({ label, holder, contract, initial }: { label: string; h
           </button>
         ) : (
           <button className="btn" onClick={() => void connect()} type="button">
-            Log in with wallet to pay
+            Connect wallet to pay
           </button>
         )}
       </p>

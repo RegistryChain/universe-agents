@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { CheckCard } from '@/components/CheckCard'
 import { check } from '@/lib/bsc/check'
+import { TOKENS } from '@/lib/bsc/config'
 
 import { read } from '../../read'
 import { prefill } from './calls'
@@ -25,12 +26,23 @@ export default async function PayPage({
   const { label } = await params
   const query = await searchParams
   const out = await read(async (deps) => ({ result: await check({ name: label }, deps), contract: deps.contract }), [label, query.memo])
+  const request = prefill(query)
   return (
     <>
       <h1>Pay by name</h1>
       <p className="lede">The trust check runs first. Only a verified name can be paid here.</p>
       {!out.ok ? (
-        <p className="notice">{out.message}</p>
+        <>
+          {/* Before deploy, still show what a payment request link asks for (as text; never a .ai refusal). */}
+          {out.status === 503 && request.amount && /^[a-z0-9-]{5,63}$/.test(label) && (
+            <p>
+              Payment request: <strong>{request.amount} {request.asset === 'BNB' ? 'BNB' : TOKENS[request.asset]}</strong> to{' '}
+              <code>{label}.universe.eth</code>
+              {request.memo && <>, memo &ldquo;{request.memo}&rdquo;</>}
+            </p>
+          )}
+          <p className="notice">{out.message}</p>
+        </>
       ) : (
         <>
           <CheckCard result={out.data.result} />

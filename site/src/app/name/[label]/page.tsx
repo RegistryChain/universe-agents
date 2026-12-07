@@ -11,7 +11,12 @@ export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ label: string }>
 
-export const metadata: Metadata = { title: 'Profile · universe.eth', description: 'A universe name on BNB Chain: its wallet, agent, records and receipts.' }
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { label } = await params
+  // Only a label-shaped value goes in the title; anything else (a .ai name, junk) gets the generic one.
+  const name = /^[a-z0-9-]{1,63}$/.test(label) ? `${label}.universe.eth` : 'Profile'
+  return { title: `${name} · universe.eth`, description: 'A universe name on BNB Chain: its wallet, agent, records and receipts.' }
+}
 
 /** A name's public profile. Records and the agent's registration file are written by others: rendered as text only. */
 export default async function NamePage({ params }: { params: Params }) {

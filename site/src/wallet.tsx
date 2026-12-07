@@ -6,7 +6,7 @@ import { coinbaseConnector, type Connector, discoverInjected, type Provider, wal
 
 type Wallet = {
   address: null | string
-  /** The logged-in wallet's EIP-1193 provider, to send transactions with. */
+  /** The connected wallet's EIP-1193 provider, to send transactions with. */
   provider: null | Provider
   error: null | string
   /** Opens the wallet picker. */
@@ -19,7 +19,7 @@ const Ctx = createContext<Wallet | null>(null)
 const LAST = 'universe.wallet'
 
 /**
- * Login with a wallet (EIP-1193): a browser extension, Coinbase Smart Wallet or a mobile wallet over WalletConnect.
+ * Connect a browser wallet (EIP-1193): a browser extension, Coinbase Smart Wallet or a mobile wallet over WalletConnect.
  * The address is enough to list what it owns, since ownership is public; the claim asks the wallet to sign.
  */
 export function WalletProvider({ children }: { children: React.ReactNode }) {
@@ -122,9 +122,9 @@ function WalletPicker({
   const hasInjected = connectors.some((c) => c.id.startsWith('injected:'))
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div aria-label="Log in with a wallet" aria-modal className="modal" onClick={(e) => e.stopPropagation()} role="dialog">
+      <div aria-label="Connect a wallet" aria-modal className="modal" onClick={(e) => e.stopPropagation()} role="dialog">
         <div className="modal-head">
-          <strong>Log in with a wallet</strong>
+          <strong>Connect a wallet</strong>
           <button aria-label="Close" className="btn btn-ghost" onClick={onClose} type="button">
             ×
           </button>
@@ -170,12 +170,12 @@ export const short = (address: string) => `${address.slice(0, 6)}…${address.sl
 export function WalletButton() {
   const { address, connect, disconnect } = useWallet()
   return address ? (
-    <button className="btn btn-ghost" onClick={disconnect} title="Log out" type="button">
+    <button className="btn btn-ghost" onClick={disconnect} title="Disconnect" type="button">
       {short(address)}
     </button>
   ) : (
     <button className="btn" onClick={() => void connect()} type="button">
-      Log in with wallet
+      Connect wallet
     </button>
   )
 }

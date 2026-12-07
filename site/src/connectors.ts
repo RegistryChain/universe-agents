@@ -1,5 +1,5 @@
 /**
- * The ways to log in, each giving an EIP-1193 provider: every browser wallet the page finds (EIP-6963),
+ * The ways to connect, each giving an EIP-1193 provider: every browser wallet the page finds (EIP-6963),
  * Coinbase Smart Wallet (passkey, works on any phone or browser without an extension) and, when a project ID is
  * set, WalletConnect (QR code for mobile wallets: MetaMask Mobile, Rainbow, Trust, Ledger Live...).
  * The SDKs load only when picked.

@@ -24,7 +24,8 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
         control the agent it linked, and who has paid it. Give a universe name or a 0x address. Agent ID names (.ai) are
         never looked up.
       </p>
-      {CONTRACT ? <CheckBox defaultValue={q} /> : !out && <p className="notice">{NOT_DEPLOYED}</p>}
+      <CheckBox defaultValue={q} disabled={!CONTRACT} />
+      {!CONTRACT && !out && <p className="notice">{NOT_DEPLOYED}</p>}
       {out && (out.ok ? <CheckCard payable result={out.data} /> : <p className="notice" role="alert">{out.message}</p>)}
       <p className="hint" style={{ marginTop: 20 }}>
         Agents get the same answer as JSON: <code>GET /api/names/check?name=&lt;name&gt;</code> or <code>?address=0x…</code>

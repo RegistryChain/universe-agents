@@ -24,7 +24,7 @@ export default async function AgentsPage({ searchParams }: { searchParams: Searc
     <>
       <h1>Every agent already has a name.</h1>
       <p className="lede">
-        ERC-8004 agents on Ethereum, each with <code>&lt;agent&gt;.universe.eth</code>. Log in with the wallet that
+        ERC-8004 agents on Ethereum, each with <code>&lt;agent&gt;.universe.eth</code>. Connect the wallet that
         owns an agent to see yours.
       </p>
       {total !== null && (

@@ -233,7 +233,7 @@ export function RentName({ agentId, agentName, owner }: { agentId: string; agent
       </div>
       {state.kind === 'busy' && <p className="notice">{state.note}</p>}
       {state.kind === 'error' && <p className="notice error">{state.message}</p>}
-      {!isOwner && <p className="notice">Log in with the wallet that owns this agent to rent its name.</p>}
+      {!isOwner && <p className="notice">Connect the wallet that owns this agent to rent its name.</p>}
       <p>
         <button className="btn" disabled={!ready} onClick={() => void rent()} type="button">
           {price === null ? 'Rent' : `Rent for ${usdc(price)} USDC`}
