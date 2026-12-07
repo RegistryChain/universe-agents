@@ -6,7 +6,7 @@ import { AI_REFUSAL, respond } from './input'
 import { claimTypedData, permit } from './permit'
 
 const holder = getAddress(vector.holder)
-const free = { holderOf: () => zeroAddress, balanceOf: () => 1n }
+const free = { holderOf: () => zeroAddress, balanceOf: () => 1n, labelOf: () => '' }
 
 describe('permit', () => {
   it('signs the shared vector: digest and signature match, and it recovers to the signer', async () => {
@@ -51,6 +51,7 @@ describe('permit', () => {
     ['rented on Ethereum, expired but in grace', { reads: free, getExpiry: () => BigInt(vector.now - 86_400) }, { label: 'luna-trader', holder }, 409, /already rented on Ethereum/],
     ['Ethereum down', { reads: free, getExpiry: () => Promise.reject(new Error('timeout')) }, { label: 'luna-trader', holder }, 503, /Ethereum is not answering/],
     ['no Agent ID', { reads: { ...free, balanceOf: () => 0n } }, { label: 'luna-trader', holder }, 403, /does not hold an Agent ID/],
+    ['wallet already has a name', { reads: { ...free, labelOf: () => 'other-name' } }, { label: 'luna-trader', holder }, 409, /already holds other-name\.universe\.eth/],
   ]
   for (const [what, o, input, status, message] of refusals) {
     it(`refuses: ${what}`, async () => {

@@ -67,6 +67,9 @@ export async function permit(input: { label?: unknown; holder?: unknown }, deps:
 
   const balance = await deps.client.readContract({ address: AGENT_ID, abi: agentIdAbi, functionName: 'balanceOf', args: [holder] })
   if (balance === 0n) throw new Refusal(`${holder} does not hold an Agent ID`, 403)
+  // One name per wallet: without this the claim reverts on chain (AlreadyNamed) after the holder paid gas.
+  const current = await deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'labelOf', args: [holder] })
+  if (current) throw new Refusal(`${holder} already holds ${current}${NAME_SUFFIX}; release it first`, 409)
 
   const deadline = BigInt(deps.now() + PERMIT_TTL)
   const signature = await privateKeyToAccount(deps.signerKey).signTypedData(claimTypedData(deps.contract, { holder, label, deadline }))
