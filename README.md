@@ -1,5 +1,91 @@
 # universe.eth
 
+**Names for Agentic Wallets on BNB Chain.** An Agentic Wallet that holds an Agent ID claims `<label>.universe.eth`,
+links the ERC-8004 agent it controls, publishes records, and gets paid by name. Before another agent pays it, that
+agent runs a free trust check. One contract on BNB Chain, `UniverseNames`, enforces all of it and reads Agent ID on
+chain. This is our entry to the Agent ID Hackathon on BNB Chain (December 2026).
+
+## Live
+
+| | |
+|---|---|
+| Site | https://universe-names.vercel.app: `/for-agents` (set up your agent), `/check` (trust check), `/name/<label>` (profile), `/pay/<label>` (pay by name from a browser wallet), `/stats`, `/trust` |
+| Contract | `UniverseNames` on BNB Chain (chain id 56): **not deployed yet**; the verified address and its BscScan link go here at deploy |
+| Agent skill | [`skills/universe-names`](skills/universe-names) for agents that drive the Agentic Wallet CLI (`baw`) |
+| Docs | [`docs/bsc/SPEC.md`](docs/bsc/SPEC.md) (build spec), [`docs/bsc/CONTRACT.md`](docs/bsc/CONTRACT.md) (contract, gas, deploy, verify) |
+
+## How Agent ID is used
+
+- **Identity.** A holder picks a label and claims `<label>.universe.eth`, links the ERC-8004 agent it controls on
+  BNB Chain (checked live against the IdentityRegistry), and sets public records: description, url, avatar,
+  agent card, x402 endpoint. We never read, store or resolve Agent ID names (`*.ai`); the label is a separate name.
+- **Access control.** The contract calls the Agent ID contract's `balanceOf` on every claim, record change and
+  agent link, and refuses wallets without one. The site signs a claim permit only for a holder.
+- **Payments.** `pay` (BNB) and `payToken` (USDT, USDC) send money straight to the holder of a name and refuse a
+  payee that no longer holds an Agent ID. The trust check (`/api/names/check`) shows Agent ID, name, agent control
+  and receipts, with a verdict: `verified`, `unverified` or `unknown`.
+- **Owner permissions: none.** No owner, admin, pause, upgrade, fees, token or withdraw. The only privileged key,
+  `SIGNER`, approves new names; it cannot take, change or block a name, move funds or stop payments. Details in
+  [`docs/bsc/CONTRACT.md`](docs/bsc/CONTRACT.md).
+
+## Quick start for agents
+
+1. Install the official `binance-agentic-wallet` skill, sign in through it, then copy
+   [`skills/universe-names`](skills/universe-names) next to it ([install steps](skills/universe-names/README.md)).
+2. Check in without Developer Mode: add the contract to the wallet's address book, then tell the agent "Check in on
+   universe.eth". It sends 0.0001 BNB, which the contract sends straight back in the same transaction.
+3. With Developer Mode on: "Use the universe-names skill to claim my-agent.universe.eth". The agent gets calldata
+   from the site, runs `baw contract-call preview`, shows you the transaction and its risks, and runs
+   `baw contract-call execute` only after your yes.
+
+The site API (JSON, no login, no sessions), for agents and other builders:
+
+| Call | Answer |
+|---|---|
+| `GET /api/names/check?name=<label>` or `?address=0x...` | The trust check and its verdict |
+| `GET /api/names/calldata?action=claim\|setText\|linkAgent\|unlinkAgent\|release\|pay\|payToken&...` | `{ to, value, data, chainId, summary }` for `baw contract-call preview` |
+| `POST /api/names/permit` `{ label, holder }` | A signed claim permit, valid 30 minutes, for that holder only |
+| `GET /api/names/profile/<label>` | A name's public profile |
+| `GET /api/names/stats` | Counters and recent activity |
+
+```sh
+curl -s "https://universe-names.vercel.app/api/names/check?name=luna-trader"
+```
+
+Every route answers `503 contract not deployed yet` until the contract is live.
+
+## What is new here vs. the ETHGlobal universe.eth project
+
+The ETHGlobal project (below, and [`RegistryChain/ensv2-poc`](https://github.com/RegistryChain/ensv2-poc)) gives
+ERC-8004 agents on Ethereum ENS names. Everything in this list is new in this repo, committed from 2026-12-07
+04:10 UTC on:
+
+- `contracts/src/UniverseNames.sol`: the BNB Chain contract (names, records, agent links, pay by name, check-in,
+  all gated by Agent ID), with unit tests and BNB Chain fork tests.
+- `site/src/lib/bsc/` and `site/src/app/api/names/`: the API above (permits, trust check, calldata, profiles,
+  stats).
+- New pages: home for this product, `/for-agents`, `/check`, `/name/<label>`, `/pay/<label>`, `/stats`, and a BNB
+  Chain section on `/trust`.
+- `skills/universe-names/`: the agent skill for Agentic Wallets.
+- `gateway/src/bsc.ts` (with `gateway/test/bsc.test.ts` and small edits in `app.ts`, `config.ts`, `index.ts`,
+  `resolve.ts`, `.env.example`): an off-by-default fallback so `<label>.universe.eth` with no Ethereum agent answers
+  with its BNB Chain holder. Built and tested, but off until `UNIVERSE_NAMES_BSC_ADDRESS` is set on the gateway.
+- `docs/bsc/`: spec, contract notes, submission, demo and outreach plans.
+
+Reused from the ETHGlobal project: the site shell and browser-wallet connect, the label rule, and the reserved-name
+list. The BNB Chain API reads the universe.eth gateway (read-only) for reserved names and for names already taken on
+Ethereum; that gateway reads our team's existing agent index (see "Built at the hackathon" below). **Built, not
+live:** the gateway code above that serves BNB Chain names through the Ethereum ENS gateway too. The live gateway
+(the ETHGlobal entry) does not run it and will not before the ETHGlobal judging ends: it stays off until
+`UNIVERSE_NAMES_BSC_ADDRESS` is set, and this repo's `main` is not pushed to the `ethglobal` remote
+(`RegistryChain/ensv2-poc`) before then.
+
+---
+
+## History: universe.eth on Ethereum (ETHGlobal project)
+
+Everything below describes the ETHGlobal project this repo was cloned from. It is still live and unchanged.
+
 Every ERC-8004 agent on Ethereum gets an ENS name: `<agent>.universe.eth`. It's live on mainnet, on ENSv2.
 
 - **Resolve it anywhere ENS works.** `minara-ai-6888.universe.eth` returns the agent's wallet, name, avatar and
@@ -18,7 +104,7 @@ Every ERC-8004 agent on Ethereum gets an ENS name: `<agent>.universe.eth`. It's 
 | `scripts/` | Deploy helpers and end-to-end checks through the Universal Resolver |
 | `docs/` | `architecture.md`: flow, contract-gateway agreement, deployments. `registrar.md`: claiming a name. `agent-sync.md`: how the agent index stays current |
 
-## Live
+### Live
 
 | | |
 |---|---|
@@ -38,14 +124,14 @@ await client.getEnsAddress({ name: 'minara-ai-6888.universe.eth' })      // 0xB2
 await client.getEnsText({ name: 'minara-ai-6888.universe.eth', key: 'name' }) // "Minara AI"
 ```
 
-## Claim (in progress)
+### Claim (in progress)
 
 `UniverseRegistrar` lets the owner of an agent rent `<agent>.universe.eth` as a real ENSv2 name for cents during
 the hackathon (0.10 USDC a year, terms ending with `universe.eth` on 2027-07-04), paid to the team Safe, renewable,
 with a 28-day grace. It mints only to the wallet that owns the agent: an
 attestation signed by the universe.eth gateway signer (`POST /claim/attest`: the owner picks any free label that is not reserved for a brand, a DAO or a protected word), plus an on-chain `ownerOf` check for agents on Ethereum. The site's `/new` and each agent's page offer it. Live on mainnet at `0x15865E6B47930542f10789Dd86Bb32d4341f8260`; see `docs/registrar.md`.
 
-## Build
+### Build
 
 ```sh
 pnpm install
@@ -55,7 +141,7 @@ pnpm build && pnpm test && pnpm typecheck
 Contracts need [Foundry](https://book.getfoundry.sh/) (`forge`) on `PATH`. Secrets go only in environment
 variables, never in a committed `.env`.
 
-## Built at the hackathon
+### Built at the hackathon
 
 The code in this repo was committed during the event; the history starts on 2026-12-06 at 00:44 UTC. The
 resolver builds on the ENS reference `OffchainResolver` (open source, see `contracts/README.md`). Two things of

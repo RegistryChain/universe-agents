@@ -34,7 +34,8 @@ one contract on BNB Chain that reads Agent ID on chain.
 | Agent ID (SPACE ID) | `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`, `name()` = "SPACE ID Agent ID", no `totalSupply` |
 | ERC-8004 IdentityRegistry on BNB Chain | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` (proxy), `name()` = "AgentIdentity", has `ownerOf(uint256)` and `getAgentWallet(uint256)` |
 | Gas price | ~0.05 gwei: a claim costs a fraction of a cent |
-| Public RPC | `https://bsc-rpc.publicnode.com` (fallback `https://bsc-dataseed.bnbchain.org`) |
+| Public RPC | `https://bsc-rpc.publicnode.com` (fallback `https://bsc-dataseed.bnbchain.org`). **`eth_getLogs` is capped at 10,000 blocks per call** (checked 2026-12-07), and old state is pruned (no `eth_call` at old blocks) |
+| Agent ID holders | 1,042 in total on 2026-12-07 04:20 UTC (first mint after 2026-11-23 14:45 UTC, none before; 255 in the last 24 h) |
 | USDT / USDC on BNB Chain | `0x55d398326f99059fF775485246999027B3197955` / `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` (18 decimals both) |
 | Claim signer (our key, not the ENS gateway key) | `0x7794fC06425E4801035104F8F690c48697884fA2` |
 | Deployer | `0x6b0947c7751367c8Fe8e79f665dC27839E0812c7` |
@@ -53,9 +54,11 @@ address public immutable IDENTITY;   // ERC-8004 IdentityRegistry
 address public immutable SIGNER;     // approves new names
 ```
 
-### Label rule (same as `UniverseRegistrar.validLabel` on Ethereum)
+### Label rule (`UniverseRegistrar.validLabel` on Ethereum, plus no `0x` prefix)
 
-5 to 63 bytes, only `a-z`, `0-9` and `-`, no leading or trailing `-`. `labelhash = keccak256(bytes(label))`.
+5 to 63 bytes, only `a-z`, `0-9` and `-`, no leading or trailing `-`, and not starting with `0x` (so no label looks
+like a lowercase wallet address and catches a payment meant for that address). `labelhash = keccak256(bytes(label))`.
+The site's `parseLabel` refuses a `0x` label with 400 on every route that takes a name.
 
 ### State
 
@@ -88,7 +91,8 @@ function claim(string calldata label, uint256 deadline, bytes calldata signature
 function release() external;               // frees the caller's name; NoName() if none; clears text records is NOT
                                            // required (records are keyed by holder); emits NameReleased.
 function setText(string calldata key, string calldata value) external;
-// NotAgentIdHolder unless holder; key 1..64 bytes, value up to 1024 bytes (TooLong()); emits TextChanged.
+// NotAgentIdHolder unless holder; EmptyKey() if key is empty; key up to 64 bytes, value up to 1024 bytes (TooLong());
+// emits TextChanged.
 
 function linkAgent(uint256 agentId) external;
 // NotAgentIdHolder unless holder; NotAgentController(agentId) unless IDENTITY.ownerOf(agentId) == msg.sender
@@ -175,6 +179,10 @@ Put this exact list in `site/src/lib/bsc/abi.ts` as `universeNamesAbi` (and keep
 ]
 ```
 
+The compiled ABI also has `eip712Domain()` and the `EIP712DomainChanged` event (ERC-5267, inherited from
+OpenZeppelin `EIP712`), `receive()` and the custom errors; the site does not need them. Deploy, gas and
+verification: [CONTRACT.md](CONTRACT.md).
+
 ## Site (Next.js, `site/`): environment
 
 | Variable | Use |
@@ -187,25 +195,41 @@ Put this exact list in `site/src/lib/bsc/abi.ts` as `universeNamesAbi` (and keep
 ## Site API (all JSON, no login, no sessions; under `site/src/app/api/names/`)
 
 - `POST /api/names/permit` body `{ label, holder }` → `200 { label, holder, deadline, signature, contract, chainId: 56 }`.
-  Checks in order, each refusal a 4xx with `{ message }`: label rule; `.ai` refused; reserved list
+  Checks in order, each refusal a 4xx with `{ message }`: `.ai` refused (first, on any input, so it gets its own
+  message: a `.ai` label would otherwise fail the label rule); label rule (and `holder` is an address); reserved list
   (the gateway's `GET /claim/reserved/<label>`, as `site/src/app/api/reserved/[label]/route.ts` already does); label already claimed on chain;
-  label already an agent name on Ethereum (gateway `GET /agents/<label>.universe.eth` returns 200); holder holds an
-  Agent ID (`balanceOf` on chain). Deadline = now + 30 minutes. Signature = EIP-712 above, signed with
+  label already an agent name on Ethereum (gateway `GET /agents/<label>.universe.eth` returns 200); label rented on
+  Ethereum through `UniverseRegistrar` (`getExpiry(uint256(labelhash))` on the universe.eth subregistry
+  `0x4182bF644630131B6142f370427330ea943fe09d` is nonzero and now is before expiry + 28-day grace; Ethereum not
+  answering is 503, fail closed); holder holds an Agent ID (`balanceOf` on chain). Deadline = now + 30 minutes. Signature = EIP-712 above, signed with
   `CLAIM_SIGNER_KEY` through viem `signTypedData`. Anyone may ask for a permit for any holder: it is useless unless
-  that holder itself sends the claim.
+  that holder itself sends the claim. A gateway outage refuses the permit with 503 (fail closed).
+  Shared vector: `test/vectors/universe-names-permit.json` (digest must equal the contract's `permitDigest`).
 - `GET /api/names/check?name=<label or label.universe.eth>` or `?address=0x...` → the trust check:
   `{ query, address, label, name, holdsAgentId, verified, agentLinked, agentId, agentStillControlled, checkedIn,
   paymentsReceived, distinctPayers, distinctHolderPayers, firstSeen, verdict: "verified" | "unverified" | "unknown",
   reasons: string[] }`. `.ai` input → 400 "Agent ID names are not looked up". Payment counts come from `Paid` and
-  `PaidToken` logs to that address.
+  `PaidToken` logs to that address, leaving out self-payments (`from` == `to`), which cost only gas. `agentId` is a decimal string or null; `firstSeen` is the block number of the
+  wallet's first logged interaction or null; `label`/`name`/`address` are null for an unclaimed name. Verdict:
+  `verified` = holds an Agent ID, has a name, and still controls any linked agent; `unknown` = neither an Agent ID
+  nor a name; else `unverified`.
 - `GET /api/names/calldata?action=claim|setText|linkAgent|unlinkAgent|release|pay|payToken&...` → `{ to, value,
   data, chainId: 56, summary }`, so an agent without an ABI encoder can build `baw contract-call preview` input.
-  `claim` takes `label`, `holder` and fetches its own permit.
+  `value` is wei as a decimal string. Params: claim `label, holder` (fetches its own permit); setText `key, value`;
+  linkAgent `agentId`; unlinkAgent, release none; pay `label, amount, memo?`; payToken `token, label, amount, memo?`.
+  `amount` is in whole BNB / tokens (`0.5`, 18 decimals); `token` is the USDT or USDC address above. pay/payToken
+  refuse a name that is unclaimed (404) or whose holder lost its Agent ID (409). payToken's summary says to approve
+  exactly `amount` first (no approve calldata here).
 - `GET /api/names/stats` → `{ contract, names, checkIns, payments, holders (distinct Agent ID holders that
   interacted), recent: [{ type, wallet, label, txHash, blockNumber }] }` from contract counters plus logs.
 - `GET /api/names/profile/<label>` → public profile: label, holder, verified, agent (id + registration JSON fetched
   from `tokenURI` when it is https/ipfs/data), text records (`description`, `url`, `avatar`, `agent-card`, `x402`),
-  receipts summary.
+  receipts summary. Shape: `{ label, name, holder, verified, checkedIn, agent: null | { id, stillControlled,
+  tokenURI, registration, untrusted: true }, text: { description, url, avatar, agent-card, x402 }, receipts:
+  { paymentsReceived, distinctPayers, distinctHolderPayers } }`; 404 when unclaimed. `registration` and `text` values
+  are untrusted: render as text.
+- Every route answers 503 `{ message: "contract not deployed yet" }` while `NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS` is
+  unset, and 502 when BNB Chain does not answer.
 
 ## Site pages
 
@@ -224,11 +248,15 @@ Put this exact list in `site/src/lib/bsc/abi.ts` as `universeNamesAbi` (and keep
 
 `SKILL.md` for agents that drive `baw` (Binance Agentic Wallet CLI): check, claim, link, set records, pay by name,
 check-in. Every transaction goes `baw contract-call preview` → show the parsed tx and risks → explicit user yes →
-`baw contract-call execute`. Never skip confirmation, never handle keys. Calldata from `/api/names/calldata`.
+`baw contract-call execute`. Never skip confirmation, never handle keys. Calldata from `/api/names/calldata`,
+decoded locally (`scripts/approve-data.mjs --decode`) and matched to the user's request before the preview; the
+API's `summary` is never trusted for what the call does.
 
 ## Name format and Ethereum
 
 `<label>.universe.eth` is the display form. On Ethereum, `universe.eth` already resolves agent names through our
-signed gateway; serving BNB Chain names there too is planned after the ETHGlobal judging ends (the ENS gateway is
-the live ETHGlobal entry and is not changed from this repo before then). Until then the name is resolved by this
-site's API and the contract's `resolve`.
+signed gateway. Serving BNB Chain names there too is built in `gateway/src/bsc.ts` (a fallback for labels no
+Ethereum agent has; Ethereum agent names always win) and off until `UNIVERSE_NAMES_BSC_ADDRESS` is set. The ENS
+gateway is the live ETHGlobal entry: the fallback is not switched on, and this repo's `main` is not pushed to the
+`ethglobal` remote, before the ETHGlobal judging ends. Until then the name is resolved by this site's API and the
+contract's `resolve`.
