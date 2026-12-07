@@ -92,6 +92,7 @@ export const walletConnectConnector: Connector | null = WALLETCONNECT_PROJECT_ID
           walletConnect = (await EthereumProvider.init({
             projectId: WALLETCONNECT_PROJECT_ID,
             chains: [1],
+            optionalChains: [56],
             showQrModal: true,
             metadata: { ...APP, icons: [] },
           })) as unknown as Provider

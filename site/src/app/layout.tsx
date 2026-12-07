@@ -13,7 +13,8 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' })
 
 export const metadata: Metadata = {
   title: 'Agents on universe.eth',
-  description: 'Every ERC-8004 agent on Ethereum has a name under universe.eth. Log in with your wallet and see yours.',
+  description:
+    'Give your Agentic Wallet a name every agent can check: universe names on BNB Chain for Agent ID holders, paid by name. Every ERC-8004 agent on Ethereum has one too.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -29,6 +30,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </span>
             </Link>
             <nav>
+              <Link href="/check">Check</Link>
+              <Link href="/for-agents">For agents</Link>
+              <Link href="/stats">Stats</Link>
               <Link href="/agents">Agents</Link>
               <Link href="/mine">Your agents</Link>
               <Link href="/new">Create agent</Link>

@@ -1,0 +1,59 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+
+import type { CheckResult } from '@/lib/bsc/check'
+
+import { CheckCard } from './CheckCard'
+
+const W = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
+
+const VERIFIED: CheckResult = {
+  query: 'luna-trader',
+  address: W,
+  label: 'luna-trader',
+  name: 'luna-trader.universe.eth',
+  holdsAgentId: true,
+  verified: true,
+  agentLinked: false,
+  agentId: null,
+  agentStillControlled: false,
+  checkedIn: true,
+  paymentsReceived: 2,
+  distinctPayers: 1,
+  distinctHolderPayers: 1,
+  firstSeen: 10,
+  verdict: 'verified',
+  reasons: ['holds an Agent ID', 'named luna-trader.universe.eth'],
+}
+
+describe('trust check card', () => {
+  it('verified: says so in words, lists the reasons, links the profile and the payment', () => {
+    const html = renderToStaticMarkup(<CheckCard payable result={VERIFIED} />)
+    expect(html).toContain('>Verified<')
+    expect(html).toContain('<li>holds an Agent ID</li>')
+    expect(html).toContain(`https://bscscan.com/address/${W}`)
+    expect(html).toContain('href="/name/luna-trader"')
+    expect(html).toContain('href="/pay/luna-trader"')
+  })
+
+  it('no Pay link unless asked for, or when the name is not verified', () => {
+    expect(renderToStaticMarkup(<CheckCard result={VERIFIED} />)).not.toContain('/pay/')
+    const html = renderToStaticMarkup(<CheckCard payable result={{ ...VERIFIED, holdsAgentId: false, verdict: 'unverified' }} />)
+    expect(html).toContain('>Not verified<')
+    expect(html).toContain('Do not pay this wallet by name')
+    expect(html).not.toContain('/pay/')
+  })
+
+  it('an unclaimed name: unknown, no wallet, no links', () => {
+    const html = renderToStaticMarkup(
+      <CheckCard
+        payable
+        result={{ ...VERIFIED, address: null, label: null, name: null, query: 'nobody-here', verdict: 'unknown', reasons: ['nobody-here.universe.eth is not claimed on BNB Chain'] }}
+      />,
+    )
+    expect(html).toContain('>Unknown<')
+    expect(html).toContain('nobody-here')
+    expect(html).not.toContain('bscscan')
+    expect(html).not.toContain('href="/')
+  })
+})

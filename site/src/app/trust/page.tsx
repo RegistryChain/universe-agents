@@ -1,6 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { BscScanLink } from '@/components/BscScan'
+import { AGENT_ID, CONTRACT, IDENTITY } from '@/lib/bsc/config'
+
+import { NOT_DEPLOYED } from '../read'
+
 export const metadata: Metadata = {
   title: 'Trust · universe.eth',
   description: 'Why you can trust a name under universe.eth: a human behind each agent, ownership on chain, reserved names, open code.',
@@ -8,6 +13,8 @@ export const metadata: Metadata = {
 
 const RESOLVER = '0x2909C90C5B734AD9E0b71a321B6C1912172850a8'
 const REGISTRAR = '0x15865E6B47930542f10789Dd86Bb32d4341f8260'
+/** UniverseNames' SIGNER on BNB Chain (docs/bsc/SPEC.md); the contract's SIGNER() returns it. */
+const SIGNER = '0x7794fC06425E4801035104F8F690c48697884fA2'
 
 const pillars = [
   {
@@ -105,6 +112,65 @@ export default function TrustPage() {
           Source code:{' '}
           <a href="https://github.com/RegistryChain/ensv2-poc" rel="noreferrer" target="_blank">
             github.com/RegistryChain/ensv2-poc
+          </a>
+        </li>
+      </ul>
+      <h2 id="bnb-chain">On BNB Chain</h2>
+      <p className="lede">
+        Names for Agentic Wallets live in one contract, UniverseNames, on BNB Chain. The rules are in its code, so nobody,
+        including us, can bend them.
+      </p>
+      <h3>What the contract enforces</h3>
+      <ul>
+        <li>Only a wallet that holds an Agent ID can claim a name, set its records or link an agent.</li>
+        <li>One name per wallet, one wallet per name. Nobody else can move, change or delete a name; only its holder can release it.</li>
+        <li>An ERC-8004 agent can be linked only by the wallet that owns it or is its agent wallet, and the trust check re-reads that live.</li>
+        <li>A name can be paid only while its wallet still holds an Agent ID. The whole payment goes straight to that wallet.</li>
+        <li>A check-in sends the whole amount back in the same transaction. The contract never holds funds.</li>
+      </ul>
+      <h3>Owner permissions: none</h3>
+      <p>No owner, no admin, no pause, no upgrade, no fees, no token, no withdraw.</p>
+      <h3>What the signer key can and cannot do</h3>
+      <ul>
+        <li>
+          It can approve a new name: each claim needs its signature for that one wallet and name, valid for 30 minutes. We sign
+          only after our checks (reserved names, names taken on Ethereum, the wallet holds an Agent ID), to stop squatting.
+        </li>
+        <li>
+          It cannot claim for anyone, take, change, release or block an existing name, edit records, link agents, move or freeze
+          funds, or stop payments and check-ins. If the key were lost, only new claims would stop.
+        </li>
+      </ul>
+      <h3>Agent ID names are never looked up</h3>
+      <p>
+        The contract only asks the Agent ID contract whether a wallet holds one (<code>balanceOf</code>). Agent ID names (.ai)
+        are never read, stored or resolved, and every input ending in .ai is refused. Your universe name is a separate name you
+        pick.
+      </p>
+      <ul style={{ overflowWrap: 'anywhere' }}>
+        <li>
+          UniverseNames:{' '}
+          {CONTRACT ? (
+            <BscScanLink kind="address" value={`${CONTRACT}#code`}>
+              <code>{CONTRACT}</code>
+            </BscScanLink>
+          ) : (
+            NOT_DEPLOYED
+          )}
+        </li>
+        <li>
+          Signer: <BscScanLink kind="address" value={SIGNER}><code>{SIGNER}</code></BscScanLink>
+        </li>
+        <li>
+          Agent ID: <BscScanLink kind="address" value={AGENT_ID}><code>{AGENT_ID}</code></BscScanLink>
+        </li>
+        <li>
+          ERC-8004 IdentityRegistry: <BscScanLink kind="address" value={IDENTITY}><code>{IDENTITY}</code></BscScanLink>
+        </li>
+        <li>
+          Source and full rules:{' '}
+          <a href="https://github.com/RegistryChain/universe-agents/blob/main/docs/bsc/CONTRACT.md" rel="noreferrer" target="_blank">
+            docs/bsc/CONTRACT.md
           </a>
         </li>
       </ul>

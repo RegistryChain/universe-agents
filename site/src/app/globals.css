@@ -66,6 +66,7 @@ header nav a {
   color: var(--muted);
   text-decoration: none;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 header nav a:hover {
@@ -776,4 +777,62 @@ h1 {
   border: 1px solid var(--line);
   border-radius: 999px;
   font-size: 13px;
+}
+
+/* BNB Chain pages (docs/bsc/SPEC.md) */
+.features.three {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+
+.pill-warn {
+  border-color: rgb(255 184 77 / 50%);
+  background: rgb(255 184 77 / 10%);
+  color: #ffc874;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 14px;
+  margin: 0 0 16px;
+}
+
+.stat-row dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stat-row dd {
+  margin: 0;
+  font: 700 28px var(--font-mono), ui-monospace, monospace;
+}
+
+.activity {
+  display: grid;
+  gap: 8px;
+  padding-left: 22px;
+  overflow-wrap: anywhere;
+}
+
+.raw,
+.copy-block pre {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.copy-block {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.copy-block pre {
+  flex: 1;
+  min-width: 0;
 }
