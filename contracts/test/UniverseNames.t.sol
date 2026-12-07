@@ -107,8 +107,10 @@ contract UniverseNamesTest is Test {
         signer = vm.addr(signerKey);
         agentIdNft = new MockAgentId();
         identity = new MockIdentity();
-        usdt = new MockToken();
         names = new UniverseNames(address(agentIdNft), address(identity), signer);
+        // payToken takes only the BNB Chain USDT and USDC addresses, so the mock token lives at USDT's.
+        vm.etch(names.USDT(), address(new MockToken()).code);
+        usdt = MockToken(names.USDT());
         agentIdNft.mint(alice);
         agentIdNft.mint(bob);
         vm.deal(alice, 10 ether);
@@ -551,6 +553,33 @@ contract UniverseNamesTest is Test {
         );
         names.payToken(address(usdt), LABEL, 11, "");
         vm.stopPrank();
+    }
+
+    function test_payToken_revertsForOtherToken() public {
+        _claim(alice, LABEL);
+        MockToken fake = new MockToken();
+        fake.mint(carol, 100);
+        vm.startPrank(carol);
+        fake.approve(address(names), 10);
+        vm.expectRevert(
+            abi.encodeWithSelector(UniverseNames.UnsupportedToken.selector, address(fake))
+        );
+        names.payToken(address(fake), LABEL, 10, "");
+        vm.stopPrank();
+        assertEq(names.payments(), 0);
+    }
+
+    function test_pay_revertsForSelfPayment() public {
+        _claim(alice, LABEL);
+        usdt.mint(alice, 10);
+        vm.startPrank(alice);
+        vm.expectRevert(UniverseNames.SelfPayment.selector);
+        names.pay{value: 1}(LABEL, "");
+        usdt.approve(address(names), 10);
+        vm.expectRevert(UniverseNames.SelfPayment.selector);
+        names.payToken(address(usdt), LABEL, 10, "");
+        vm.stopPrank();
+        assertEq(names.payments(), 0);
     }
 
     // ---------------------------------------------------------------- check-in (receive)

@@ -39,6 +39,9 @@ contract UniverseNames is EIP712, ReentrancyGuard {
     address public immutable IDENTITY;
     /// @notice Approves new names with an EIP-712 `Claim` permit. Nothing else.
     address public immutable SIGNER;
+    /// @notice The only tokens `payToken` takes (USDT and USDC on BNB Chain), so a worthless token cannot log a receipt.
+    address public constant USDT = 0x55d398326f99059fF775485246999027B3197955;
+    address public constant USDC = 0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d;
 
     /// @notice Current number of claimed names.
     uint256 public names;
@@ -97,6 +100,8 @@ contract UniverseNames is EIP712, ReentrancyGuard {
     error PayeeNotVerified(address payee);
     error ZeroAmount();
     error TransferFailed();
+    error SelfPayment();
+    error UnsupportedToken(address token);
 
     /// @param agentId Agent ID contract (BNB Chain: 0x60b9262456de011f7d15a54cdd8c48baaa8b022f).
     /// @param identityRegistry ERC-8004 IdentityRegistry (BNB Chain: 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432).
@@ -192,7 +197,7 @@ contract UniverseNames is EIP712, ReentrancyGuard {
     // ---------------------------------------------------------------- payments
 
     /// @notice Pay the holder of `label` in BNB. The whole `msg.value` goes straight to the payee.
-    /// @dev Refused when the payee no longer holds an Agent ID.
+    /// @dev Refused when the payee no longer holds an Agent ID, or is the caller.
     /// @param label The payee's universe label.
     /// @param memo Up to 256 bytes, logged in `Paid`.
     function pay(string calldata label, string calldata memo) external payable nonReentrant {
@@ -205,8 +210,8 @@ contract UniverseNames is EIP712, ReentrancyGuard {
 
     /// @notice Pay the holder of `label` in an ERC-20 token, straight from the caller to the payee.
     /// @dev The caller approves this contract for exactly `amount` first. Refused when the payee no
-    ///      longer holds an Agent ID.
-    /// @param token ERC-20 token, e.g. USDT 0x55d398326f99059fF775485246999027B3197955.
+    ///      longer holds an Agent ID, or is the caller.
+    /// @param token `USDT` or `USDC`; any other token reverts with `UnsupportedToken`.
     /// @param label The payee's universe label.
     /// @param amount Token amount in the token's smallest unit.
     /// @param memo Up to 256 bytes, logged in `PaidToken`.
@@ -214,6 +219,7 @@ contract UniverseNames is EIP712, ReentrancyGuard {
         external
         nonReentrant
     {
+        if (token != USDT && token != USDC) revert UnsupportedToken(token);
         (address payee, bytes32 labelhash) = _payee(label, amount, memo);
         payments++;
         emit PaidToken(msg.sender, payee, labelhash, token, amount, memo, isHolder(msg.sender));
@@ -319,6 +325,8 @@ contract UniverseNames is EIP712, ReentrancyGuard {
         payee = holderOf[labelhash];
         if (payee == address(0)) revert NoSuchName(label);
         if (!isHolder(payee)) revert PayeeNotVerified(payee);
+        // Paying yourself costs only gas, so it would inflate `payments` and the receipts the trust check counts.
+        if (payee == msg.sender) revert SelfPayment();
         if (amount == 0) revert ZeroAmount();
         if (bytes(memo).length > 256) revert TooLong();
     }
