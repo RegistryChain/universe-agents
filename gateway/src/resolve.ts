@@ -10,6 +10,7 @@ import {
   type Hex,
 } from "viem";
 import { onChains } from "./agents.js";
+import { bscNameDoc, type UniverseNamesReader } from "./bsc.js";
 import { shortNameDoc } from "./short.js";
 import { text } from "./record/codec.js";
 import { parseKey } from "./record/keys.js";
@@ -132,6 +133,8 @@ export interface AnswerOptions {
   /** A Gitcoin score older than this answers `""` (`REPUTATION_MAX_AGE_DAYS`). */
   maxAgeDays?: number;
   log?: (line: Record<string, unknown>) => void;
+  /** UniverseNames on BNB Chain: fallback for `<label>.<root>` names no Ethereum agent has; unset = off. */
+  bsc?: UniverseNamesReader;
 }
 
 /**
@@ -186,11 +189,14 @@ export async function answer(
     if (name === `${map.label}.eth`) doc = await rootDoc(store, map);
     else {
       const ids = recordIdsFor(name, map);
+      const slug = name.slice(0, -(map.label.length + 5));
       doc = ids.length ? await store.getFirst(ids) : null;
       // `jeff-zyfai.universe.eth`: the short name of the first agent the index named `jeff-zyfai-<id>`.
-      if (!doc && ids.length) doc = await shortNameDoc(store, name.slice(0, -(map.label.length + 5)), map);
+      if (!doc && ids.length) doc = await shortNameDoc(store, slug, map);
       // Agents on another chain resolve empty, as if they were not in the store (mainnet only for now).
       if (doc && !onChains(doc, map.chainIds)) doc = null;
+      // A name no Ethereum agent has: the holder of that label on BNB Chain, if it still holds an Agent ID.
+      if (!doc && ids.length && options.bsc) doc = await bscNameDoc(options.bsc, slug, name, textKeys(inner));
     }
     return { name, result: answerProfile(inner, await withOwnerReputation(doc, inner, options), map) };
   }

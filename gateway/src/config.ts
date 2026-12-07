@@ -1,4 +1,4 @@
-import { getAddress, type Hex } from "viem";
+import { getAddress, type Address, type Hex } from "viem";
 import type { ClaimSigner } from "./claim.js";
 import type { HumanPassportSettings } from "./gitcoin.js";
 import type { ZkPassportSettings } from "./kyc.js";
@@ -29,6 +29,8 @@ export interface Config {
   zkpassport?: ZkPassportSettings;
   /** Human Passport score fetch (`POST /reputation/gitcoin`); unset without `HUMAN_PASSPORT_API_KEY`. */
   gitcoin?: HumanPassportSettings;
+  /** UniverseNames on BNB Chain (`UNIVERSE_NAMES_BSC_ADDRESS`, `BSC_RPC_URL`); unset = names are served from Ethereum only. */
+  bsc?: { address: Address; rpcUrl: string };
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -78,7 +80,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     zkpassport: loadZkPassport(env),
     gitcoin: loadHumanPassport(env),
+    bsc: loadBsc(env),
   };
+}
+
+/** The BNB Chain name fallback is on only with `UNIVERSE_NAMES_BSC_ADDRESS`. */
+function loadBsc(env: NodeJS.ProcessEnv): Config["bsc"] {
+  const address = env.UNIVERSE_NAMES_BSC_ADDRESS?.trim();
+  if (!address) return undefined;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error("UNIVERSE_NAMES_BSC_ADDRESS must be a 0x-prefixed 20-byte address");
+  return { address: getAddress(address.toLowerCase()), rpcUrl: env.BSC_RPC_URL?.trim() || "https://bsc-rpc.publicnode.com" };
 }
 
 /** `POST /kyc/zkpassport` is on only with `ZKPASSPORT_DOMAIN`, and then writes need `REPUTATION_STORE_URL`. */

@@ -1,5 +1,6 @@
 import { serve } from "@hono/node-server";
 import { makeApp } from "./app.js";
+import { universeNamesReader } from "./bsc.js";
 import { loadConfig } from "./config.js";
 import { MongoReputationStore } from "./reputation.js";
 import { loadReserved } from "./reserved.js";
@@ -20,11 +21,12 @@ const app = makeApp({
   zkpassport: config.zkpassport,
   gitcoin: config.gitcoin,
   reputationMaxAgeDays: config.reputation.maxAgeDays,
+  bsc: config.bsc ? universeNamesReader(config.bsc.address, config.bsc.rpcUrl) : undefined,
 });
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
   // Only public values: the signer address, never the key or the store URL.
-  console.log(JSON.stringify({ msg: "listening", port: info.port, signer: signerAddress(config.privateKey), claimSigner: config.claim ? signerAddress(config.claim.privateKey) : null, zkpassport: config.zkpassport ?? null, gitcoin: config.gitcoin ? { scorerId: config.gitcoin.scorerId } : null, name: `${config.label}.eth` }));
+  console.log(JSON.stringify({ msg: "listening", port: info.port, signer: signerAddress(config.privateKey), claimSigner: config.claim ? signerAddress(config.claim.privateKey) : null, zkpassport: config.zkpassport ?? null, gitcoin: config.gitcoin ? { scorerId: config.gitcoin.scorerId } : null, universeNamesBsc: config.bsc?.address ?? null, name: `${config.label}.eth` }));
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

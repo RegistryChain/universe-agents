@@ -3,6 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { getAddress, isAddress, isHex, type Address, type Hex } from "viem";
 import { agentSummary, onChains, type AgentSummary } from "./agents.js";
+import type { UniverseNamesReader } from "./bsc.js";
 import { attest, ClaimRefused, type ClaimSigner } from "./claim.js";
 import { GitcoinRefused, refreshGitcoin, type HumanPassportSettings } from "./gitcoin.js";
 import { KycRefused, verifyZkPassport, type ZkPassportSettings } from "./kyc.js";
@@ -37,6 +38,8 @@ export interface AppDeps {
   /** Seconds since epoch; injectable for tests. */
   now?: () => number;
   log?: (line: Record<string, unknown>) => void;
+  /** UniverseNames on BNB Chain; `<label>.<root>` names fall back to it only when set. */
+  bsc?: UniverseNamesReader;
 }
 
 /**
@@ -204,7 +207,7 @@ export function makeApp(deps: AppDeps) {
     if (!isAddress(sender, { strict: false })) throw new BadRequest("sender is not an address");
     if (!isHex(data) || data.length < 10) throw new BadRequest("data is not hex calldata");
     const request = data.toLowerCase() as Hex;
-    const { name, result } = await answer(request, deps.store, deps.map, { reputation: deps.reputation, now: now(), maxAgeDays, log });
+    const { name, result } = await answer(request, deps.store, deps.map, { reputation: deps.reputation, now: now(), maxAgeDays, log, bsc: deps.bsc });
     const expires = BigInt(now() + deps.ttlSeconds);
     const signed = await signResponse({ privateKey: deps.privateKey, sender: sender as Address, request, result, expires });
     log({ msg: "answer", sender, selector: request.slice(0, 10), name });
