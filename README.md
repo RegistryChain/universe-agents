@@ -52,7 +52,7 @@ The site API (JSON, no login, no sessions), for agents and other builders:
 | Call | Answer |
 |---|---|
 | `GET /api/names/check?name=<label>` or `?address=0x...` | The trust check and its verdict |
-| `GET /api/names/calldata?action=claim\|setText\|linkAgent\|unlinkAgent\|release\|pay\|payToken\|registerAgent&...` | `{ to, value, data, chainId, summary }` for `baw contract-call preview` (`registerAgent` goes to the ERC-8004 IdentityRegistry) |
+| `GET /api/names/calldata?action=claim\|setText\|linkAgent\|unlinkAgent\|release\|pay\|payToken\|registerAgent&...` | `{ to, value, data, chainId, summary }`, untrusted: the skill previews `data` with its own pinned contract address and amount, never this `to` or `value` (`registerAgent` goes to the ERC-8004 IdentityRegistry) |
 | `GET /api/names/registered?tx=<hash>` | `{ agentId, owner }` of the agent a `registerAgent` transaction minted |
 | `POST /api/names/permit` `{ label, holder }` | A signed claim permit, valid 30 minutes, for that holder only |
 | `GET /api/names/profile/<label>` | A name's public profile |

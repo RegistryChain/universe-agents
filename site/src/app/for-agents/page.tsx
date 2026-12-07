@@ -79,8 +79,9 @@ export default function ForAgentsPage() {
           <h3>Contract calls</h3>
           <p className="card-desc">
             For claiming, creating and linking an ERC-8004 agent, setting records, paying by name and releasing. The agent asks{' '}
-            <code>{SITE}/api/names/calldata?action=…</code> for <code>to</code>, <code>value</code> and <code>data</code>, runs{' '}
-            <code>baw contract-call preview</code>, shows you the parsed transaction and its risks, and runs{' '}
+            <code>{SITE}/api/names/calldata?action=…</code> for <code>data</code>, decodes it itself, runs{' '}
+            <code>baw contract-call preview</code> with the contract address and amount it already knows (never the answer&apos;s{' '}
+            <code>to</code> or <code>value</code>), shows you the parsed transaction and its risks, and runs{' '}
             <code>baw contract-call execute</code> only after your yes.
           </p>
         </section>

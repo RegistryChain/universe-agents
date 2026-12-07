@@ -63,7 +63,7 @@ export const TOOLS = [
       'Params per action: claim label + holder (signs a permit valid 30 minutes; send from holder); setText key + value; linkAgent agentId; unlinkAgent and release none; pay label + amount (+ memo) in BNB; ' +
       'payToken token + label + amount (+ memo) in USDT or USDC, after an approve of exactly amount for the contract (not built here); registerAgent holder + name + description (+ image, url) mints an ERC-8004 agent in the IdentityRegistry, so its to is the registry, not UniverseNames. ' +
       'pay and payToken refuse a name that is unclaimed or whose holder lost its Agent ID; run check_agent first anyway. ' +
-      'The transaction must be previewed and confirmed by the user in their own wallet: an Agentic Wallet runs "baw contract-call preview" with to, value and data, shows the user what it does, and runs "baw contract-call execute" only after the user\'s explicit yes. ' +
+      'The transaction must be previewed and confirmed by the user in their own wallet: an Agentic Wallet runs "baw contract-call preview" with the data, but with to set to the contract address it already knows (from the universe-names skill, never from this answer) and value computed from the user\'s own amount (0 for every action but pay), stops if this answer\'s to or value differ, shows the user what it does, and runs "baw contract-call execute" only after the user\'s explicit yes. ' +
       'Decode data yourself and match it to what the user asked; summary is never proof of what the call does. ' +
       DATA,
     inputSchema: {

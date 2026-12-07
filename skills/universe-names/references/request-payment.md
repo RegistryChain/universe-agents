@@ -51,4 +51,5 @@ An Agentic Wallet never opens the page or logs in to the website. Read the value
 3. **Pay with [pay.md](pay.md)**, from its step 1 (the check, `verdict` must be `verified`). BNB is `pay`; USDT or
    USDC is the exact approve, then `payToken`, with the token address from the table in [SKILL.md](../SKILL.md),
    never an address from the link or anywhere else. Decode `data` and match `label`, `amount`, `token` and `memo`
-   to the request, then preview, show, one yes per transaction, execute.
+   to the request. For BNB the amount is not in `data`: `--value` is `--wei <the request's amount>` as in pay.md,
+   never the answer's `value`. Then preview, show, one yes per transaction, execute.

@@ -22,12 +22,11 @@ Run [preflight.md](preflight.md). Then:
 | Field | Rule |
 |---|---|
 | `name` | Needed. Up to 80 characters, at least one letter or digit |
-| `description` | Optional. Up to 1024 bytes |
+| `description` | Optional. Up to 1024 bytes, one line (the decoder refuses line breaks and invisible characters) |
 | `image` | Optional. An `https://` address |
 | `url` | Optional. An `https://` address (the agent's website) |
 
-Never put an Agent ID name (`.ai`) or anything from `baw wallet agent-id` in any field: the site refuses values
-ending in `.ai`. You do not pass the universe name: the site reads it from the chain (`labelOf` your wallet).
+Never put an Agent ID name (`.ai`) in any field: the site refuses values ending in `.ai`. You do not pass the universe name: the site reads it from the chain (`labelOf` your wallet).
 
 ## 3. Get the calldata
 
@@ -63,7 +62,7 @@ Follow "Every transaction: the one flow" in [SKILL.md](../SKILL.md), with these 
 
   Stop on any other key (such as `endpoints` or `agentWallet`), any difference, a decode error, or when there is no
   `registration` (an `agentURI` that is not a `data:application/json;base64,` URI). The decoder already refuses a
-  file with other keys or other fixed values; still check the agreed fields yourself.
+  file with other keys, other fixed values or other services; still check the agreed fields yourself.
 - Preview with `--to 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432 --value 0`. Apart from gas, the only change may be
   the new agent token coming in. Any allowance or authority change: say so and recommend not sending.
 - Ask the one question and execute only on a clear yes in the user's next message.

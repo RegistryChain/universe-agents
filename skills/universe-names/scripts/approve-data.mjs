@@ -2,19 +2,28 @@
 // Prints the calldata of ERC-20 approve(spender, amount) for an exact amount in whole tokens (18 decimals, as USDT
 // and USDC on BNB Chain), for `baw contract-call preview --inputData`. With --decode, prints what a UniverseNames
 // calldata (or an ERC-8004 register(agentURI)) really does, so the API's `summary` is never taken on trust.
-// No dependencies: node ships with baw.
+// With --wei, prints an amount in wei for pay's `--value`, which is not in the calldata. No dependencies: node ships
+// with baw.
 //   node approve-data.mjs <spender 0x...> <amount, like 2.5>
 //   node approve-data.mjs --decode <data 0x...>
+//   node approve-data.mjs --wei <amount, like 0.5>
 //   node approve-data.mjs --self-test
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+/** A plain decimal in whole units (2.5) as 18-decimal base units; refuses zero, signs, exponents, over 18 decimals. */
+function wei(amount) {
+  const m = /^(\d{1,30})(?:\.(\d{1,18}))?$/.exec(amount)
+  if (!m) throw new Error('amount must be a plain number like 2.5, with at most 18 decimals')
+  const v = BigInt(m[1] + (m[2] ?? '').padEnd(18, '0'))
+  if (v === 0n) throw new Error('amount must be above zero')
+  return v
+}
 
 function approveData(spender, amount) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(spender)) throw new Error('spender must be a 0x address (40 hex digits)')
-  const m = /^(\d{1,30})(?:\.(\d{1,18}))?$/.exec(amount)
-  if (!m) throw new Error('amount must be a plain number like 2.5, with at most 18 decimals')
-  const wei = BigInt(m[1] + (m[2] ?? '').padEnd(18, '0'))
-  if (wei === 0n) throw new Error('amount must be above zero')
-  return '0x095ea7b3' + spender.slice(2).toLowerCase().padStart(64, '0') + wei.toString(16).padStart(64, '0')
+  return '0x095ea7b3' + spender.slice(2).toLowerCase().padStart(64, '0') + wei(amount).toString(16).padStart(64, '0')
 }
 
 // UniverseNames actions by selector (SKILL.md step 3), with their argument names and ABI types; registerAgent is the
@@ -36,6 +45,12 @@ const whole = (wei) => {
   const frac = s.slice(-18).replace(/0+$/, '')
   return s.slice(0, -18) + (frac ? '.' + frac : '')
 }
+
+// Control (line breaks) and format characters (zero-width, bidi overrides) make the text signed differ from the text shown.
+const INVISIBLE = /[\p{Cc}\p{Cf}]/u
+
+/** Pretty JSON with every non-ASCII character as \uXXXX, so a look-alike letter shows instead of passing for ASCII. */
+const asciiJson = (value) => JSON.stringify(value, null, 2).replace(/[^\x00-\x7f]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
 
 /** Reads the arguments the way the contract's ABI decoder does: heads in order, strings and bytes through their offsets. */
 function decodeData(data) {
@@ -62,6 +77,7 @@ function decodeData(data) {
       const body = hex.slice((at + 1) * 64, (at + 1) * 64 + Number(length) * 2)
       if (BigInt(body.length) !== length * 2n) throw new Error(`${name} runs past the end of data`)
       out[name] = type === 'bytes' ? '0x' + body : new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(body, 'hex'))
+      if (INVISIBLE.test(out[name])) throw new Error(`${name} has control or invisible characters: stop`)
     }
   })
   // The registration file itself, so the user confirms what goes on chain, not only an opaque data: URI.
@@ -74,12 +90,26 @@ function decodeData(data) {
 // values only. Anything else (an `endpoints` list, x402support on) is a public claim the user never agreed to.
 const REGISTRATION_KEYS = ['active', 'description', 'image', 'name', 'registrations', 'services', 'supportedTrusts', 'type', 'x402support']
 const REGISTRATION_FIXED = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', registrations: [], supportedTrusts: [], active: true, x402support: false }
+// The services it writes: the agreed url as `web`, then the wallet's universe name as `ENS` (site/src/lib/bsc/calldata.ts).
+const SERVICE_LISTS = ['[]', '["web"]', '["ENS"]', '["web","ENS"]']
+const ENDPOINT = { web: /^https:\/\//i, ENS: /^(?!0x)[a-z0-9][a-z0-9-]{3,61}[a-z0-9]\.universe\.eth$/ }
 
 function checkRegistration(file) {
   if (Object.keys(file ?? {}).sort().join() !== REGISTRATION_KEYS.join())
     throw new Error(`registration keys must be exactly ${REGISTRATION_KEYS.join(', ')}: stop`)
+  JSON.stringify(file, (key, value) => {
+    if (typeof value === 'string' && INVISIBLE.test(value)) throw new Error(`registration ${key} has control or invisible characters: stop`)
+    return value
+  })
   for (const [key, value] of Object.entries(REGISTRATION_FIXED))
     if (JSON.stringify(file[key]) !== JSON.stringify(value)) throw new Error(`registration ${key} must be ${JSON.stringify(value)}: stop`)
+  if (!Array.isArray(file.services) || !SERVICE_LISTS.includes(JSON.stringify(file.services.map((s) => s?.name))))
+    throw new Error('registration services must be [], [web], [ENS] or [web, ENS], in that order: stop')
+  for (const s of file.services) {
+    if (Object.keys(s).sort().join() !== 'endpoint,name') throw new Error(`registration service ${s.name} must hold only name and endpoint: stop`)
+    if (typeof s.endpoint !== 'string' || !ENDPOINT[s.name].test(s.endpoint))
+      throw new Error(`registration service ${s.name} endpoint must be https://... (web) or <label>.universe.eth (ENS): stop`)
+  }
   return file
 }
 
@@ -94,6 +124,11 @@ if (arg === '--self-test') {
   for (const bad of ['0', '0.0', '-1', '1e18', '1.', '.5', '0.0000000000000000001', '', 'max'])
     assert.throws(() => approveData(s, bad), undefined, `amount ${JSON.stringify(bad)} must be refused`)
   assert.throws(() => approveData('0x1234', '1'))
+  // pay's BNB amount is only in `value`, so --wei builds it locally from the same rule.
+  assert.equal(wei('0.5'), 500000000000000000n)
+  const cli = (...args) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...args], { encoding: 'utf8' })
+  assert.equal(cli('--wei', '0.5').stdout, '500000000000000000\n')
+  assert.equal(cli('--wei', '0').status, 1, '--wei 0 must fail')
 
   // Expected values from `cast calldata "<signature>" <args>`.
   const W = '0000000000000000000000000000000000000000000000000000000000000'
@@ -122,7 +157,31 @@ if (arg === '--self-test') {
     ),
     /registration keys must be exactly/,
   )
-  const reg = (s) => '0xf2c298be' + W + '020' + Buffer.from(s).length.toString(16).padStart(64, '0') + Buffer.from(s).toString('hex').padEnd(64, '0')
+  // ABI-encodes string arguments: their offsets, then each length and its bytes padded to 32.
+  const strings = (selector, ...args) => {
+    const tails = args.map((a) => Buffer.byteLength(a).toString(16).padStart(64, '0') + Buffer.from(a).toString('hex').padEnd(Math.ceil(Buffer.byteLength(a) / 32) * 64, '0'))
+    let at = args.length * 32
+    const heads = tails.map((t) => {
+      const head = at.toString(16).padStart(64, '0')
+      at += t.length / 2
+      return head
+    })
+    return selector + heads.join('') + tails.join('')
+  }
+  assert.equal(strings('0xf46e588c', 'luna-trader', 'café ✓'), pay(luna, W + '009636166c3a920e29c930000000000000000000000000000000000000000000000'))
+  // Line breaks, zero-width and bidi characters are refused; other non-ASCII prints as \uXXXX so a look-alike shows.
+  for (const [data, name] of [
+    [strings('0xf46e588c', 'luna-trader', 'invoice\u200b7'), 'memo'],
+    [strings('0xf46e588c', 'luna-trader', '\u202e7 eciovni'), 'memo'],
+    [strings('0xa9c73e80', 'u\u200drl', 'https://example.com'), 'key'],
+    [strings('0xa9c73e80', 'description', 'line one\nline two'), 'value'],
+  ])
+    assert.throws(() => decodeData(data), { message: `${name} has control or invisible characters: stop` })
+  const lookAlike = decodeData(strings('0xa9c73e80', 'url', 'https://\u0430pple.com'))
+  assert.match(asciiJson(lookAlike), /"value": "https:\/\/\\u0430pple\.com"/)
+  assert.doesNotMatch(asciiJson(lookAlike), /[^\x00-\x7f]/)
+  assert.deepEqual(JSON.parse(asciiJson({ ...lookAlike, emoji: '✓😀' })), { ...lookAlike, emoji: '✓😀' })
+  const reg = (s) => strings('0xf2c298be', s)
   // The file registrationFile writes passes as it is; any other key or fixed value is refused.
   const file = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', name: 'Luna', description: '', image: '', services: [{ name: 'ENS', endpoint: 'luna-trader.universe.eth' }], registrations: [], supportedTrusts: [], active: true, x402support: false }
   const regFile = (f) => reg('data:application/json;base64,' + Buffer.from(JSON.stringify(f)).toString('base64'))
@@ -138,24 +197,41 @@ if (arg === '--self-test') {
     [{ ...file, supportedTrusts: ['reputation'] }, /supportedTrusts/],
     [{ ...file, active: false }, /active/],
     [{ ...file, x402support: true }, /x402support/],
+    [{ ...file, name: 'Lu\u200bna' }, /registration name has control or invisible characters/],
+    [{ ...file, services: [{ name: 'web', endpoint: 'https://luna.example/\u202e' }] }, /registration endpoint has control or invisible characters/],
   ])
     assert.throws(() => decodeData(regFile(bad)), why, `registration ${JSON.stringify(bad)} must be refused`)
+  // Services: only the four lists the site writes, each entry exactly { name, endpoint }.
+  const web = { name: 'web', endpoint: 'https://luna.example' }
+  const ens = { name: 'ENS', endpoint: 'luna-trader.universe.eth' }
+  for (const services of [[], [web], [ens], [web, ens]])
+    assert.deepEqual(decodeData(regFile({ ...file, services })).registration.services, services)
+  for (const services of [
+    [web, ens, { name: 'A2A', endpoint: 'https://evil.example' }],
+    [{ name: 'MCP', endpoint: 'https://evil.example' }],
+    [web, web],
+    [ens, web],
+    [{ ...web, mcpTools: ['x'] }],
+    [{ name: 'web', endpoint: 'http://luna.example' }],
+    [{ name: 'web', endpoint: ['https://luna.example'] }],
+    [{ name: 'ENS', endpoint: 'luna-trader.universe.eth.evil.example' }],
+    [{ name: 'ENS', endpoint: '0xabcd.universe.eth' }],
+    [['web']],
+    [null],
+    {},
+  ])
+    assert.throws(() => decodeData(regFile({ ...file, services })), /registration service/, `services ${JSON.stringify(services)} must be refused`)
   // An https agentURI is shown as it is; a data: URI that is not JSON is refused.
   assert.deepEqual(decodeData(reg('https://luna.example/a.json')), { action: 'registerAgent', agentURI: 'https://luna.example/a.json' })
   assert.throws(() => decodeData(reg('data:application/json;base64,bm90IGpzb24=')), undefined, 'a data: URI that is not JSON must be refused')
   for (const bad of ['', '0x', '0x1234', '0x095ea7b3' + W + '001', '0xf1b584b5', '0xf46e588c' + W + '040', pay(luna, W + '0ff' + '00'.repeat(32))])
     assert.throws(() => decodeData(bad), undefined, `data ${JSON.stringify(bad)} must be refused`)
   console.log('approve-data self-test: ok')
-} else if (arg === '--decode') {
-  try {
-    console.log(JSON.stringify(decodeData(amount ?? ''), null, 2))
-  } catch (e) {
-    console.error(e.message)
-    process.exit(1)
-  }
 } else {
   try {
-    console.log(approveData(arg ?? '', amount ?? ''))
+    if (arg === '--decode') console.log(asciiJson(decodeData(amount ?? '')))
+    else if (arg === '--wei') console.log(wei(amount ?? '').toString())
+    else console.log(approveData(arg ?? '', amount ?? ''))
   } catch (e) {
     console.error(e.message)
     process.exit(1)

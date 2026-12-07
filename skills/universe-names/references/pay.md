@@ -6,7 +6,8 @@ not need an Agent ID. Needs: Developer Mode on (its own daily limit is `devMode.
 `baw wallet settings --json`).
 
 Inputs to settle with the user: the name, the amount in whole units (`0.5`), the token (BNB, USDT or USDC only,
-addresses from the table in [SKILL.md](../SKILL.md)), and an optional memo (at most 256 bytes, **public**).
+addresses from the table in [SKILL.md](../SKILL.md)), and an optional memo (at most 256 bytes, one line, no
+invisible characters, **public**).
 
 ## 1. Check the payee (every time)
 
@@ -20,11 +21,18 @@ curl -sG "https://universe-names.vercel.app/api/names/calldata" \
   --data-urlencode amount=<amount> --data-urlencode "memo=<memo>"
 ```
 
-Follow "Every transaction: the one flow" in [SKILL.md](../SKILL.md): `data` starts with `0xf46e588c`, and `value`
-must equal the amount in wei (0.5 BNB = `500000000000000000`). Decode `data` with
+Follow "Every transaction: the one flow" in [SKILL.md](../SKILL.md): `data` starts with `0xf46e588c`. The BNB
+amount is not in `data`, only in `value`, so build it yourself:
+
+```bash
+node <this skill's folder>/scripts/approve-data.mjs --wei <amount the user asked for>
+```
+
+The answer's `value` must equal that output exactly (0.5 prints `500000000000000000`), or stop. Decode `data` with
 `node <this skill's folder>/scripts/approve-data.mjs --decode <data>`: its `label` must be the name you checked and
-its `memo` the memo asked for, or stop. Pass that `value` to `--value` in the preview. The
-preview's balance change must show the same BNB amount leaving your wallet.
+its `memo` the memo asked for, or stop. Preview with `--to <UniverseNames from the table> --value <the --wei
+output>`, never the answer's `to` or `value`. The preview's balance change must show the same BNB amount leaving
+your wallet.
 
 In the confirmation, show together: the name, the payee's full address, the verdict and its reasons, the amount
 and token, the memo, and the preview details. Then ask the one question.
@@ -55,7 +63,8 @@ curl -sG "https://universe-names.vercel.app/api/names/calldata" \
   --data-urlencode label=<label> --data-urlencode amount=<amount> --data-urlencode "memo=<memo>"
 ```
 
-`data` starts with `0xda8db7f3`, `value` is `"0"`. Decode `data` with `--decode` as above: `token`, `label`,
+`data` starts with `0xda8db7f3`, `value` is `"0"`; preview with `--to <UniverseNames> --value 0`. Decode `data`
+with `--decode` as above: `token`, `label`,
 `amount` and `memo` must match the request and the checked name, or stop. Same flow: preview, show, one yes, execute. The site checks the
 payee again here (`404` not claimed, `409` lost its Agent ID): stop on either.
 

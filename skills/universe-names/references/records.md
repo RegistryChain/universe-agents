@@ -11,7 +11,9 @@ Agent ID in your wallet, Developer Mode on. One transaction per key.
 | `agent-card` | The agent's A2A agent card URL |
 | `x402` | The agent's x402 payment endpoint URL |
 
-Other keys work too: 1 to 64 bytes. A value is at most 1,024 bytes. An empty value clears the record.
+Other keys work too: 1 to 64 bytes. A value is at most 1,024 bytes. An empty value clears the record. Keys and
+values are one line: the decoder refuses line breaks and invisible characters (zero-width, bidi), so a multi-line
+value cannot be set with this skill.
 
 **Records are public and stay in the chain's history even after you clear them.** Never put secrets, keys,
 personal data or the Agent ID (`.ai`) name in a record. Confirm the exact text with the user first.

@@ -14,8 +14,6 @@ One take per scene, cut the waits for blocks. Screen at 1920x1080, browser zoom 
 - Pick the label and check it is free:
   `curl -s "https://universe-names.vercel.app/api/names/check?name=luna-trader"` → `"verdict":"unknown"`.
   Below the label is `luna-trader`; swap in yours.
-- Hide raw tool output for `baw wallet agent-id` (it contains the wallet's `.ai` name). The skill reports only
-  "Agent ID: claimed". Crop or collapse that block if it shows.
 
 ## Scenes
 
@@ -60,7 +58,6 @@ Pay 0.001 BNB to no-such-agent.universe.eth.
 ```bash
 baw wallet status --json
 baw wallet address --json
-baw wallet agent-id --json            # only "claimed" is used; output hidden on camera
 baw wallet settings --json            # devMode.enabled
 curl -s "https://universe-names.vercel.app/api/names/check?address=<wallet A>"
 curl -sG "https://universe-names.vercel.app/api/names/calldata" --data-urlencode action=claim \
