@@ -1,0 +1,234 @@
+# universe.eth for Agentic Wallets: build spec (Agent ID Hackathon)
+
+Single source of truth for every part of this build. If code and this file disagree, fix the code or update this
+file in the same commit.
+
+## The product in one line
+
+An Agentic Wallet that holds an Agent ID gets a name (`<label>.universe.eth`), a public profile tied to its ERC-8004
+agent, a way to get paid by name, and a trust check other agents run before they pay it. All of it is enforced by
+one contract on BNB Chain that reads Agent ID on chain.
+
+## Hackathon rules this design follows (do not break them)
+
+- Contract on BNB Chain (chain id 56), source verified on BscScan, public repo.
+- Agent ID = non-transferable ERC-721 at `0x60b9262456de011f7d15a54cdd8c48baaa8b022f` on BNB Chain.
+  An address holds one when `balanceOf(address) > 0`. We only ever call `balanceOf`.
+- **We never read, store, accept or resolve Agent ID names (`*.ai`).** The universe label is a separate name the
+  holder picks. Any API input ending in `.ai` is refused with a message saying so. No tool looks up a wallet by an
+  Agent ID name.
+- No web, QR or pairing-code login for Agentic Wallets, and no server-held sessions. Agentic Wallets act through
+  their own CLI (`baw`), with the user's confirmation for every transaction. Our skill never tells an agent to skip
+  confirmation.
+- No "Binance" or "BNB" in any project, contract, token, route, package or domain name. Text may say "BNB Chain"
+  when naming the network, and "Agent ID" / "Agentic Wallet" when naming Binance's features.
+- Owner permissions disclosed: the contract has **no owner, no admin, no pause, no upgrade, no fees, no token**.
+  The only privileged key is `SIGNER`, which approves new names (anti-squatting and reserved names). It cannot take,
+  change or block existing names, move funds, or stop payments.
+- No promised returns, no approvals beyond the exact amount, no transfers the user did not confirm.
+
+## Facts checked on chain (2026-12-07)
+
+| What | Value |
+|---|---|
+| Agent ID (SPACE ID) | `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`, `name()` = "SPACE ID Agent ID", no `totalSupply` |
+| ERC-8004 IdentityRegistry on BNB Chain | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` (proxy), `name()` = "AgentIdentity", has `ownerOf(uint256)` and `getAgentWallet(uint256)` |
+| Gas price | ~0.05 gwei: a claim costs a fraction of a cent |
+| Public RPC | `https://bsc-rpc.publicnode.com` (fallback `https://bsc-dataseed.bnbchain.org`) |
+| USDT / USDC on BNB Chain | `0x55d398326f99059fF775485246999027B3197955` / `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` (18 decimals both) |
+| Claim signer (our key, not the ENS gateway key) | `0x7794fC06425E4801035104F8F690c48697884fA2` |
+| Deployer | `0x6b0947c7751367c8Fe8e79f665dC27839E0812c7` |
+
+## Contract: `UniverseNames` (`contracts/src/UniverseNames.sol`)
+
+Solidity 0.8.28, OpenZeppelin 5 (`EIP712`, `ECDSA`, `SafeERC20`, `ReentrancyGuard`) from the repo's
+`node_modules`. No inheritance from `Ownable`.
+
+### Constructor and immutables
+
+```solidity
+constructor(address agentId, address identityRegistry, address signer)
+IERC721 public immutable AGENT_ID;
+address public immutable IDENTITY;   // ERC-8004 IdentityRegistry
+address public immutable SIGNER;     // approves new names
+```
+
+### Label rule (same as `UniverseRegistrar.validLabel` on Ethereum)
+
+5 to 63 bytes, only `a-z`, `0-9` and `-`, no leading or trailing `-`. `labelhash = keccak256(bytes(label))`.
+
+### State
+
+- `mapping(address => string) labelOf` (empty = no name). One name per holder, like one Agent ID per user.
+- `mapping(bytes32 => address) holderOf` (labelhash to holder).
+- `mapping(address => uint256) agentOf` and `mapping(address => bool) agentLinked`.
+- `mapping(address => mapping(string => string)) text` (holder's text records).
+- `mapping(address => bool) checkedIn`.
+- Counters for the stats page: `uint256 public names` (current), `uint256 public checkIns` (distinct wallets),
+  `uint256 public payments` (count).
+
+### Claim permit (EIP-712)
+
+Domain: name `"UniverseNames"`, version `"1"`, `block.chainid`, `address(this)`.
+Type: `Claim(address holder,string label,uint256 deadline)`.
+`function permitDigest(address holder, string calldata label, uint256 deadline) external view returns (bytes32)`
+returns the typed-data digest, so off-chain code can be tested against the contract.
+
+### Functions
+
+```solidity
+function claim(string calldata label, uint256 deadline, bytes calldata signature) external;
+// reverts: NotAgentIdHolder(msg.sender) unless AGENT_ID.balanceOf(msg.sender) > 0
+//          InvalidLabel(label), PermitExpired(deadline) if deadline < block.timestamp,
+//          BadPermit() unless ECDSA.recover(digest(msg.sender,label,deadline), signature) == SIGNER,
+//          NameTaken(label) if holderOf[labelhash] != address(0),
+//          AlreadyNamed(labelOf[msg.sender]) if the caller already has a name (release first).
+// effects: holderOf, labelOf, names++, also marks checkedIn (counts as an interaction); emits NameClaimed.
+
+function release() external;               // frees the caller's name; NoName() if none; clears text records is NOT
+                                           // required (records are keyed by holder); emits NameReleased.
+function setText(string calldata key, string calldata value) external;
+// NotAgentIdHolder unless holder; key 1..64 bytes, value up to 1024 bytes (TooLong()); emits TextChanged.
+
+function linkAgent(uint256 agentId) external;
+// NotAgentIdHolder unless holder; NotAgentController(agentId) unless IDENTITY.ownerOf(agentId) == msg.sender
+// or IDENTITY.getAgentWallet(agentId) == msg.sender (use try/catch on both; a revert counts as "no");
+// emits AgentLinked.
+function unlinkAgent() external;            // emits AgentUnlinked; NoAgent() if none.
+
+function pay(string calldata label, string calldata memo) external payable nonReentrant;
+// NoSuchName(label) if no holder; PayeeNotVerified(payee) unless AGENT_ID.balanceOf(payee) > 0;
+// ZeroAmount() if msg.value == 0; memo up to 256 bytes (TooLong()); forwards msg.value with call, TransferFailed()
+// on failure; payments++; emits Paid.
+function payToken(address token, string calldata label, uint256 amount, string calldata memo) external nonReentrant;
+// same checks; SafeERC20.safeTransferFrom(msg.sender, payee, amount) (the payer approves exactly `amount` first);
+// payments++; emits PaidToken.
+
+receive() external payable;
+// "check in": a plain send from any wallet (an Agentic Wallet can do this without Developer Mode once the contract
+// is in its address book). Marks checkedIn[msg.sender] (checkIns++ the first time), emits CheckedIn(sender, holder),
+// and sends the whole msg.value straight back to the sender (TransferFailed() if that fails). Keeps nothing.
+```
+
+### Views
+
+```solidity
+function isHolder(address wallet) external view returns (bool);   // AGENT_ID.balanceOf(wallet) > 0
+function resolve(string calldata label) external view
+    returns (address holder, bool verified, uint256 agentId, bool agentLinked);
+// verified = holder != 0 && AGENT_ID.balanceOf(holder) > 0. A name whose holder lost its Agent ID stays recorded but
+// is reported unverified, and pay() refuses it.
+function check(address wallet) external view returns (
+    bool holder, string memory label, bool agentLinked, uint256 agentId, bool agentStillControlled, bool checkedIn_);
+// agentStillControlled re-reads ownerOf / getAgentWallet live (try/catch), false when not linked.
+```
+
+### Events (exact)
+
+```solidity
+event CheckedIn(address indexed wallet, bool holder);
+event NameClaimed(address indexed holder, bytes32 indexed labelhash, string label);
+event NameReleased(address indexed holder, bytes32 indexed labelhash, string label);
+event TextChanged(address indexed holder, string indexed indexedKey, string key, string value);
+event AgentLinked(address indexed holder, uint256 indexed agentId);
+event AgentUnlinked(address indexed holder, uint256 indexed agentId);
+event Paid(address indexed from, address indexed to, bytes32 indexed labelhash, uint256 amount, string memo, bool fromHolder);
+event PaidToken(address indexed from, address indexed to, bytes32 indexed labelhash, address token, uint256 amount, string memo, bool fromHolder);
+```
+
+### Human-readable ABI (viem `parseAbi`), shared by site, skill and scripts
+
+Put this exact list in `site/src/lib/bsc/abi.ts` as `universeNamesAbi` (and keep it in sync with the contract):
+
+```ts
+[
+  'function AGENT_ID() view returns (address)',
+  'function IDENTITY() view returns (address)',
+  'function SIGNER() view returns (address)',
+  'function names() view returns (uint256)',
+  'function checkIns() view returns (uint256)',
+  'function payments() view returns (uint256)',
+  'function labelOf(address) view returns (string)',
+  'function holderOf(bytes32) view returns (address)',
+  'function text(address, string) view returns (string)',
+  'function checkedIn(address) view returns (bool)',
+  'function isHolder(address) view returns (bool)',
+  'function validLabel(string) pure returns (bool)',
+  'function permitDigest(address holder, string label, uint256 deadline) view returns (bytes32)',
+  'function resolve(string label) view returns (address holder, bool verified, uint256 agentId, bool agentLinked)',
+  'function check(address wallet) view returns (bool holder, string label, bool agentLinked, uint256 agentId, bool agentStillControlled, bool checkedIn)',
+  'function claim(string label, uint256 deadline, bytes signature)',
+  'function release()',
+  'function setText(string key, string value)',
+  'function linkAgent(uint256 agentId)',
+  'function unlinkAgent()',
+  'function pay(string label, string memo) payable',
+  'function payToken(address token, string label, uint256 amount, string memo)',
+  'event CheckedIn(address indexed wallet, bool holder)',
+  'event NameClaimed(address indexed holder, bytes32 indexed labelhash, string label)',
+  'event NameReleased(address indexed holder, bytes32 indexed labelhash, string label)',
+  'event TextChanged(address indexed holder, string indexed indexedKey, string key, string value)',
+  'event AgentLinked(address indexed holder, uint256 indexed agentId)',
+  'event AgentUnlinked(address indexed holder, uint256 indexed agentId)',
+  'event Paid(address indexed from, address indexed to, bytes32 indexed labelhash, uint256 amount, string memo, bool fromHolder)',
+  'event PaidToken(address indexed from, address indexed to, bytes32 indexed labelhash, address token, uint256 amount, string memo, bool fromHolder)',
+]
+```
+
+## Site (Next.js, `site/`): environment
+
+| Variable | Use |
+|---|---|
+| `NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS` | deployed `UniverseNames` on chain 56. Unset: pages say "contract not deployed yet" and show no action buttons |
+| `BSC_RPC_URL` | server reads (default `https://bsc-rpc.publicnode.com`) |
+| `CLAIM_SIGNER_KEY` | private key of `SIGNER`, server only, signs claim permits. Unset: `/api/names/permit` answers 503 |
+| `AGENTS_API_URL` | already used by the site (`API` in `site/src/lib/agents.ts`, the ENS gateway); read-only here: reserved list (`GET /claim/reserved/<label>`) and labels already taken on Ethereum |
+
+## Site API (all JSON, no login, no sessions; under `site/src/app/api/names/`)
+
+- `POST /api/names/permit` body `{ label, holder }` → `200 { label, holder, deadline, signature, contract, chainId: 56 }`.
+  Checks in order, each refusal a 4xx with `{ message }`: label rule; `.ai` refused; reserved list
+  (the gateway's `GET /claim/reserved/<label>`, as `site/src/app/api/reserved/[label]/route.ts` already does); label already claimed on chain;
+  label already an agent name on Ethereum (gateway `GET /agents/<label>.universe.eth` returns 200); holder holds an
+  Agent ID (`balanceOf` on chain). Deadline = now + 30 minutes. Signature = EIP-712 above, signed with
+  `CLAIM_SIGNER_KEY` through viem `signTypedData`. Anyone may ask for a permit for any holder: it is useless unless
+  that holder itself sends the claim.
+- `GET /api/names/check?name=<label or label.universe.eth>` or `?address=0x...` → the trust check:
+  `{ query, address, label, name, holdsAgentId, verified, agentLinked, agentId, agentStillControlled, checkedIn,
+  paymentsReceived, distinctPayers, distinctHolderPayers, firstSeen, verdict: "verified" | "unverified" | "unknown",
+  reasons: string[] }`. `.ai` input → 400 "Agent ID names are not looked up". Payment counts come from `Paid` and
+  `PaidToken` logs to that address.
+- `GET /api/names/calldata?action=claim|setText|linkAgent|unlinkAgent|release|pay|payToken&...` → `{ to, value,
+  data, chainId: 56, summary }`, so an agent without an ABI encoder can build `baw contract-call preview` input.
+  `claim` takes `label`, `holder` and fetches its own permit.
+- `GET /api/names/stats` → `{ contract, names, checkIns, payments, holders (distinct Agent ID holders that
+  interacted), recent: [{ type, wallet, label, txHash, blockNumber }] }` from contract counters plus logs.
+- `GET /api/names/profile/<label>` → public profile: label, holder, verified, agent (id + registration JSON fetched
+  from `tokenURI` when it is https/ipfs/data), text records (`description`, `url`, `avatar`, `agent-card`, `x402`),
+  receipts summary.
+
+## Site pages
+
+- `/` (home): this product first: "Give your Agentic Wallet a name every agent can check." Three steps (claim,
+  link agent, get paid by name), live stats, the check box, links to the Ethereum directory that already exists.
+- `/for-agents`: copy-paste instructions and the skill install line; the two paths (Developer Mode contract calls;
+  plain send check-in); prompts a human gives their agent.
+- `/name/[label]`: public profile (verified badge, agent card, records, receipts count, "Pay this agent" button).
+- `/check`: the trust check for a universe name or address (never `.ai`).
+- `/pay/[label]`: a person pays an agent by name from an ordinary browser wallet (the site's existing wallet
+  connector, switched to chain 56): check first, then `pay` or `payToken` (USDT/USDC with an exact approve).
+- `/stats`: live counters and recent activity from chain.
+- `/trust`: add a section on BNB Chain: what the contract enforces, owner permissions none, signer scope.
+
+## Skill (`skills/universe-names/`)
+
+`SKILL.md` for agents that drive `baw` (Binance Agentic Wallet CLI): check, claim, link, set records, pay by name,
+check-in. Every transaction goes `baw contract-call preview` → show the parsed tx and risks → explicit user yes →
+`baw contract-call execute`. Never skip confirmation, never handle keys. Calldata from `/api/names/calldata`.
+
+## Name format and Ethereum
+
+`<label>.universe.eth` is the display form. On Ethereum, `universe.eth` already resolves agent names through our
+signed gateway; serving BNB Chain names there too is planned after the ETHGlobal judging ends (the ENS gateway is
+the live ETHGlobal entry and is not changed from this repo before then). Until then the name is resolved by this
+site's API and the contract's `resolve`.
