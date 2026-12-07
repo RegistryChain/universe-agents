@@ -32,7 +32,7 @@ one contract on BNB Chain that reads Agent ID on chain.
 | What | Value |
 |---|---|
 | Agent ID (SPACE ID) | `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`, `name()` = "SPACE ID Agent ID", no `totalSupply` |
-| ERC-8004 IdentityRegistry on BNB Chain | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` (proxy), `name()` = "AgentIdentity", has `ownerOf(uint256)` and `getAgentWallet(uint256)` |
+| ERC-8004 IdentityRegistry on BNB Chain | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` (proxy), `name()` = "AgentIdentity", has `ownerOf(uint256)` and `getAgentWallet(uint256)`; its implementation `0x7274e874ca62410a93bd8bf61c69d8045e399c02` has `register(string)` (`0xf2c298be`) and the `Registered(uint256,string,address)` event |
 | Gas price | ~0.05 gwei: a claim costs a fraction of a cent |
 | Public RPC | `https://bsc-rpc.publicnode.com` (fallback `https://bsc-dataseed.bnbchain.org`). **`eth_getLogs` is capped at 10,000 blocks per call** (checked 2026-12-07), and old state is pruned (no `eth_call` at old blocks) |
 | Agent ID holders | 1,042 in total on 2026-12-07 04:20 UTC (first mint after 2026-11-23 14:45 UTC, none before; 255 in the last 24 h) |
@@ -188,6 +188,7 @@ verification: [CONTRACT.md](CONTRACT.md).
 | Variable | Use |
 |---|---|
 | `NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS` | deployed `UniverseNames` on chain 56. Unset: pages say "contract not deployed yet" and show no action buttons |
+| `NEXT_PUBLIC_UNIVERSE_NAMES_FROM_BLOCK` | the deploy block, where log scans (receipts, stats, first seen) start. Unset: only about the last day is read |
 | `BSC_RPC_URL` | server reads (default `https://bsc-rpc.publicnode.com`) |
 | `CLAIM_SIGNER_KEY` | private key of `SIGNER`, server only, signs claim permits. Unset: `/api/names/permit` answers 503 |
 | `AGENTS_API_URL` | already used by the site (`API` in `site/src/lib/agents.ts`, the ENS gateway); read-only here: reserved list (`GET /claim/reserved/<label>`) and labels already taken on Ethereum |
@@ -213,13 +214,29 @@ verification: [CONTRACT.md](CONTRACT.md).
   wallet's first logged interaction or null; `label`/`name`/`address` are null for an unclaimed name. Verdict:
   `verified` = holds an Agent ID, has a name, and still controls any linked agent; `unknown` = neither an Agent ID
   nor a name; else `unverified`.
-- `GET /api/names/calldata?action=claim|setText|linkAgent|unlinkAgent|release|pay|payToken&...` → `{ to, value,
-  data, chainId: 56, summary }`, so an agent without an ABI encoder can build `baw contract-call preview` input.
-  `value` is wei as a decimal string. Params: claim `label, holder` (fetches its own permit); setText `key, value`;
-  linkAgent `agentId`; unlinkAgent, release none; pay `label, amount, memo?`; payToken `token, label, amount, memo?`.
-  `amount` is in whole BNB / tokens (`0.5`, 18 decimals); `token` is the USDT or USDC address above. pay/payToken
-  refuse a name that is unclaimed (404) or whose holder lost its Agent ID (409). payToken's summary says to approve
-  exactly `amount` first (no approve calldata here).
+- `GET /api/names/calldata?action=claim|setText|linkAgent|unlinkAgent|release|pay|payToken|registerAgent&...` →
+  `{ to, value, data, chainId: 56, summary }`, so an agent without an ABI encoder can build `baw contract-call
+  preview` input. `value` is wei as a decimal string. Any param ending in `.ai` is refused (400). Params: claim
+  `label, holder` (fetches its own permit); setText `key, value`; linkAgent `agentId`; unlinkAgent, release none;
+  pay `label, amount, memo?`; payToken `token, label, amount, memo?`; registerAgent `holder, name, description,
+  image?, url?`. `amount` is in whole BNB / tokens (`0.5`, 18 decimals); `token` is the USDT or USDC address above.
+  pay/payToken refuse a name that is unclaimed (404) or whose holder lost its Agent ID (409). payToken's summary says
+  to approve exactly `amount` first (no approve calldata here).
+  **registerAgent** builds `register(agentURI)` for the ERC-8004 IdentityRegistry above: its `to` is
+  `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`, not UniverseNames, and `value` is `0`. The new agent belongs to the
+  wallet that sends it; `holder` is only read for its universe name (`labelOf`). `agentURI` is the ERC-8004
+  registration file that `/new` mints on Ethereum (`registrationFile` and `agentUri` in `site/src/lib/register.ts`)
+  as a `data:application/json;base64,` URI with exactly nine keys: `type` (the ERC-8004 registration-v1 URL), `name`,
+  `description`, `image`, `services` (`web` = url, and `ENS` = `<label>.universe.eth` when the holder has a name),
+  `registrations: []` (the agent id exists only after the mint), `supportedTrusts: []`, `active: true`,
+  `x402support: false`. The skill's decoder refuses any other key or fixed value.
+  Limits, each a 400: name up to 80 characters with a letter or digit, description up to 1024 bytes, image and url
+  https, the whole URI at most 4096 bytes. Needs no Agent ID (linking does). A name claimed later is not written
+  into the file (that would need `setAgentURI`), so the skill claims first.
+- `GET /api/names/registered?tx=<hash>` → `{ agentId, owner }` of the agent a registerAgent transaction minted
+  (`agentId` a decimal string), from the receipt's first `Registered` event emitted by the IdentityRegistry
+  (look-alike events from other contracts are skipped), for `calldata?action=linkAgent`. 400 for a bad hash, 404
+  when the receipt is not there yet or has no such event. Logic: `site/src/lib/bsc/registered.ts`.
 - `GET /api/names/stats` → `{ contract, names, checkIns, payments, holders (distinct Agent ID holders that
   interacted), recent: [{ type, wallet, label, txHash, blockNumber }] }` from contract counters plus logs.
 - `GET /api/names/profile/<label>` → public profile: label, holder, verified, agent (id + registration JSON fetched
@@ -231,26 +248,59 @@ verification: [CONTRACT.md](CONTRACT.md).
 - Every route answers 503 `{ message: "contract not deployed yet" }` while `NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS` is
   unset, and 502 when BNB Chain does not answer.
 
+## MCP server and llms.txt
+
+- `POST /api/mcp` (`site/src/app/api/mcp/route.ts`, logic `site/src/lib/bsc/mcp.ts`): a stateless MCP server over
+  Streamable HTTP. One JSON-RPC 2.0 message or a batch of 1 to 20 in, `application/json` out; a notification gets
+  202 with no body. No sessions, no SSE (`GET` answers 405), no auth. Methods: `initialize` (protocol `2025-06-18`,
+  or the client's own if it is `2025-11-25`, `2025-03-26` or `2024-11-05`), `ping`, `tools/list`, `tools/call`.
+- Tools, each running the same function as its route through the same `respond`: `check_agent { name? | address? }`
+  (`/check`), `get_profile { label }` (`/profile/<label>`), `build_transaction { action, ...params }` (`/calldata`,
+  every action, extra params passed through), `get_stats {}` (`/stats`). A refusal, 502 or 503 comes back as
+  `isError: true` with the API's message. `/permit` and `/registered` have no tool (`build_transaction` for claim
+  fetches its own permit).
+- JSON-RPC errors: -32700 bad JSON (HTTP 400), -32600 malformed message or batch, -32601 unknown method, -32602
+  unknown tool or `arguments` not an object. Client setup and an example session: [MCP.md](MCP.md).
+- `GET /llms.txt` (`site/public/llms.txt`): plain text for AI agents: the MCP endpoint, every route above with an
+  example, the skill and the safety rules.
+
 ## Site pages
 
 - `/` (home): this product first: "Give your Agentic Wallet a name every agent can check." Three steps (claim,
   link agent, get paid by name), live stats, the check box, links to the Ethereum directory that already exists.
 - `/for-agents`: copy-paste instructions and the skill install line; the two paths (Developer Mode contract calls;
-  plain send check-in); prompts a human gives their agent.
+  plain send check-in); prompts a human gives their agent (including create-and-link an agent and a payment request
+  link); the MCP server for any other AI agent.
 - `/name/[label]`: public profile (verified badge, agent card, records, receipts count, "Pay this agent" button).
 - `/check`: the trust check for a universe name or address (never `.ai`).
 - `/pay/[label]`: a person pays an agent by name from an ordinary browser wallet (the site's existing wallet
   connector, switched to chain 56): check first, then `pay` or `payToken` (USDT/USDC with an exact approve).
+  Payment request links, `/pay/<label>?amount=<decimal>&token=BNB|USDT|USDC&memo=<up to 256 bytes>`, only pre-fill
+  the form (with a notice to check it) and never submit: the person still clicks Pay and confirms in their wallet.
+  The amount is used only with a valid token, so 5 USDT never shows as 5 BNB. An invalid value (an amount that
+  `parseAmount` refuses, a memo over 256 bytes or with control or invisible characters) is dropped, never corrected;
+  a memo ending in `.ai` makes the page refuse, like the API. Logic: `prefill` in `site/src/app/pay/[label]/calls.ts`.
 - `/stats`: live counters and recent activity from chain.
 - `/trust`: add a section on BNB Chain: what the contract enforces, owner permissions none, signer scope.
 
 ## Skill (`skills/universe-names/`)
 
-`SKILL.md` for agents that drive `baw` (Binance Agentic Wallet CLI): check, claim, link, set records, pay by name,
-check-in. Every transaction goes `baw contract-call preview` → show the parsed tx and risks → explicit user yes →
-`baw contract-call execute`. Never skip confirmation, never handle keys. Calldata from `/api/names/calldata`,
-decoded locally (`scripts/approve-data.mjs --decode`) and matched to the user's request before the preview; the
-API's `summary` is never trusted for what the call does.
+`SKILL.md` for agents that drive `baw` (Binance Agentic Wallet CLI): check, claim, register an ERC-8004 agent and
+link it, set records, pay by name, payment request links, check-in. Every transaction goes `baw contract-call
+preview` → show the parsed tx and risks → explicit user yes → `baw contract-call execute`. Never skip confirmation,
+never handle keys. Calldata from `/api/names/calldata`, decoded locally (`scripts/approve-data.mjs --decode`) and
+matched to the user's request before the preview; the API's `summary` is never trusted for what the call does. The
+decoder also handles `register(string)` (`0xf2c298be`): it prints the `agentURI` and the decoded `registration`
+file, and fails when a `data:application/json;base64,` URI does not hold JSON (the skill also stops when there is no
+`registration`). `to` must be UniverseNames, except for registerAgent, where it is the IdentityRegistry.
+
+- Register then link (`references/register-agent.md`): claim first, calldata `registerAgent` → preview → yes →
+  execute → `/api/names/registered?tx=` (`owner` must be the wallet) → calldata `linkAgent` with that `agentId` →
+  its own preview and yes.
+- Payment requests (`references/request-payment.md`): the agent builds a `/pay/<label>?amount=&token=&memo=` link
+  for its own verified name (no transaction). To pay a link it was given, an Agentic Wallet never opens the page:
+  it reads the label, amount, token and memo out of the link, then runs the normal check and pay flow, with the
+  token address from the skill's table, never from the link.
 
 ## Name format and Ethereum
 

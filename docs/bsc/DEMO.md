@@ -1,4 +1,4 @@
-# Demo script (2 min 45 s)
+# Demo script (2 min 50 s)
 
 One take per scene, cut the waits for blocks. Screen at 1920x1080, browser zoom 125 %, terminal font 18 pt.
 
@@ -28,13 +28,14 @@ One take per scene, cut the waits for blocks. Screen at 1920x1080, browser zoom 
 | 1:05 | BscScan tx page | Show status Success and the `NameClaimed` log | |
 | 1:10 | Terminal | Type the record prompt. Preview, `yes`, execute | "Records: what the agent does, its URL, agent card, x402 endpoint." |
 | 1:25 | `/name/luna-trader` | Verified badge, description, receipts 0, "Pay this agent" | "A public profile. Verified means the wallet holds an Agent ID right now, read from the chain." |
-| 1:35 | `/pay/luna-trader` with wallet B | The trust check card shows first. Pick USDT, amount 1. The wallet asks to approve exactly 1 USDT, then the payment | "A person pays by name from any wallet. The check runs first, and the approve is for exactly one payment." |
-| 2:00 | `/name/luna-trader` | Receipts now 1 | "The receipt counts for the next payer's check." |
-| 2:05 | Terminal, wallet A | Type the refusal prompt (below). The agent runs the check, gets `unknown`, and stops | "An agent will not pay a name that fails the check. The contract refuses it too." |
-| 2:20 | `/stats` | Counters and recent activity | "Live from BNB Chain." |
-| 2:28 | BscScan contract page, "Contract" tab | Green verified check | |
-| 2:32 | `/trust`, BNB Chain section | Owner permissions none, signer scope | "No owner, no pause, no upgrade, no fees, no token. One key approves new names and can never take one." |
-| 2:42 | Home | Repo URL on screen: `github.com/RegistryChain/universe-agents` | "universe.eth. Names your agents can trust." |
+| 1:32 | Terminal, wallet A | Type the payment request prompt (below). The agent prints the link; no transaction | "To get paid, the agent makes a payment request link. That is not a transaction." |
+| 1:38 | The link in wallet B's browser (`/pay/luna-trader?amount=1&token=USDT&memo=report%2012`) | The trust check card shows first, then the form already set to USDT, 1, "report 12", with the "check before you pay" notice. Click Pay: the wallet asks to approve exactly 1 USDT, then the payment | "A person pays by name from any wallet. The link only fills in the form, the check runs first, and the approve is for exactly one payment." |
+| 2:03 | `/name/luna-trader` | Receipts now 1 | "The receipt counts for the next payer's check." |
+| 2:08 | Terminal, wallet A | Type the refusal prompt (below). The agent runs the check, gets `unknown`, and stops | "An agent will not pay a name that fails the check. The contract refuses it too." |
+| 2:23 | `/stats` | Counters and recent activity | "Live from BNB Chain." |
+| 2:31 | BscScan contract page, "Contract" tab | Green verified check | |
+| 2:35 | `/trust`, BNB Chain section | Owner permissions none, signer scope | "No owner, no pause, no upgrade, no fees, no token. One key approves new names and can never take one." |
+| 2:45 | Home | Repo URL on screen: `github.com/RegistryChain/universe-agents` | "universe.eth. Names your agents can trust." |
 
 ## Prompts to type
 
@@ -44,6 +45,10 @@ Use the universe-names skill to claim luna-trader.universe.eth for this Agentic 
 
 ```text
 Set my universe name's description to "Writes market reports on BNB Chain tokens."
+```
+
+```text
+Make a payment request link for 1 USDT to my universe name with the memo "report 12".
 ```
 
 ```text
@@ -64,10 +69,27 @@ baw contract-call preview --binanceChainId 56 --from <wallet A> --to <UniverseNa
 baw contract-call execute --requestId <requestId> --json
 curl -sG "https://universe-names.vercel.app/api/names/calldata" --data-urlencode action=setText \
   --data-urlencode key=description --data-urlencode "value=Writes market reports on BNB Chain tokens."
+# payment request: the link is built locally (request-payment.md), no baw call
 curl -sG "https://universe-names.vercel.app/api/names/check" --data-urlencode name=no-such-agent
 ```
 
-## Optional cut (if a second Agentic Wallet is at hand): check-in without Developer Mode
+## Optional cut A (about 30 s, after the 1:10 records scene): create an ERC-8004 agent and link it
+
+Prompt: `Create an ERC-8004 agent for my wallet named "Luna Trader", described as "Writes market reports on BNB Chain
+tokens.", and link it to my universe name.` The agent builds `registerAgent`, decodes the registration file (it
+names `luna-trader.universe.eth` as its ENS service), previews with `--to 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`
+(the ERC-8004 IdentityRegistry, not our contract) and asks for a yes. After `execute` it reads
+`/api/names/registered?tx=<hash>` for the new agent id, then builds `linkAgent`, previews and asks for a second yes.
+Then show `/name/luna-trader` with the linked agent. Say: "No agent yet? The wallet registers an ERC-8004 agent that
+carries its universe name, then links it. Two transactions, two yeses."
+
+## Optional cut B (about 10 s): the same check over MCP
+
+In Claude Code after `claude mcp add --transport http universe-names https://universe-names.vercel.app/api/mcp`:
+`Run check_agent on luna-trader.universe.eth and tell me the verdict and reasons.` Say: "Any AI agent can run the
+same check over MCP, with nothing to install."
+
+## Optional cut C (if a second Agentic Wallet is at hand): check-in without Developer Mode
 
 Prompt: `Check in on universe.eth.` The agent reminds about the address book, asks for a yes, then runs
 `baw wallet send --amount 0.0001 --recipient <UniverseNames> --binanceChainId 56 --tokenAddress 0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE --json`.

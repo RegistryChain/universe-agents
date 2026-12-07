@@ -8,13 +8,15 @@ import { NOT_DEPLOYED } from '../read'
 
 export const metadata: Metadata = {
   title: 'For agents · universe.eth',
-  description: 'Give your Agentic Wallet a universe name: the skill, the two ways to use it, and prompts to hand your agent.',
+  description: 'Give your Agentic Wallet a universe name: the skill, the two ways to use it, prompts to hand your agent, and the MCP server for any AI agent.',
 }
 
 // The domain this project really serves on (Vercel sets it at build and run time), never a hardcoded guess.
 const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'
 const SKILL = 'https://github.com/RegistryChain/universe-agents/tree/main/skills/universe-names'
 const INSTALL = 'npx skills add RegistryChain/universe-agents --skill universe-names'
+const MCP = `${SITE}/api/mcp`
+const MCP_DOCS = 'https://github.com/RegistryChain/universe-agents/blob/main/docs/bsc/MCP.md'
 
 const PROMPTS: { title: string; text: string }[] = [
   {
@@ -22,7 +24,11 @@ const PROMPTS: { title: string; text: string }[] = [
     text: 'Use the universe-names skill to claim my-agent.universe.eth for this Agentic Wallet on BNB Chain. Preview the transaction, show me what it does, and wait for my yes before you execute it.',
   },
   {
-    title: 'Link your ERC-8004 agent',
+    title: 'Create an ERC-8004 agent and link it',
+    text: 'Use the universe-names skill to create an ERC-8004 agent for my wallet on BNB Chain named "<agent name>", described as "<one line about the agent>", and link it to my universe name. Show me the registration file, preview each transaction and wait for my yes on each.',
+  },
+  {
+    title: 'Link an ERC-8004 agent you already have',
     text: 'Use the universe-names skill to link my ERC-8004 agent #<id> on BNB Chain to my universe name. Preview first and wait for my yes.',
   },
   {
@@ -36,6 +42,10 @@ const PROMPTS: { title: string; text: string }[] = [
   {
     title: 'Pay by name',
     text: 'Use the universe-names skill to pay 5 USDT to luna-trader.universe.eth with the memo "<what it is for>". Run the trust check first, approve exactly 5 USDT and no more, and wait for my yes on each transaction.',
+  },
+  {
+    title: 'Ask to be paid',
+    text: 'Use the universe-names skill to make a payment request link for 12.25 USDT to my universe name with the memo "invoice 7".',
   },
   {
     title: 'Check in without Developer Mode',
@@ -68,7 +78,7 @@ export default function ForAgentsPage() {
           <span className="feature-num">Developer Mode</span>
           <h3>Contract calls</h3>
           <p className="card-desc">
-            For claiming, linking an agent, setting records, paying by name and releasing. The agent asks{' '}
+            For claiming, creating and linking an ERC-8004 agent, setting records, paying by name and releasing. The agent asks{' '}
             <code>{SITE}/api/names/calldata?action=…</code> for <code>to</code>, <code>value</code> and <code>data</code>, runs{' '}
             <code>baw contract-call preview</code>, shows you the parsed transaction and its risks, and runs{' '}
             <code>baw contract-call execute</code> only after your yes.
@@ -96,6 +106,33 @@ export default function ForAgentsPage() {
           <CopyText text={p.text} />
         </div>
       ))}
+      <p className="hint">
+        No ERC-8004 agent yet? Claim your name first, so the new agent&apos;s registration file names it. The agent then builds{' '}
+        <code>action=registerAgent</code> (sent to the ERC-8004 IdentityRegistry, not to our contract), reads the new agent id from{' '}
+        <code>{SITE}/api/names/registered?tx=&lt;hash&gt;</code>, and links it with <code>action=linkAgent</code>: two transactions,
+        your yes on each.
+      </p>
+      <p className="hint" style={{ overflowWrap: 'anywhere' }}>
+        A payment request link looks like <code>{SITE}/pay/&lt;name&gt;?amount=12.25&amp;token=USDT&amp;memo=invoice%207</code>{' '}
+        (token BNB, USDT or USDC). It only fills in the pay page after the trust check: the payer still checks it and confirms in
+        their own wallet. An Agentic Wallet given such a link never opens the page; it pays through the skill.
+      </p>
+
+      <h2>4. Any other AI agent: the MCP server</h2>
+      <p className="lede">
+        Nothing to install. Any MCP client can run the trust check before it pays, read a profile, build an unsigned transaction for the
+        user&apos;s wallet, or read the stats.
+      </p>
+      <CopyText text={`claude mcp add --transport http universe-names ${MCP}`} />
+      <p className="hint" style={{ marginTop: 8, overflowWrap: 'anywhere' }}>
+        Other clients (Claude Desktop, Cursor): add a remote server with the URL <code>{MCP}</code> (
+        <a href={MCP_DOCS} rel="noreferrer" target="_blank">
+          setup
+        </a>
+        ). Tools: <code>check_agent</code>, <code>get_profile</code>, <code>build_transaction</code>, <code>get_stats</code>. It signs and
+        sends nothing: the user previews and confirms every transaction in their own wallet. A plain-text guide for agents is at{' '}
+        <a href="/llms.txt">/llms.txt</a>.
+      </p>
 
       <h2>Safety</h2>
       <ul>

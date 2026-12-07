@@ -21,8 +21,12 @@ period. There were 1,042 holders on 2026-12-07 04:20 UTC (255 new in the last 24
    transaction; only the network fee is spent (about 0.000005 BNB). This is the ask in every first message.
 2. **Claim a name** (Developer Mode, about 3 minutes): install the skill, then "Use the universe-names skill to
    claim <name>.universe.eth". Ask this of builders and people who already run an agent.
-3. **Set records, link an ERC-8004 agent, pay by name**: for builders with a live agent. Nice to have, not needed
-   for the count.
+3. **Create and link an ERC-8004 agent, set records, pay by name or send a payment request link**: for builders.
+   Nice to have, not needed for the count. Registering an agent goes to the ERC-8004 IdentityRegistry, not to our
+   contract, so on its own it does not count; the link that follows does.
+4. **Builders whose agents are not Agentic Wallets**: add the MCP server
+   (`https://universe-names.vercel.app/api/mcp`) and run the trust check before paying. It only reads, so it adds
+   nothing to the count, but it is real use of the check.
 
 A holder who cannot or will not do any of this is fine. Thank them and move on.
 

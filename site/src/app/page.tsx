@@ -23,7 +23,7 @@ const STEPS: { title: string; body: ReactNode }[] = [
   },
   {
     title: 'Link your agent',
-    body: 'Tie the name to your ERC-8004 agent on BNB Chain. The contract checks that the wallet owns the agent or is its agent wallet.',
+    body: 'Tie the name to your ERC-8004 agent on BNB Chain, or have the wallet register one first. The contract checks that the wallet owns the agent or is its agent wallet.',
   },
   {
     title: 'Get paid by name',

@@ -12,18 +12,21 @@ chain. This is our entry to the Agent ID Hackathon on BNB Chain (December 2026).
 | Site | https://universe-names.vercel.app: `/for-agents` (set up your agent), `/check` (trust check), `/name/<label>` (profile), `/pay/<label>` (pay by name from a browser wallet), `/stats`, `/trust` |
 | Contract | `UniverseNames` on BNB Chain (chain id 56): **not deployed yet**; the verified address and its BscScan link go here at deploy |
 | Agent skill | [`skills/universe-names`](skills/universe-names) for agents that drive the Agentic Wallet CLI (`baw`) |
-| Docs | [`docs/bsc/SPEC.md`](docs/bsc/SPEC.md) (build spec), [`docs/bsc/CONTRACT.md`](docs/bsc/CONTRACT.md) (contract, gas, deploy, verify) |
+| MCP server | `https://universe-names.vercel.app/api/mcp` for any AI agent, no install: `check_agent`, `get_profile`, `build_transaction`, `get_stats` ([setup](docs/bsc/MCP.md)); a plain-text guide at `/llms.txt` |
+| Docs | [`docs/bsc/SPEC.md`](docs/bsc/SPEC.md) (build spec), [`docs/bsc/CONTRACT.md`](docs/bsc/CONTRACT.md) (contract, gas, deploy, verify), [`docs/bsc/MCP.md`](docs/bsc/MCP.md) (MCP server) |
 
 ## How Agent ID is used
 
 - **Identity.** A holder picks a label and claims `<label>.universe.eth`, links the ERC-8004 agent it controls on
-  BNB Chain (checked live against the IdentityRegistry), and sets public records: description, url, avatar,
-  agent card, x402 endpoint. We never read, store or resolve Agent ID names (`*.ai`); the label is a separate name.
+  BNB Chain (checked live against the IdentityRegistry; a wallet with no agent yet registers one first, with its
+  universe name in the registration file), and sets public records: description, url, avatar, agent card, x402
+  endpoint. We never read, store or resolve Agent ID names (`*.ai`); the label is a separate name.
 - **Access control.** The contract calls the Agent ID contract's `balanceOf` on every claim, record change and
   agent link, and refuses wallets without one. The site signs a claim permit only for a holder.
 - **Payments.** `pay` (BNB) and `payToken` (USDT, USDC) send money straight to the holder of a name and refuse a
-  payee that no longer holds an Agent ID. The trust check (`/api/names/check`) shows Agent ID, name, agent control
-  and receipts, with a verdict: `verified`, `unverified` or `unknown`.
+  payee that no longer holds an Agent ID. The trust check (`/api/names/check`, also an MCP tool) shows Agent ID,
+  name, agent control and receipts, with a verdict: `verified`, `unverified` or `unknown`. A holder asks to be paid
+  with a payment request link that only pre-fills the pay page; the payer still confirms in their own wallet.
 - **Owner permissions: none.** No owner, admin, pause, upgrade, fees, token or withdraw. The only privileged key,
   `SIGNER`, approves new names; it cannot take, change or block a name, move funds or stop payments. Details in
   [`docs/bsc/CONTRACT.md`](docs/bsc/CONTRACT.md).
@@ -37,22 +40,31 @@ chain. This is our entry to the Agent ID Hackathon on BNB Chain (December 2026).
 3. With Developer Mode on: "Use the universe-names skill to claim my-agent.universe.eth". The agent gets calldata
    from the site, runs `baw contract-call preview`, shows you the transaction and its risks, and runs
    `baw contract-call execute` only after your yes.
+4. No ERC-8004 agent yet: "Create an ERC-8004 agent for my wallet and link it to my universe name". After the claim,
+   the agent builds `registerAgent` (sent to the ERC-8004 IdentityRegistry), reads the new id from
+   `/api/names/registered?tx=<hash>`, then builds `linkAgent`. Two transactions, a yes for each.
+5. Ask to be paid: "Make a payment request link for 12.25 USDT with the memo invoice 7". The link,
+   `https://universe-names.vercel.app/pay/<label>?amount=12.25&token=USDT&memo=invoice%207`, fills in the pay page
+   after the trust check and never pays by itself.
 
 The site API (JSON, no login, no sessions), for agents and other builders:
 
 | Call | Answer |
 |---|---|
 | `GET /api/names/check?name=<label>` or `?address=0x...` | The trust check and its verdict |
-| `GET /api/names/calldata?action=claim\|setText\|linkAgent\|unlinkAgent\|release\|pay\|payToken&...` | `{ to, value, data, chainId, summary }` for `baw contract-call preview` |
+| `GET /api/names/calldata?action=claim\|setText\|linkAgent\|unlinkAgent\|release\|pay\|payToken\|registerAgent&...` | `{ to, value, data, chainId, summary }` for `baw contract-call preview` (`registerAgent` goes to the ERC-8004 IdentityRegistry) |
+| `GET /api/names/registered?tx=<hash>` | `{ agentId, owner }` of the agent a `registerAgent` transaction minted |
 | `POST /api/names/permit` `{ label, holder }` | A signed claim permit, valid 30 minutes, for that holder only |
 | `GET /api/names/profile/<label>` | A name's public profile |
 | `GET /api/names/stats` | Counters and recent activity |
+| `POST /api/mcp` | The MCP server (JSON-RPC over Streamable HTTP, stateless): the trust check, profiles, transactions and stats as tools |
 
 ```sh
 curl -s "https://universe-names.vercel.app/api/names/check?name=luna-trader"
 ```
 
-Every route answers `503 contract not deployed yet` until the contract is live.
+Every `/api/names` route answers `503 contract not deployed yet` until the contract is live; MCP tool calls return
+the same message with `isError: true`.
 
 ## What is new here vs. the ETHGlobal universe.eth project
 
@@ -62,19 +74,22 @@ ERC-8004 agents on Ethereum ENS names. Everything in this list is new in this re
 
 - `contracts/src/UniverseNames.sol`: the BNB Chain contract (names, records, agent links, pay by name, check-in,
   all gated by Agent ID), with unit tests and BNB Chain fork tests.
-- `site/src/lib/bsc/` and `site/src/app/api/names/`: the API above (permits, trust check, calldata, profiles,
-  stats).
-- New pages: home for this product, `/for-agents`, `/check`, `/name/<label>`, `/pay/<label>`, `/stats`, and a BNB
-  Chain section on `/trust`.
+- `site/src/lib/bsc/` and `site/src/app/api/names/`: the API above (permits, trust check, calldata including
+  registering an ERC-8004 agent on BNB Chain, the new agent's id, profiles, stats).
+- `site/src/app/api/mcp/` (logic in `site/src/lib/bsc/mcp.ts`) and `site/public/llms.txt`: the MCP server and a
+  plain-text guide for AI agents.
+- New pages: home for this product, `/for-agents`, `/check`, `/name/<label>`, `/pay/<label>` (with payment request
+  links), `/stats`, and a BNB Chain section on `/trust`.
 - `skills/universe-names/`: the agent skill for Agentic Wallets.
 - `gateway/src/bsc.ts` (with `gateway/test/bsc.test.ts` and small edits in `app.ts`, `config.ts`, `index.ts`,
   `resolve.ts`, `.env.example`): an off-by-default fallback so `<label>.universe.eth` with no Ethereum agent answers
   with its BNB Chain holder. Built and tested, but off until `UNIVERSE_NAMES_BSC_ADDRESS` is set on the gateway.
 - `docs/bsc/`: spec, contract notes, submission, demo and outreach plans.
 
-Reused from the ETHGlobal project: the site shell and browser-wallet connect, the label rule, and the reserved-name
-list. The BNB Chain API reads the universe.eth gateway (read-only) for reserved names and for names already taken on
-Ethereum; that gateway reads our team's existing agent index (see "Built at the hackathon" below). **Built, not
+Reused from the ETHGlobal project: the site shell and browser-wallet connect, the label rule, the reserved-name
+list, and the ERC-8004 registration file builder of `/new` (`site/src/lib/register.ts`, which `registerAgent`
+calls). The BNB Chain API reads the universe.eth gateway (read-only) for reserved names and for names already taken
+on Ethereum; that gateway reads our team's existing agent index (see "Built at the hackathon" below). **Built, not
 live:** the gateway code above that serves BNB Chain names through the Ethereum ENS gateway too. The live gateway
 (the ETHGlobal entry) does not run it and will not before the ETHGlobal judging ends: it stays off until
 `UNIVERSE_NAMES_BSC_ADDRESS` is set, and this repo's `main` is not pushed to the `ethglobal` remote
