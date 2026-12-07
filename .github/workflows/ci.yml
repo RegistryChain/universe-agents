@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # pnpm version comes from package.json "packageManager" (pnpm@11.2.2)
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+      # forge-std and OpenZeppelin come from node_modules
+      - run: pnpm install --frozen-lockfile
+      - uses: foundry-rs/foundry-toolchain@v1.9.2
+        with:
+          version: v1.8.5
+      - name: contracts (fork test skips without BSC_RPC_URL)
+        working-directory: contracts
+        run: forge build && forge test
+      - name: site
+        working-directory: site
+        run: pnpm test && pnpm typecheck && pnpm build
+      - name: gateway
+        working-directory: gateway
+        run: pnpm test && pnpm typecheck
+      - name: skill
+        run: node skills/universe-names/scripts/approve-data.mjs --self-test
