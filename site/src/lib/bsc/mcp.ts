@@ -107,7 +107,7 @@ const reply = (id: unknown, result: unknown) => ({ jsonrpc: '2.0', id, result })
 const fail = (id: unknown, code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } })
 
 async function callTool(run: (a: Args, deps: Deps) => Promise<unknown>, args: Args, deps: Deps | null) {
-  const res = await respond((d) => run(args, d), deps)
+  const res = await respond((d) => run(args, d), Object.values(args), deps)
   const body = await res.json()
   if (!res.ok) return { content: [{ type: 'text', text: String(body.message) }], isError: true }
   return { content: [{ type: 'text', text: JSON.stringify(body) }], structuredContent: body }

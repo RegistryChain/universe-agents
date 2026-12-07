@@ -62,10 +62,11 @@ export function parseToken(input: unknown): Address {
 
 export const bytes = (s: string) => new TextEncoder().encode(s).length
 
-/** Runs a route: 503 before the contract is deployed, a Refusal as its own status, anything else as 502. */
-export async function respond(run: (deps: Deps) => Promise<unknown>, deps = serverDeps()): Promise<Response> {
-  if (!deps) return Response.json({ message: 'contract not deployed yet' }, { status: 503 })
+/** Runs a route: `inputs` ending in .ai refused first (even before deploy), then 503 before the contract is deployed, a Refusal as its own status, anything else as 502. */
+export async function respond(run: (deps: Deps) => Promise<unknown>, inputs: Iterable<unknown> = [], deps = serverDeps()): Promise<Response> {
   try {
+    refuseAi(inputs)
+    if (!deps) return Response.json({ message: 'contract not deployed yet' }, { status: 503 })
     return Response.json(await run(deps))
   } catch (e) {
     if (e instanceof Refusal) return Response.json({ message: e.message }, { status: e.status })

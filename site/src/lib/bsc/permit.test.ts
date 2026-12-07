@@ -58,13 +58,15 @@ describe('permit', () => {
     })
   }
 
-  it('respond: 503 before deploy, Refusal as its status, other errors as 502', async () => {
-    const pending = await respond(async () => ({}), null)
+  it('respond: .ai refused first, 503 before deploy, Refusal as its status, other errors as 502', async () => {
+    const early = await respond(async () => ({}), ['foo.ai'], null)
+    expect([early.status, (await early.json()).message]).toEqual([400, AI_REFUSAL])
+    const pending = await respond(async () => ({}), [], null)
     expect(pending.status).toBe(503)
     expect(await pending.json()).toEqual({ message: 'contract not deployed yet' })
-    const refused = await respond((d) => permit({ label: 'x.ai', holder }, d), fakeDeps({ reads: free }))
+    const refused = await respond((d) => permit({ label: 'x.ai', holder }, d), [], fakeDeps({ reads: free }))
     expect([refused.status, (await refused.json()).message]).toEqual([400, AI_REFUSAL])
-    const broken = await respond((d) => permit({ label: 'luna-trader', holder }, d), fakeDeps())
+    const broken = await respond((d) => permit({ label: 'luna-trader', holder }, d), [], fakeDeps())
     expect(broken.status).toBe(502)
   })
 })
