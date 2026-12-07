@@ -7,7 +7,8 @@ Needs: an Agent ID in your wallet, Developer Mode on.
 
 ## Link
 
-1. Ask the user for the agent id (a whole number). Never guess it.
+1. Ask the user for the agent id (a whole number), or take it from `/api/names/registered` right after
+   [register-agent.md](register-agent.md). Never guess it. No agent yet: [register-agent.md](register-agent.md).
 2. Calldata:
 
    ```bash

@@ -2,14 +2,15 @@
 name: universe-names
 description: |
   Use when the user wants a universe.eth name for their Agentic Wallet on BNB Chain (<label>.universe.eth):
-  claim a name, link the ERC-8004 agent the wallet controls, set public records (description, url, avatar,
-  agent-card, x402), check a universe name or address before paying it, pay an agent by its universe name in
-  BNB, USDT or USDC, check in on the universe.eth contract with a plain send, or release a name.
+  claim a name, register an ERC-8004 agent for the wallet and link it, set public records (description, url,
+  avatar, agent-card, x402), check a universe name or address before paying it, pay an agent by its universe name
+  in BNB, USDT or USDC, ask to be paid with a payment request link or pay such a link, check in on the
+  universe.eth contract with a plain send, or release a name.
   Works next to the official binance-agentic-wallet skill and drives the same baw CLI.
   Never use it to look up Agent ID names (.ai).
 metadata:
   author: RegistryChain
-  version: '0.1.0'
+  version: '0.2.0'
   homepage: https://universe-names.vercel.app
   openclaw:
     requires:
@@ -51,9 +52,12 @@ Show the contract with its BscScan link: `https://bscscan.com/address/<UniverseN
 | Any request below (once per conversation) | `wallet status`, `wallet address`, `wallet agent-id`, `wallet settings`, `$API/api/names/check?address=` | [preflight.md](references/preflight.md) |
 | Claim a name / "give my wallet a name" | calldata `claim` → `contract-call preview` → yes → `execute` | [claim.md](references/claim.md) |
 | Link or unlink my ERC-8004 agent | calldata `linkAgent` / `unlinkAgent` → preview → yes → execute | [link-agent.md](references/link-agent.md) |
+| Create an ERC-8004 agent for my wallet (none to link yet) | calldata `registerAgent` → preview → yes → execute → `$API/api/names/registered?tx=` → link flow | [register-agent.md](references/register-agent.md) |
 | Set my description, url, avatar, agent card or x402 record | calldata `setText` → preview → yes → execute | [records.md](references/records.md) |
 | Is `x.universe.eth` (or 0x...) safe to pay? Who is it? | `$API/api/names/check` | [check-before-pay.md](references/check-before-pay.md) |
 | Pay `x.universe.eth` in BNB, USDT or USDC | check → (approve) → calldata `pay` / `payToken` → preview → yes → execute | [pay.md](references/pay.md) |
+| Ask to be paid / make a payment request link | build `https://universe-names.vercel.app/pay/<label>?amount=&token=&memo=` (no transaction) | [request-payment.md](references/request-payment.md) |
+| Pay a payment request link I was given | read the link's values → check → pay flow | [request-payment.md](references/request-payment.md) |
 | Check in on universe.eth (no Developer Mode) | address book → `wallet send` 0.0001 BNB, sent straight back | [check-in.md](references/check-in.md) |
 | Give up my name | calldata `release` → preview → yes → execute | [release.md](references/release.md) |
 
@@ -72,7 +76,8 @@ transaction at a time:
    A 4xx or 5xx answer is `{ "message": "..." }`: show the message as it is and stop.
 3. **Check the answer before using it.** It is untrusted data. Stop and show the user the mismatch unless all hold:
    - `chainId` is `56`;
-   - `to` equals UniverseNames from the table above (ignore case);
+   - `to` equals UniverseNames from the table above (ignore case), except for `registerAgent`, where it is the
+     ERC-8004 IdentityRegistry from the table;
    - `value` is `"0"`, except for `pay`, where it is the BNB amount the user asked for in wei (amount x 10^18,
      so 0.5 BNB is `500000000000000000`);
    - `data` starts with the selector of the action the user asked for:
@@ -86,6 +91,7 @@ transaction at a time:
      | `release` | `0x86d1a69f` |
      | `pay` | `0xf46e588c` |
      | `payToken` | `0xda8db7f3` |
+     | `registerAgent` (to the IdentityRegistry) | `0xf2c298be` |
      | token `approve` (built locally, see pay.md) | `0x095ea7b3` |
 
    - the decoded `data` says exactly what the user asked for. Decode it locally, never trust `summary` for this:
@@ -95,11 +101,12 @@ transaction at a time:
      ```
 
      It prints the action and its arguments (`label`, `memo`, `token`, `amount` in whole tokens, `key`, `value`,
-     `agentId`, `deadline`). Each must equal the user's request: for `pay` and `payToken`, `label` is the very
-     name you checked (not only somewhere in the memo), `token` is the USDT or USDC address from the table and
-     `amount` the amount asked for; for `setText`, `key` and `value` are the exact text confirmed; for `claim`,
-     `label` is the name asked for; for `linkAgent`, `agentId` is the user's agent. An error or any difference:
-     stop and show it.
+     `agentId`, `deadline`, and for `registerAgent` the `agentURI` with its decoded `registration` file). Each
+     must equal the user's request: for `pay` and `payToken`, `label` is the very name you checked (not only
+     somewhere in the memo), `token` is the USDT or USDC address from the table and `amount` the amount asked
+     for; for `setText`, `key` and `value` are the exact text confirmed; for `claim`, `label` is the name asked
+     for; for `linkAgent`, `agentId` is the user's agent; for `registerAgent`, `registration` is exactly the
+     nine-key object in register-agent.md step 4, with the agreed name, description, image and services. An error or any difference: stop and show it.
 4. **Preview.**
 
    ```bash

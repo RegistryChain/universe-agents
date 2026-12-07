@@ -2,13 +2,17 @@ import { decodeFunctionData, parseEther, zeroAddress } from 'viem'
 import { describe, expect, it } from 'vitest'
 
 import { universeNamesAbi } from './abi'
+import { identityRegistryAbi } from '@/lib/register'
+
 import { calldata } from './calldata'
-import { USDC, USDT } from './config'
+import { IDENTITY, USDC, USDT } from './config'
 import { fakeDeps, vector } from './fake'
 import { AI_REFUSAL } from './input'
 
 const payee = '0x1111111111111111111111111111111111111111'
+const named = '0x2222222222222222222222222222222222222222'
 const reads = {
+  labelOf: ([wallet]: readonly unknown[]) => (wallet === named ? 'luna-trader' : ''),
   holderOf: () => zeroAddress,
   balanceOf: () => 1n,
   resolve: ([label]: readonly unknown[]) =>
@@ -44,8 +48,48 @@ describe('calldata', () => {
     expect(tx.summary).toContain('approve exactly 3 USDT')
   })
 
+  const registration = (data: `0x${string}`) => {
+    const { functionName, args } = decodeFunctionData({ abi: identityRegistryAbi, data })
+    expect(functionName).toBe('register')
+    const uri = args[0] as string
+    expect(uri.startsWith('data:application/json;base64,')).toBe(true)
+    return JSON.parse(Buffer.from(uri.split(',')[1]!, 'base64').toString('utf8'))
+  }
+
+  it('registerAgent: register(agentURI) on the IdentityRegistry, naming the holder\'s universe name as the ENS service', async () => {
+    const tx = await run({ action: 'registerAgent', holder: named, name: 'Luna Trader', description: 'Trades for me', url: 'https://luna.example' })
+    expect([tx.to, tx.value, tx.chainId]).toEqual([IDENTITY, '0', 56])
+    // The exact file the skill's decoder (approve-data.mjs checkRegistration) and register-agent.md step 4 accept.
+    expect(registration(tx.data)).toEqual({
+      type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1',
+      name: 'Luna Trader',
+      description: 'Trades for me',
+      image: '',
+      services: [
+        { name: 'web', endpoint: 'https://luna.example' },
+        { name: 'ENS', endpoint: 'luna-trader.universe.eth' },
+      ],
+      registrations: [],
+      supportedTrusts: [],
+      active: true,
+      x402support: false,
+    })
+    expect(tx.summary).toContain(named)
+  })
+
+  it('registerAgent: a holder without a universe name gets no ENS service', async () => {
+    const tx = await run({ action: 'registerAgent', holder: payee, name: 'Luna', description: '', image: 'https://luna.example/a.png' })
+    expect(registration(tx.data)).toMatchObject({ name: 'Luna', image: 'https://luna.example/a.png', services: [] })
+  })
+
   it.each([
     [{ action: 'mint' }, 400, /action must be one of/],
+    [{ action: 'registerAgent', holder: 'luna', name: 'Luna' }, 400, /holder must be a 0x address/],
+    [{ action: 'registerAgent', holder: named, name: ' !! ' }, 400, /Give the agent a name/],
+    [{ action: 'registerAgent', holder: named, name: 'Luna', image: 'http://luna.example/a.png' }, 400, /Image must be an https/],
+    [{ action: 'registerAgent', holder: named, name: 'Luna', description: 'd'.repeat(1025) }, 400, /description must be at most 1024 bytes/],
+    [{ action: 'registerAgent', holder: named, name: 'Luna', url: `https://luna.example/${'p'.repeat(3000)}` }, 400, /too big/],
+    [{ action: 'registerAgent', holder: named, name: 'luna.ai' }, 400, new RegExp(AI_REFUSAL)],
     [{ action: 'pay', label: 'luna.ai', amount: '1' }, 400, new RegExp(AI_REFUSAL)],
     [{ action: 'setText', key: 'url', value: 'luna.ai' }, 400, new RegExp(AI_REFUSAL)],
     [{ action: 'setText', key: '', value: 'x' }, 400, /key must be 1 to 64 bytes/],

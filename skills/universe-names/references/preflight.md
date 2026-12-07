@@ -41,7 +41,7 @@ baw wallet agent-id --json
 baw wallet settings --json
 ```
 
-Needed for claim, records, link, pay and release. Not needed for check, check-in or reading a profile.
+Needed for claim, records, registering or linking an agent, pay and release. Not needed for check, check-in or reading a profile.
 `devMode.enabled` must be `true` and `devMode.expiresAt` (Unix seconds) in the future. If not, tell the user now,
 before building anything: Binance App → Agentic Wallet management page → Settings (top-right icon) → turn on
 Developer Mode → read and confirm the Risk Warning → approve the signature request. It stays on 7 days and each
