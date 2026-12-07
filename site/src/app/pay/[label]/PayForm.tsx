@@ -9,7 +9,7 @@ import { USDC, USDT } from '@/lib/bsc/config'
 import { bytes, NAME_SUFFIX, parseAmount } from '@/lib/bsc/input'
 import { useWallet } from '@/wallet'
 
-import { payCalls, type Asset } from './calls'
+import { payCalls, type Asset, type Prefill } from './calls'
 
 const ASSETS: [Asset, string][] = [
   ['BNB', 'BNB'],
@@ -21,12 +21,15 @@ type State = { kind: 'idle' } | { kind: 'busy'; note: string } | { kind: 'error'
 
 const errorText = (err: unknown) => (err instanceof Error ? ((err as { shortMessage?: string }).shortMessage ?? err.message) : String(err))
 
-/** Pays a verified name from the logged-in browser wallet on BNB Chain: `pay` for BNB, an exact approve then `payToken` for USDT or USDC. */
-export function PayForm({ label, holder, contract }: { label: string; holder: Address; contract: Address }) {
+/**
+ * Pays a verified name from the logged-in browser wallet on BNB Chain: `pay` for BNB, an exact approve then `payToken`
+ * for USDT or USDC. `initial` (a payment request link) only fills the form; nothing is sent until the person clicks Pay.
+ */
+export function PayForm({ label, holder, contract, initial }: { label: string; holder: Address; contract: Address; initial: Prefill }) {
   const { address, provider, connect } = useWallet()
-  const [asset, setAsset] = useState<Asset>('BNB')
-  const [amount, setAmount] = useState('')
-  const [memo, setMemo] = useState('')
+  const [asset, setAsset] = useState<Asset>(initial.asset)
+  const [amount, setAmount] = useState(initial.amount)
+  const [memo, setMemo] = useState(initial.memo)
   const [state, setState] = useState<State>({ kind: 'idle' })
   const [txs, setTxs] = useState<{ what: string; hash: Hex }[]>([])
   const symbol = ASSETS.find(([a]) => a === asset)![1]
@@ -80,6 +83,9 @@ export function PayForm({ label, holder, contract }: { label: string; holder: Ad
         <code style={{ overflowWrap: 'anywhere' }}>{holder}</code> are the ones you mean before you confirm. The contract sends the whole
         amount to that wallet and keeps nothing.
       </p>
+      {(initial.amount || initial.memo) && (
+        <p className="notice">This payment request filled in the form below. Check the currency, amount and memo before you pay.</p>
+      )}
       <div className="form">
         <label className="field">
           <span>Currency</span>
