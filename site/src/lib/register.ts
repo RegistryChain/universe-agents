@@ -1,3 +1,4 @@
+import { bsc } from 'viem/chains'
 import { decodeEventLog, isAddressEqual, type Address, type Log } from 'viem'
 
 /**
@@ -45,8 +46,16 @@ export const TRUSTS = [
 
 export type Trust = (typeof TRUSTS)[number]['type']
 
+export type AgentService = {
+  type: 'MCP' | 'A2A' | 'custom'
+  name: string
+  endpoint: string
+  capabilities: string
+}
+
 /** The /form-ai steps, adapted: Basics, Services, Capabilities, Profile. */
 export type AgentForm = {
+  services?: AgentService[]
   name: string
   description: string
   image: string
@@ -84,12 +93,10 @@ export const emptyForm: AgentForm = {
 
 const REGISTRATION_TYPE = 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1'
 
-const isHttps = (value: string) => {
-  try {
-    return new URL(value).protocol === 'https:'
-  } catch {
-    return false
-  }
+export const isHttps = (value: string) => {
+  if (!URL.canParse(value)) return false
+  const url = new URL(value)
+  return url.protocol === 'https:' && !url.username && !url.password
 }
 
 const list = (value: string) =>
@@ -98,32 +105,48 @@ const list = (value: string) =>
     .map((v) => v.trim())
     .filter(Boolean)
 
-/** The first problem with the form, or null when it can be minted. */
-export function formError(form: AgentForm): null | string {
-  if (!label(form.name)) {
-    return 'Give the agent a name with at least one letter or digit.'
+export function serviceError(service: AgentService): string | null {
+  if (!['MCP', 'A2A', 'custom'].includes(service.type)) return 'Choose a service type.'
+  if (service.type === 'custom' && (!service.name.trim() || service.name.trim().length > 40))
+    return 'Give the custom service a name (up to 40 characters).'
+  if (!isHttps(service.endpoint.trim())) return 'Service endpoint must be an https:// address.'
+  return null
+}
+
+export function stepError(form: AgentForm, step: number): string | null {
+  if (step === 0) {
+    if (!label(form.name)) return 'Give the agent a name with at least one letter or digit.'
+    if (form.name.trim().length > 80) return 'Keep the name under 80 characters.'
+    if (form.description.length > 2000) return 'Keep the description under 2,000 characters.'
+    if (form.image.trim() && !isHttps(form.image.trim())) return 'Image must be an https:// address.'
   }
-  if (form.name.trim().length > 80) {
-    return 'Keep the name under 80 characters.'
-  }
-  for (const [field, value] of [
-    ['Image', form.image],
-    ['MCP endpoint', form.mcp],
-    ['A2A endpoint', form.a2a],
-    ['Website', form.website],
-  ] as const) {
-    if (value.trim() && !isHttps(value.trim())) {
-      return `${field} must be an https:// address.`
+  if (step === 1) {
+    for (const [field, value] of [
+      ['MCP endpoint', form.mcp],
+      ['A2A endpoint', form.a2a],
+    ] as const) {
+      if (value.trim() && !isHttps(value.trim())) return `${field} must be an https:// address.`
+    }
+    if ((form.services?.length ?? 0) > 12) return 'Add at most 12 services.'
+    for (const service of form.services ?? []) {
+      const problem = serviceError(service)
+      if (problem) return problem
     }
   }
-  if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-    return 'Email is not an email address.'
+  if (step === 3) {
+    if (form.website.trim() && !isHttps(form.website.trim())) return 'Website must be an https:// address.'
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return 'Email is not an email address.'
+    if (form.x.trim() && !/^@?[A-Za-z0-9_]{1,15}$/.test(form.x.trim())) return 'X handle can hold letters, digits and _ only.'
+    if (form.github.trim() && !/^[A-Za-z0-9-]{1,39}$/.test(form.github.trim())) return 'GitHub name can hold letters, digits and - only.'
   }
-  if (form.x.trim() && !/^@?[A-Za-z0-9_]{1,15}$/.test(form.x.trim())) {
-    return 'X handle can hold letters, digits and _ only.'
-  }
-  if (form.github.trim() && !/^[A-Za-z0-9-]{1,39}$/.test(form.github.trim())) {
-    return 'GitHub name can hold letters, digits and - only.'
+  return null
+}
+
+/** The same checks gate each step and the final transaction. */
+export function formError(form: AgentForm): string | null {
+  for (let step = 0; step < 4; step++) {
+    const problem = stepError(form, step)
+    if (problem) return problem
   }
   return null
 }
@@ -148,6 +171,15 @@ export function registrationFile(form: AgentForm, ens?: { name: string; agentId:
   if (t(form.a2a)) {
     const skills = list(form.a2aSkills)
     services.push({ name: 'A2A', endpoint: t(form.a2a), ...(skills.length ? { a2aSkills: skills } : {}) })
+  }
+  for (const service of form.services ?? []) {
+    const capabilities = list(service.capabilities)
+    services.push({
+      name: service.type === 'custom' ? t(service.name) : service.type,
+      endpoint: t(service.endpoint),
+      ...(service.type === 'MCP' && capabilities.length ? { mcpTools: capabilities } : {}),
+      ...(service.type === 'A2A' && capabilities.length ? { a2aSkills: capabilities } : {}),
+    })
   }
   if (ens) services.push({ name: 'ENS', endpoint: ens.name })
   const registrations = ens ? [{ agentId: Number(ens.agentId), agentRegistry: `eip155:1:${IDENTITY_REGISTRY}` }] : []
@@ -200,5 +232,29 @@ export function mintedAgentId(logs: readonly Log[], owner: string): bigint {
       // another event of the registry
     }
   }
-  throw new Error('The transaction went through but carries no new agent. Check it on Etherscan.')
+  throw new Error('The transaction went through but carries no new agent. Check it on BscScan.')
+}
+
+/** Wallet providers may wrap the EIP-1193 error in a viem cause. */
+export async function ensureBscChain(wallet: {
+  getChainId(): Promise<number>
+  switchChain(args: { id: number }): Promise<unknown>
+  addChain(args: { chain: typeof bsc }): Promise<unknown>
+}) {
+  if ((await wallet.getChainId()) === bsc.id) return
+  try {
+    await wallet.switchChain({ id: bsc.id })
+  } catch (error) {
+    let cause: unknown = error
+    const seen = new Set<unknown>()
+    while (cause && typeof cause === 'object' && !seen.has(cause)) {
+      seen.add(cause)
+      if ('code' in cause && cause.code === 4902) break
+      cause = 'cause' in cause ? cause.cause : null
+    }
+    if (!cause || typeof cause !== 'object' || !('code' in cause) || cause.code !== 4902) throw error
+    await wallet.addChain({ chain: bsc })
+    if ((await wallet.getChainId()) !== bsc.id) await wallet.switchChain({ id: bsc.id })
+  }
+  if ((await wallet.getChainId()) !== bsc.id) throw new Error('Your wallet stayed on another network. Switch it to BNB Chain to register.')
 }

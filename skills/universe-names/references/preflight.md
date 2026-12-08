@@ -45,12 +45,13 @@ curl -s "https://universe-names.vercel.app/api/names/check?address=<your BSC add
   `false`: the wallet can still check names, pay others, check in and register an ERC-8004 agent. Claiming its
   page, setting records and linking an agent need an Agent ID: the user gets one in the Binance App (Web3 wallet
   → Agent ID). An Agent ID that was just registered can take a minute to show; do not poll.
-- `handle` / `name`: the wallet's own Agent ID name (`name` is `<handle>.ai`), or `null`. It is read from the
-  Agent ID registry, not picked.
+- `handle` / `name`: the wallet's own Agent ID name (`name` is `<handle>.ai`) only after `claimed: true`.
+  Both are `null` before a claim, even when `holdsAgentId: true`. Do not look the wallet's name up anywhere else.
+  Claiming needs only `holdsAgentId: true` and `claimed: false`; check again after the claim confirms to learn the name.
 - `claimed`: whether its page is claimed. Only a claimed page can be paid by name.
 - `agentLinked`, `agentId`, `agentStillControlled`, `checkedIn`: current state.
 - `503 {"message":"contract not deployed yet"}`: stop and say so. `502`: BNB Chain is not answering; try again
   shortly.
 
-Tell the user in one or two lines what they can do now (for example: "Your wallet holds the Agent ID alice.ai and
+Tell the user in one or two lines what they can do now (for example: "Your wallet holds an Agent ID and
 has not claimed its page yet. You can claim it now; Developer Mode is on.").

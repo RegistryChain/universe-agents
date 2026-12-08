@@ -35,6 +35,10 @@ symbols arrive intact.
 
 ## Read them back
 
+After the transaction confirms, check `$API/api/names/check?address=<your BSC address>` again. Use `handle`
+only when this check returns `claimed: true` and a non-null `handle`; a first record may have just claimed the page.
+Never look the wallet's name up elsewhere.
+
 ```bash
 curl -s "https://universe-names.vercel.app/api/names/profile/<handle>"
 ```

@@ -26,6 +26,9 @@ describe('directory query', () => {
     expect(browse.slice(1)).toEqual([{ $sort: { birthdate: -1 } }, { $skip: 50 }, { $limit: 25 }, { $project: { _id: 0, name: 1 } }])
     const search = buildPipeline(parseDirectoryQuery({ q: 'trading' }), ['name'])
     expect(Object.keys(search[0])).toEqual(['$search'])
+    // The scan is capped before the chain filter, so a word common on other chains cannot run to the time limit.
+    expect(search[1]).toEqual({ $limit: 2000 })
+    expect(Object.keys(search[2])).toEqual(['$match'])
     expect(search.some((stage) => '$sort' in stage)).toBe(false)
     // One letter is not a search.
     expect(Object.keys(buildPipeline(parseDirectoryQuery({ q: 'a' }), ['name'])[0])).toEqual(['$match'])

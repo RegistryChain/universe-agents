@@ -6,6 +6,8 @@ export const MAX_PAGE_INDEX = 39
 export const PER_PAGE_OPTIONS = [25, 40]
 export const LIST_MAX_MS = 5000
 export const SEARCH_MAX_MS = 8000
+/** Best matches of a search that are checked for agents on this chain (under 1 s, measured 2026-12-08). */
+export const SEARCH_SCAN = 2000
 
 // No sort by name: walking the name index for one chain's agents took 6 s (measured 2026-12-08), past the list time limit.
 export type DirectorySort = 'recent' | 'new' | 'old'
@@ -94,7 +96,10 @@ export function buildPipeline(query: DirectoryQuery, fields: string[]): Record<s
     return [match, { $sort: { [sortField]: sortDir } }, ...page]
   }
   // $search already returns best score first; a $sort would read every match before the first page.
-  return [{ $search: { index: 'default', compound: searchCompound(q) } }, match, ...page]
+  // shortcut: the search index has no chain field, so the search runs over every record (5.7M) and a word common
+  // elsewhere ("limited") read hits for 15 s before finding an agent here. Only the best SEARCH_SCAN matches are
+  // checked; map erc8004__chainId in the Atlas Search index to search inside the chain instead.
+  return [{ $search: { index: 'default', compound: searchCompound(q) } }, { $limit: SEARCH_SCAN }, match, ...page]
 }
 
 /** Pages the pager offers, never past MAX_PAGE_INDEX; an unknown total opens the next page while this one is full. */

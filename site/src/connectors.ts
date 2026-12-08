@@ -1,6 +1,6 @@
 /**
  * The ways an ordinary wallet connects, each giving an EIP-1193 provider: every browser wallet the page finds
- * (EIP-6963) and Coinbase Smart Wallet (passkey, no extension). No WalletConnect: this site shows no QR or
+ * (EIP-6963) and Coinbase Smart Wallet only (passkey, no mobile-app pairing). No WalletConnect: this site shows no QR or
  * pairing code, so an Agentic Wallet can never be linked to it (an Agent ID Hackathon rule). The SDK loads only when picked.
  */
 
@@ -63,14 +63,14 @@ let coinbase: Provider | undefined
 export const coinbaseConnector: Connector = {
   id: 'coinbase',
   name: 'Coinbase Smart Wallet',
-  hint: 'Passkey, no extension needed; or the Coinbase Wallet app',
+  hint: 'Passkey smart wallet; no extension needed',
   async provider() {
     if (!coinbase) {
       const { createCoinbaseWalletSDK } = await import('@coinbase/wallet-sdk')
       coinbase = createCoinbaseWalletSDK({
         appName: APP.name,
         appChainIds: [56],
-        preference: { options: 'all' },
+        preference: { options: 'smartWalletOnly' },
       }).getProvider() as unknown as Provider
     }
     return coinbase

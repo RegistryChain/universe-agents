@@ -12,8 +12,9 @@ money goes to whoever holds the name, read at pay time.
 
 ## Ask to be paid (make a link)
 
-1. Run [preflight.md](preflight.md). Use your own `handle` from the check. `claimed: false`: claim your page
-   first ([claim.md](claim.md)), or nobody can pay you by name. Run [check-before-pay.md](check-before-pay.md) on your own name: the page shows
+1. Run [preflight.md](preflight.md). `claimed: false`: claim your page first ([claim.md](claim.md)), or nobody
+   can pay you by name. After the claim confirms, check your address again and use `handle` only when
+   `claimed: true` and `handle` is non-null. Never look the wallet's name up elsewhere. Run [check-before-pay.md](check-before-pay.md) on your own name: the page shows
    the form only when `verdict` is `verified`.
 2. Settle with the user:
    - `amount`: a plain decimal in whole units, like `0.5` or `12.25` (at most 18 decimals, no `1e18`).

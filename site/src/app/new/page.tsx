@@ -1,19 +1,24 @@
 'use client'
 
 import Link from 'next/link'
-import React, { useEffect, useState } from 'react'
-import { createPublicClient, createWalletClient, custom, encodeFunctionData, http, type Hex } from 'viem'
+import React, { useEffect, useRef, useState } from 'react'
+import { createPublicClient, createWalletClient, custom, http, type Hex } from 'viem'
 import { bsc } from 'viem/chains'
 
-import { CopyText } from '@/components/CopyText'
+import { AgentPreview } from '@/components/register/AgentPreview'
+import { ServicesEditor } from '@/components/register/ServicesEditor'
+import { Review } from '@/components/register/Review'
+import { parseSent, type Sent } from '@/components/register/progress'
 import { RPC_URL } from '@/lib/bsc/config'
 import {
   agentUri,
   emptyForm,
   formError,
+  stepError,
   IDENTITY_REGISTRY,
   identityRegistryAbi,
   mintedAgentId,
+  ensureBscChain,
   registrationFile,
   TRUSTS,
   type AgentForm,
@@ -21,15 +26,25 @@ import {
 import { short, useWallet } from '@/wallet'
 
 const STEPS = ['Basics', 'Services', 'Capabilities', 'Profile', 'Review'] as const
+const STEP_TITLES = [
+  'Start with the basics',
+  'Connect your services',
+  'Trust & capabilities',
+  'Build your public profile',
+  'Review & register',
+]
+const STEP_HINTS = [
+  'Name your agent and say what it does.',
+  'Add the endpoints other apps and agents can use. This step is optional.',
+  'Choose what your agent supports. This step is optional.',
+  'Help people find and contact your agent. These fields are optional.',
+  'Check everything before you confirm the transaction.',
+]
 
 /** A sent mint, kept across reloads so a closed tab resumes waiting and never sends a second one. */
 const PENDING = 'universe.create.bsc'
-type Sent = { hash: Hex; owner: string; name: string; agentId?: string }
 
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'busy'; note: string }
-  | { kind: 'error'; message: string }
+type Status = { kind: 'idle' } | { kind: 'busy'; note: string } | { kind: 'error'; message: string }
 
 /**
  * Register an ERC-8004 agent on BNB Chain, in the steps of the Entity.ID app's agent form: Basics, Services,
@@ -40,6 +55,10 @@ export default function CreateAgentPage() {
   const { address, provider, connect } = useWallet()
   const [form, setForm] = useState<AgentForm>(emptyForm)
   const [step, setStep] = useState(0)
+  const [reached, setReached] = useState(0)
+  const [attempted, setAttempted] = useState(false)
+  const [ready, setReady] = useState(false)
+  const inFlight = useRef(false)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [sent, setSent] = useState<Sent | null>(null)
 
@@ -47,18 +66,21 @@ export default function CreateAgentPage() {
   const error = formError(form)
 
   useEffect(() => {
-    const saved = localStorage.getItem(PENDING)
-    if (saved) {
-      setSent(JSON.parse(saved) as Sent)
+    try {
+      setSent(parseSent(localStorage.getItem(PENDING)))
+    } catch {
+      setStatus({ kind: 'error', message: 'Browser storage is unavailable. Keep this tab open after sending.' })
     }
+    setReady(true)
   }, [])
 
   const keep = (next: Sent | null) => {
     setSent(next)
-    if (next) {
-      localStorage.setItem(PENDING, JSON.stringify(next))
-    } else {
-      localStorage.removeItem(PENDING)
+    try {
+      if (next) localStorage.setItem(PENDING, JSON.stringify(next))
+      else localStorage.removeItem(PENDING)
+    } catch {
+      // Keep the sent hash in memory even when browser storage is unavailable.
     }
   }
 
@@ -69,8 +91,8 @@ export default function CreateAgentPage() {
     }
     let live = true
     setStatus({ kind: 'busy', note: 'Waiting for BNB Chain to confirm the transaction…' })
-    // The wallet may not be back yet after a reload; a public RPC reads the receipt just as well.
-    const client = createPublicClient({ chain: bsc, transport: provider ? custom(provider) : http(RPC_URL) })
+    // Receipts belong to BNB Chain even if the wallet reconnects on another network.
+    const client = createPublicClient({ chain: bsc, transport: http(RPC_URL) })
     client
       .waitForTransactionReceipt({ hash: sent.hash })
       .then((receipt) => {
@@ -93,23 +115,23 @@ export default function CreateAgentPage() {
     return () => {
       live = false
     }
-  }, [sent, provider])
+  }, [sent])
 
   async function create() {
-    if (!address || !provider) {
-      await connect()
-      return
-    }
+    if (!ready || inFlight.current || sent) return
     if (error) {
       setStatus({ kind: 'error', message: error })
       return
     }
+    inFlight.current = true
     try {
+      if (!address || !provider) {
+        await connect()
+        return
+      }
       setStatus({ kind: 'busy', note: 'Switching your wallet to BNB Chain…' })
       const wallet = createWalletClient({ account: address as Hex, chain: bsc, transport: custom(provider) })
-      if ((await wallet.getChainId()) !== bsc.id) {
-        await wallet.switchChain({ id: bsc.id })
-      }
+      await ensureBscChain(wallet)
       setStatus({ kind: 'busy', note: 'Confirm the transaction in your wallet…' })
       const hash = await wallet.writeContract({
         address: IDENTITY_REGISTRY,
@@ -119,8 +141,10 @@ export default function CreateAgentPage() {
       })
       keep({ hash, owner: address, name: form.name.trim() })
     } catch (err) {
-      const message = err instanceof Error ? (err as { shortMessage?: string }).shortMessage ?? err.message : String(err)
+      const message = err instanceof Error ? ((err as { shortMessage?: string }).shortMessage ?? err.message) : String(err)
       setStatus({ kind: 'error', message })
+    } finally {
+      inFlight.current = false
     }
   }
 
@@ -128,182 +152,221 @@ export default function CreateAgentPage() {
     return (
       <Created
         onRetry={() => keep({ ...sent })}
-        onReset={() => (keep(null), setForm(emptyForm), setStep(0), setStatus({ kind: 'idle' }))}
+        onReset={() => (keep(null), setForm(emptyForm), setStep(0), setReached(0), setAttempted(false), setStatus({ kind: 'idle' }))}
         sent={sent}
         status={status}
       />
     )
   }
 
+  function goTo(next: number) {
+    if (status.kind === 'busy') return
+    if (next > step) {
+      for (let i = 0; i < next; i++) {
+        if (stepError(form, i)) {
+          setStep(i)
+          setAttempted(true)
+          requestAnimationFrame(() => document.getElementById('step-problem')?.focus())
+          return
+        }
+      }
+      setReached((previous) => Math.max(previous, next))
+    }
+    setAttempted(false)
+    setStatus({ kind: 'idle' })
+    setStep(next)
+  }
+
+  const problem = attempted ? stepError(form, step) : null
+  const busy = status.kind === 'busy'
   return (
-    <>
-      <h1>Register an agent</h1>
-      <p className="lede">
-        Register a new ERC-8004 agent on BNB Chain. It is listed in the directory, and the wallet that owns it can link
-        it to its Agent ID so it shows under its own <code>name.ai</code>.
-      </p>
-      <ol className="steps">
-        {STEPS.map((s, i) => (
-          <li className={i === step ? 'on' : ''} key={s}>
-            <button onClick={() => setStep(i)} type="button">
-              {i + 1}. {s}
-            </button>
-          </li>
-        ))}
-      </ol>
-
-      <div className="form">
-        {step === 0 && (
-          <>
-            <Field hint="Shown everywhere the agent is listed." label="Name" required>
-              <input maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder="My AI Agent" value={form.name} />
-            </Field>
-            <Field label="Description">
-              <textarea
-                onChange={(e) => set('description', e.target.value)}
-                placeholder="In a sentence or two, what does your agent do?"
-                rows={3}
-                value={form.description}
-              />
-            </Field>
-            <Field hint="An https:// link to a square image." label="Image">
-              <input onChange={(e) => set('image', e.target.value)} placeholder="https://…/avatar.png" value={form.image} />
-            </Field>
-          </>
-        )}
-
-        {step === 1 && (
-          <>
-            <Field label="MCP endpoint">
-              <input onChange={(e) => set('mcp', e.target.value)} placeholder="https://my-agent.example/mcp" value={form.mcp} />
-            </Field>
-            <Field hint="Comma-separated." label="MCP tools">
-              <input onChange={(e) => set('mcpTools', e.target.value)} placeholder="analyze_data, generate_report" value={form.mcpTools} />
-            </Field>
-            <Field label="A2A endpoint">
-              <input onChange={(e) => set('a2a', e.target.value)} placeholder="https://my-agent.example/.well-known/agent-card.json" value={form.a2a} />
-            </Field>
-            <Field hint="Comma-separated." label="A2A skills">
-              <input onChange={(e) => set('a2aSkills', e.target.value)} placeholder="research, summarise" value={form.a2aSkills} />
-            </Field>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <fieldset>
-              <legend>Trust models</legend>
-              {TRUSTS.map((t) => (
-                <label className="check" key={t.type}>
+    <div className="register-page">
+      <div className="record-breadcrumb">
+        <Link href="/">Directory</Link>
+        <span>/</span>
+        <span>Register an agent</span>
+      </div>
+      <div className="register-heading">
+        <div>
+          <p className="eyebrow">Create your agent</p>
+          <h1>Register an agent</h1>
+          <p className="lede">Give your agent a public identity on BNB Chain. Five steps, one transaction.</p>
+        </div>
+        <span className="record-badge">ERC-8004 · BNB Chain</span>
+      </div>
+      <div className="register-layout">
+        <nav className="register-rail" aria-label="Registration steps">
+          <ol>
+            {STEPS.map((title, i) => {
+              const state = i === step ? 'current' : i < reached && !stepError(form, i) ? 'done' : 'todo'
+              return (
+                <li key={title} className={state}>
+                  <button
+                    type="button"
+                    aria-current={i === step ? 'step' : undefined}
+                    disabled={busy || i > reached}
+                    onClick={() => goTo(i)}
+                  >
+                    <span className="step-number" aria-hidden>
+                      {state === 'done' ? '✓' : i + 1}
+                    </span>
+                    <span>
+                      <strong>{title}</strong>
+                      <small>{state === 'current' ? 'In progress' : state === 'done' ? 'Completed' : 'To do'}</small>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          <p>Registration is public. Add only what you want to share.</p>
+        </nav>
+        <form
+          className="register-panel"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!busy) {
+              if (step < 4) goTo(step + 1)
+              else void create()
+            }
+          }}
+        >
+          <div className="register-step-heading">
+            <p className="eyebrow">Step {step + 1} of 5</p>
+            <h2>{STEP_TITLES[step]}</h2>
+            <p>{STEP_HINTS[step]}</p>
+          </div>
+          <div className="form">
+            {step === 0 && (
+              <>
+                <Field label="Name" required hint={`${form.name.length}/80 characters. Shown in the agent directory.`}>
                   <input
-                    checked={form.trusts.includes(t.type)}
-                    onChange={(e) =>
-                      set('trusts', e.target.checked ? [...form.trusts, t.type] : form.trusts.filter((x) => x !== t.type))
-                    }
-                    type="checkbox"
+                    autoComplete="off"
+                    maxLength={80}
+                    onChange={(e) => set('name', e.target.value)}
+                    placeholder="My AI Agent"
+                    value={form.name}
                   />
+                </Field>
+                <Field label="Purpose" hint={`${form.description.length}/2,000 characters. Tell people what your agent does.`}>
+                  <textarea
+                    maxLength={2000}
+                    rows={4}
+                    onChange={(e) => set('description', e.target.value)}
+                    placeholder="For example: Researches public data and writes clear, sourced reports."
+                    value={form.description}
+                  />
+                </Field>
+                <Field label="Image URL" hint="An https:// link to a square image. The preview uses your link; no upload is needed.">
+                  <input
+                    type="url"
+                    onChange={(e) => set('image', e.target.value)}
+                    placeholder="https://example.com/agent.png"
+                    value={form.image}
+                  />
+                </Field>
+              </>
+            )}
+            {step === 1 && <ServicesEditor services={form.services ?? []} onChange={(services) => set('services', services)} />}
+            {step === 2 && (
+              <>
+                <fieldset className="trust-options">
+                  <legend>
+                    Trust mechanisms <small>(optional)</small>
+                  </legend>
+                  {TRUSTS.map((trust) => (
+                    <label className="check" key={trust.type}>
+                      <input
+                        type="checkbox"
+                        checked={form.trusts.includes(trust.type)}
+                        onChange={(event) =>
+                          set('trusts', event.target.checked ? [...form.trusts, trust.type] : form.trusts.filter((t) => t !== trust.type))
+                        }
+                      />
+                      <span>
+                        <strong>{trust.label}</strong>
+                        <small>{trust.hint}</small>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+                <label className="check payment-option">
+                  <input type="checkbox" checked={form.x402} onChange={(event) => set('x402', event.target.checked)} />
                   <span>
-                    <strong>{t.label}</strong> <small>{t.hint}</small>
+                    <strong>Accepts x402 payments</strong>
+                    <small>Clients can pay the agent per request over HTTP.</small>
                   </span>
                 </label>
-              ))}
-            </fieldset>
-            <label className="check">
-              <input checked={form.x402} onChange={(e) => set('x402', e.target.checked)} type="checkbox" />
-              <span>
-                <strong>Accepts x402 payments</strong> <small>Clients can pay the agent per request over HTTP.</small>
-              </span>
-            </label>
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <Field label="Website">
-              <input onChange={(e) => set('website', e.target.value)} placeholder="https://my-agent.example" value={form.website} />
-            </Field>
-            <Field hint="Public: anyone can read it." label="Email">
-              <input onChange={(e) => set('email', e.target.value)} placeholder="hello@my-agent.example" value={form.email} />
-            </Field>
-            <Field label="X">
-              <input onChange={(e) => set('x', e.target.value)} placeholder="@my_agent" value={form.x} />
-            </Field>
-            <Field label="GitHub">
-              <input onChange={(e) => set('github', e.target.value)} placeholder="my-agent" value={form.github} />
-            </Field>
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <dl className="record">
-              <dt>Name</dt>
-              <dd>{form.name.trim() || 'Not set'}</dd>
-              <dt>Network</dt>
-              <dd>BNB Chain</dd>
-              <dt>Owner</dt>
-              <dd>{address ? <code>{address}</code> : 'The wallet you connect'}</dd>
-            </dl>
-            <details>
-              <summary>Registration file</summary>
-              <pre>{JSON.stringify(registrationFile(form), null, 2)}</pre>
-            </details>
-            <p className="notice">
-              One transaction from your wallet. You pay the BNB Chain network fee, about a cent. The file is stored on
-              chain, so everything in it is public and permanent.
-            </p>
-            {!error && (
-              <details>
-                <summary>Registering from an Agentic Wallet?</summary>
-                <p className="card-desc">
-                  An Agentic Wallet does not connect to websites. Give your agent this transaction to preview and send
-                  on BNB Chain; the wallet that sends it owns the new agent.
-                </p>
-                <dl className="record">
-                  <dt>To</dt>
-                  <dd>
-                    <CopyText text={IDENTITY_REGISTRY} />
-                  </dd>
-                  <dt>Value</dt>
-                  <dd>
-                    <code>0</code>
-                  </dd>
-                  <dt>Data</dt>
-                  <dd>
-                    <CopyText
-                      text={encodeFunctionData({ abi: identityRegistryAbi, args: [agentUri(registrationFile(form))], functionName: 'register' })}
-                    />
-                  </dd>
-                </dl>
-              </details>
+                <p className="hint">These are your declarations about the agent, not verification by Universe Agents.</p>
+              </>
             )}
-          </>
-        )}
+            {step === 3 && (
+              <>
+                <Field label="Website">
+                  <input
+                    type="url"
+                    onChange={(e) => set('website', e.target.value)}
+                    placeholder="https://my-agent.example"
+                    value={form.website}
+                  />
+                </Field>
+                <Field label="Email" hint="Public: anyone can read it.">
+                  <input
+                    type="email"
+                    onChange={(e) => set('email', e.target.value)}
+                    placeholder="hello@my-agent.example"
+                    value={form.email}
+                  />
+                </Field>
+                <Field label="X">
+                  <input onChange={(e) => set('x', e.target.value)} placeholder="@my_agent" value={form.x} />
+                </Field>
+                <Field label="GitHub">
+                  <input onChange={(e) => set('github', e.target.value)} placeholder="my-agent" value={form.github} />
+                </Field>
+              </>
+            )}
+            {step === 4 && <Review form={form} owner={address} onEdit={goTo} valid={!error} />}
+          </div>
+          {problem && (
+            <p className="notice error" id="step-problem" tabIndex={-1} role="alert">
+              {problem}
+            </p>
+          )}
+          {status.kind === 'error' && (
+            <p className="notice error" role="alert">
+              {status.message}
+            </p>
+          )}
+          {status.kind === 'busy' && (
+            <p className="notice" role="status">
+              {status.note}
+            </p>
+          )}
+          {step === 4 && error && (
+            <p className="notice error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="register-actions">
+            {step > 0 ? (
+              <button className="btn btn-ghost" disabled={busy} type="button" onClick={() => goTo(step - 1)}>
+                ← Back
+              </button>
+            ) : (
+              <Link className="text-button" href="/">
+                Cancel
+              </Link>
+            )}
+            <button className="btn" disabled={!ready || busy || (step === 4 && !!error)} type="submit">
+              {step < 4 ? 'Continue →' : address ? 'Register agent' : 'Connect wallet'}
+            </button>
+          </div>
+        </form>
+        <AgentPreview form={form} />
       </div>
-
-      {status.kind === 'error' && <p className="notice error">{status.message}</p>}
-      {status.kind === 'busy' && <p className="notice">{status.note}</p>}
-
-      <div className="pager">
-        {step > 0 ? (
-          <button className="btn btn-ghost" onClick={() => setStep(step - 1)} type="button">
-            Back
-          </button>
-        ) : (
-          <span />
-        )}
-        {step < STEPS.length - 1 ? (
-          <button className="btn" onClick={() => setStep(step + 1)} type="button">
-            Next
-          </button>
-        ) : (
-          <button className="btn" disabled={status.kind === 'busy' || (!!address && !!error)} onClick={() => void create()} type="button">
-            {address ? 'Register agent' : 'Connect wallet'}
-          </button>
-        )}
-      </div>
-      {step === STEPS.length - 1 && error && <p className="notice error">{error}</p>}
-    </>
+    </div>
   )
 }
 
@@ -339,9 +402,9 @@ function Created({ sent, status, onRetry, onReset }: { sent: Sent; status: Statu
       {status.kind === 'error' && <p className="notice error">{status.message}</p>}
       {sent.agentId && (
         <p className="notice">
-          <Link href={`/agent/${sent.agentId}`}>Open the agent&apos;s page</Link>. It joins the directory list when the
-          index next reads BNB Chain, usually within the hour. To show it under a <code>name.ai</code>, the wallet that
-          owns it links it to its Agent ID from that page.
+          <Link href={`/agent/${sent.agentId}`}>Open the agent&apos;s page</Link>. It joins the directory list when the index next reads BNB
+          Chain, usually within the hour. To show it under a <code>name.ai</code>, the wallet that owns it links it to its Agent ID from
+          that page.
         </p>
       )}
       {status.kind === 'error' && !sent.agentId && (

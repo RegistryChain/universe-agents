@@ -1,5 +1,5 @@
 import { encodeAbiParameters, encodeEventTopics, type Log } from 'viem'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   agentUri,
@@ -9,6 +9,8 @@ import {
   mintedAgentId,
   registrationFile,
   emptyForm,
+  ensureBscChain,
+  stepError,
   type AgentForm,
 } from './register'
 
@@ -101,5 +103,53 @@ describe('ENS link', () => {
     expect(file.registrations).toEqual([{ agentId: 42, agentRegistry: `eip155:1:${IDENTITY_REGISTRY}` }])
     expect(registrationFile(form).services.some((s) => s.name === 'ENS')).toBe(false)
     expect(registrationFile(form).registrations).toEqual([])
+  })
+})
+
+describe('BNB Chain wallet switching', () => {
+  it('adds an unknown chain even through a wrapped 4902, then verifies the network', async () => {
+    const wallet = {
+      getChainId: vi.fn().mockResolvedValueOnce(1).mockResolvedValue(56),
+      switchChain: vi.fn().mockRejectedValue({ cause: { code: 4902 } }),
+      addChain: vi.fn().mockResolvedValue(undefined),
+    }
+    await ensureBscChain(wallet)
+    expect(wallet.addChain).toHaveBeenCalledOnce()
+    expect(wallet.getChainId).toHaveBeenCalledTimes(3)
+  })
+  it('does not add a chain after user rejection or proceed on another network', async () => {
+    const wallet = { getChainId: vi.fn().mockResolvedValue(1), switchChain: vi.fn().mockRejectedValue({ code: 4001 }), addChain: vi.fn() }
+    await expect(ensureBscChain(wallet)).rejects.toEqual({ code: 4001 })
+    expect(wallet.addChain).not.toHaveBeenCalled()
+    wallet.switchChain.mockResolvedValue(undefined)
+    await expect(ensureBscChain(wallet)).rejects.toThrow(/another network/)
+  })
+})
+
+describe('wizard steps and service rows', () => {
+  it('validates the current step without blocking it on a later field', () => {
+    const invalidProfile = { ...form, email: 'bad-email' }
+    expect(stepError(invalidProfile, 0)).toBeNull()
+    expect(stepError(invalidProfile, 3)).toMatch(/Email/)
+    expect(stepError({ ...form, image: 'https://' }, 0)).toMatch(/Image/)
+    expect(stepError({ ...form, services: [{ type: 'MCP', name: '', endpoint: '', capabilities: '' }] }, 1)).toMatch(/endpoint/)
+  })
+  it('keeps multiple endpoints and their capabilities in the existing file format', () => {
+    const file = registrationFile({
+      ...emptyForm,
+      name: 'Test',
+      services: [
+        { type: 'MCP', name: '', endpoint: 'https://one.example/mcp', capabilities: 'quote, trade' },
+        { type: 'MCP', name: '', endpoint: 'https://two.example/mcp', capabilities: '' },
+        { type: 'A2A', name: '', endpoint: 'https://one.example/a2a', capabilities: 'research' },
+        { type: 'custom', name: 'Support', endpoint: 'https://one.example/help', capabilities: '' },
+      ],
+    })
+    expect(file.services).toEqual([
+      { name: 'MCP', endpoint: 'https://one.example/mcp', mcpTools: ['quote', 'trade'] },
+      { name: 'MCP', endpoint: 'https://two.example/mcp' },
+      { name: 'A2A', endpoint: 'https://one.example/a2a', a2aSkills: ['research'] },
+      { name: 'Support', endpoint: 'https://one.example/help' },
+    ])
   })
 })

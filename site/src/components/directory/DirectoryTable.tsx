@@ -1,3 +1,4 @@
+import { preferredHolder } from '@/components/agent/presentation'
 import type { RowNames } from '@/lib/directory/names'
 import type { DirectorySort } from '@/lib/directory/query'
 import { type DirectoryRow, initialsOf } from '@/lib/directory/rows'
@@ -73,8 +74,8 @@ export const DirectoryTable: React.FC<{
           ) : (
             rows.map((row) => {
               const href = `/agent/${row.agentId}`
-              // The name belongs to the wallet: the owner's first, else the agent wallet's.
-              const holder = names[row.owner.toLowerCase()] ?? names[row.agentWallet.toLowerCase()]
+              // Prefer a claimed name even when the other wallet holds an unclaimed Agent ID.
+              const { holder } = preferredHolder(names, row.owner, row.agentWallet)
               return (
                 <tr className={classes.rowLink} key={row.agentId}>
                   <td>
