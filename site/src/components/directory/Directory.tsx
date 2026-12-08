@@ -63,9 +63,13 @@ const DirectoryInner: React.FC = () => {
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault()
     const q = searchInput.trim()
-    // An agent id opens its page.
+    // An agent id opens its page; an Agent ID name opens the name's page.
     if (/^#?\d{1,15}$/.test(q)) {
       router.push(`/agent/${q.replace('#', '')}`)
+      return
+    }
+    if (/^[a-z0-9]{1,32}\.ai$/i.test(q)) {
+      router.push(`/name/${q.slice(0, -3).toLowerCase()}`)
       return
     }
     change({ q })
@@ -101,7 +105,7 @@ const DirectoryInner: React.FC = () => {
             <input
               aria-label="Search agents"
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by name, what it does, or agent number"
+              placeholder="Search agents by name or number, or enter a name.ai"
               type="search"
               value={searchInput}
             />
