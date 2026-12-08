@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { JetBrains_Mono, Space_Grotesk } from 'next/font/google'
+import { Inter, Roboto_Mono } from 'next/font/google'
 import Link from 'next/link'
 import React from 'react'
 
@@ -10,14 +10,15 @@ import { WalletButton, WalletProvider } from '@/wallet'
 
 import './globals.css'
 
-const heading = Space_Grotesk({ subsets: ['latin'], variable: '--font-heading' })
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' })
+// Entity.ID's faces: Inter for text, Roboto Mono for names and ids.
+const heading = Inter({ subsets: ['latin'], variable: '--font-heading' })
+const mono = Roboto_Mono({ subsets: ['latin'], variable: '--font-mono' })
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://universe-names.vercel.app'),
-  title: 'universe.eth · names for Agentic Wallets',
+  title: { default: 'Universe Agents · every agent on BNB Chain, under its name.ai', template: '%s · Universe Agents' },
   description:
-    'Give your Agentic Wallet a name every agent can check: universe names on BNB Chain for Agent ID holders, paid by name. Every ERC-8004 agent on Ethereum has one too.',
+    'The directory of ERC-8004 agents on BNB Chain. An Agent ID holder claims its page, links its agent and is paid by its own name.ai, after a trust check anyone can run.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -26,18 +27,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <WalletProvider>
           <header>
-            <Link aria-label="universe.eth home" className="logo" href="/">
+            <Link aria-label="Universe Agents home" className="logo" href="/">
               <Logo />
               <span>
-                universe<em>.eth</em>
+                universe<em> agents</em>
               </span>
             </Link>
             <nav>
+              <Link href="/">Directory</Link>
+              <Link href="/names">Names</Link>
+              <Link href="/new">Register</Link>
               <Link href="/check">Check</Link>
               <Link href="/for-agents">For agents</Link>
-              <Link href="/stats">Stats</Link>
               <Link href="/trust">Trust</Link>
-              <Link href="/agents">Ethereum agents</Link>
             </nav>
             <WalletButton />
           </header>
@@ -51,7 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 UniverseNames on BscScan
               </BscScanLink>
             ) : (
-              <span>UniverseNames: not deployed yet</span>
+              <span>UniverseNames: not configured</span>
             )}
             <a href="/llms.txt">llms.txt</a>
             <span>

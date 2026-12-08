@@ -1,14 +1,14 @@
 :root {
-  /* universe-eth-kit palette */
-  --bg: #120e33;
-  --panel: #1b1646;
-  --line: #2f2870;
-  --text: #fff8ec;
-  --muted: #b3acd6;
-  --accent: #6fb1ff;
-  --ens: linear-gradient(135deg, #6fb1ff, #3466f6);
-  --violet: #7b61ff;
-  --mint: #2ee6a8;
+  /* Entity.ID light palette: slate grays and Entity Blue, as on entity.id/directory */
+  --bg: #fff;
+  --panel: #fff;
+  --line: rgb(226 232 240);
+  --text: rgb(0 8 38);
+  --muted: rgb(100 116 139);
+  --accent: rgb(0 42 255);
+  --ens: rgb(0 42 255);
+  --violet: rgb(0 42 255);
+  --mint: rgb(22 163 74);
 }
 
 * {
@@ -17,11 +17,7 @@
 
 body {
   margin: 0;
-  background:
-    radial-gradient(900px 420px at 15% -10%, rgb(123 97 255 / 28%), transparent 70%),
-    radial-gradient(700px 380px at 95% 0%, rgb(52 102 246 / 22%), transparent 70%),
-    var(--bg);
-  background-repeat: no-repeat;
+  background: var(--bg);
   color: var(--text);
   font: 15px/1.55 var(--font-heading), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   min-height: 100vh;
@@ -52,7 +48,7 @@ header {
   gap: 12px 24px;
   padding: 12px 28px;
   border-bottom: 1px solid var(--line);
-  background: rgb(18 14 51 / 85%);
+  background: rgb(255 255 255 / 88%);
   backdrop-filter: blur(10px);
 }
 
@@ -177,7 +173,8 @@ h1 {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 3%), transparent), var(--panel);
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
   text-decoration: none;
   min-width: 0;
   transition: border-color 0.15s, transform 0.15s;
@@ -311,7 +308,7 @@ h1 {
   font-size: 12px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 6%);
+  background: rgb(241 245 249);
 }
 
 .avatar {
@@ -388,15 +385,15 @@ h1 {
 }
 
 .pill-verified {
-  border-color: rgb(46 230 168 / 50%);
-  background: rgb(46 230 168 / 10%);
-  color: var(--mint);
+  border-color: rgb(22 163 74 / 40%);
+  background: rgb(22 163 74 / 8%);
+  color: rgb(21 128 61);
 }
 
 .pill-score {
-  border-color: rgb(123 97 255 / 60%);
-  background: rgb(123 97 255 / 14%);
-  color: #c7bbff;
+  border-color: rgb(0 42 255 / 35%);
+  background: rgb(230 233 255);
+  color: var(--accent);
 }
 
 .verify-owner {
@@ -408,7 +405,7 @@ h1 {
 }
 
 .verify-error {
-  color: #ff8a8a;
+  color: #dc2626;
 }
 
 .modal-backdrop {
@@ -689,8 +686,8 @@ h1 {
 }
 
 .hp-on {
-  border-color: rgb(46 230 168 / 70%);
-  background: rgb(46 230 168 / 12%);
+  border-color: rgb(22 163 74 / 50%);
+  background: rgb(22 163 74 / 8%);
   color: var(--mint);
 }
 
@@ -729,10 +726,10 @@ h1 {
   align-items: center;
   gap: 8px;
   padding: 5px 12px 5px 6px;
-  border: 1px solid rgb(0 128 188 / 60%);
+  border: 1px solid rgb(0 42 255 / 35%);
   border-radius: 999px;
-  background: rgb(0 128 188 / 14%);
-  color: #7fd0f5;
+  background: rgb(230 233 255);
+  color: var(--accent);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -740,7 +737,7 @@ h1 {
 }
 
 .ens-link:hover {
-  background: rgb(0 128 188 / 26%);
+  background: rgb(204 211 255);
 }
 
 .ens-link svg {
@@ -782,7 +779,7 @@ h1 {
 }
 
 .totals strong {
-  color: var(--ink, #fff8ec);
+  color: var(--text);
   font-family: var(--font-mono), ui-monospace, monospace;
 }
 
@@ -794,15 +791,15 @@ h1 {
   font-size: 13px;
 }
 
-/* BNB Chain pages (docs/bsc/SPEC.md) */
+/* BNB Chain pages */
 .features.three {
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 
 .pill-warn {
-  border-color: rgb(255 184 77 / 50%);
-  background: rgb(255 184 77 / 10%);
-  color: #ffc874;
+  border-color: rgb(244 172 79 / 60%);
+  background: rgb(244 172 79 / 12%);
+  color: #92400e;
 }
 
 .stat-row {

@@ -11,11 +11,11 @@ import { PayForm } from './PayForm'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Pay by name · universe.eth',
-  description: 'Pay a verified universe name on BNB Chain in BNB, USDT or USDC.',
+  title: 'Pay by name',
+  description: 'Pay an Agent ID name on BNB Chain in BNB, USDT or USDC, once its holder has claimed its page.',
 }
 
-/** Runs the trust check first; only a verified name gets the pay form, pre-filled from a payment request link's query. */
+/** Runs the trust check first; only a verified name (holder claimed its page and holds its Agent ID) gets the pay form, pre-filled from a payment request link's query. */
 export default async function PayPage({
   params,
   searchParams,
@@ -25,19 +25,20 @@ export default async function PayPage({
 }) {
   const { label } = await params
   const query = await searchParams
-  const out = await read(async (deps) => ({ result: await check({ name: label }, deps), contract: deps.contract }), [label, query.memo])
+  const name = label
+  const out = await read(async (deps) => ({ result: await check({ name }, deps), contract: deps.contract }))
   const request = prefill(query)
   return (
     <>
       <h1>Pay by name</h1>
-      <p className="lede">The trust check runs first. Only a verified name can be paid here.</p>
+      <p className="lede">The trust check runs first. Only a name whose holder claimed its page and still holds its Agent ID can be paid here.</p>
       {!out.ok ? (
         <>
-          {/* Before deploy, still show what a payment request link asks for (as text; never a .ai refusal). */}
-          {out.status === 503 && request.amount && /^[a-z0-9-]{5,63}$/.test(label) && (
+          {/* Before deploy, still show what a payment request link asks for (as text). */}
+          {out.status === 503 && request.amount && /^[a-z0-9]{1,32}(\.ai)?$/i.test(name) && (
             <p>
               Payment request: <strong>{request.amount} {request.asset === 'BNB' ? 'BNB' : TOKENS[request.asset]}</strong> to{' '}
-              <code>{label}.universe.eth</code>
+              <code>{name.toLowerCase().replace(/\.ai$/i, '')}.ai</code>
               {request.memo && <>, memo &ldquo;{request.memo}&rdquo;</>}
             </p>
           )}
@@ -46,11 +47,11 @@ export default async function PayPage({
       ) : (
         <>
           <CheckCard result={out.data.result} />
-          {out.data.result.verdict === 'verified' && out.data.result.label && out.data.result.address ? (
-            <PayForm contract={out.data.contract} holder={out.data.result.address} initial={prefill(query)} label={out.data.result.label} />
+          {out.data.result.verdict === 'verified' && out.data.result.handle && out.data.result.address ? (
+            <PayForm contract={out.data.contract} handle={out.data.result.handle} holder={out.data.result.address} initial={request} />
           ) : (
             <p className="notice" role="alert">
-              This name is not verified, so this site will not pay it.
+              This name is not verified (or its holder has not claimed its page), so this site will not pay it.
             </p>
           )}
         </>

@@ -1,15 +1,15 @@
 import { lookup as dnsLookup } from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
 
-import { zeroAddress } from 'viem'
+import { getAddress, isAddress, zeroAddress, type Address } from 'viem'
 
-import { identityAbi, universeNamesAbi } from './abi'
-import { IDENTITY, type Deps } from './config'
-import { NAME_SUFFIX, parseLabel, Refusal } from './input'
+import { agentIdAbi, identityAbi, universeNamesAbi } from './abi'
+import { AGENT_ID, IDENTITY, type Deps } from './config'
+import { nameOf, parseHandle, Refusal } from './input'
 import { receipts, scanLogs } from './logs'
 
 /**
- * Exports profile (GET /api/names/profile/<label> logic), fetchRegistration, safeUrl, PROFILE_KEYS. Server only.
+ * Exports profile (GET /api/names/profile/<name or wallet> logic), the Profile type, fetchRegistration, safeUrl, PROFILE_KEYS. Server only.
  * `agent.registration` (JSON from the agent's own tokenURI) and every `text` value are untrusted: render them as text.
  */
 export const PROFILE_KEYS = ['description', 'url', 'avatar', 'agent-card', 'x402'] as const
@@ -107,29 +107,63 @@ export async function fetchRegistration(uri: string, fetchFn: typeof fetch = fet
   }
 }
 
-export async function profile(rawLabel: string, deps: Deps, fetchJson: (uri: string) => Promise<unknown> = fetchRegistration) {
-  const label = parseLabel(rawLabel)
-  const [holder, verified] = await deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'resolve', args: [label] })
-  if (holder === zeroAddress) throw new Refusal(`${label}${NAME_SUFFIX} is not claimed on BNB Chain`, 404)
+type Text = Record<(typeof PROFILE_KEYS)[number], string>
+type Agent = { id: string; stillControlled: boolean; tokenURI: string; registration: unknown; untrusted: true }
+
+/** A claimed page: the wallet and everything on it. An unclaimed one: its name only, never its wallet. */
+export type Profile =
+  | { handle: string; registered: true; claimed: false }
+  | {
+      handle: string
+      registered: true
+      claimed: true
+      wallet: Address
+      verified: boolean
+      checkedIn: boolean
+      agent: Agent | null
+      text: Text
+      receipts: ReturnType<typeof receipts>
+    }
+
+/** By Agent ID name (`alice` / `alice.ai`) or by 0x wallet. 404 for a name the Agent ID registry does not know. */
+export async function profile(input: string, deps: Deps, fetchJson: (uri: string) => Promise<unknown> = fetchRegistration): Promise<Profile> {
+  const raw = String(input ?? '').trim()
+  let handle: string
+  if (isAddress(raw)) {
+    // The contract names a wallet only after it claimed its page, so an unclaimed wallet is not tied to its name here.
+    const [, claimedHandle] = await deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'check', args: [getAddress(raw)] })
+    if (!claimedHandle) throw new Refusal(`${raw} has no claimed page here`, 404)
+    handle = claimedHandle
+  } else {
+    handle = parseHandle(raw)
+  }
+  const [wallet, verified] = await deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'resolve', args: [handle] })
+  if (wallet === zeroAddress) {
+    const owner = await deps.client.readContract({ address: AGENT_ID, abi: agentIdAbi, functionName: 'ownerOfHandle', args: [handle] })
+    if (owner === zeroAddress) throw new Refusal(`${nameOf(handle)} is not an Agent ID name`, 404)
+    // The hackathon forbids a name-to-wallet lookup, so a page its holder has not claimed shows the name and nothing else.
+    return { handle, registered: true, claimed: false }
+  }
   const [onChain, values, logs] = await Promise.all([
-    deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'check', args: [holder] }),
-    Promise.all(PROFILE_KEYS.map((key) => deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'text', args: [holder, key] }))),
+    deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'check', args: [wallet] }),
+    Promise.all(PROFILE_KEYS.map((key) => deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'text', args: [wallet, key] }))),
     scanLogs(deps),
   ])
-  const [, , agentLinked, agentId, agentStillControlled, checkedIn] = onChain
-  let agent = null
+  const [, , , agentLinked, agentId, agentStillControlled, checkedIn] = onChain
+  let agent: Agent | null = null
   if (agentLinked) {
     const tokenURI = await deps.client.readContract({ address: IDENTITY, abi: identityAbi, functionName: 'tokenURI', args: [agentId] }).catch(() => '')
     agent = { id: agentId.toString(), stillControlled: agentStillControlled, tokenURI, registration: tokenURI ? await fetchJson(tokenURI) : null, untrusted: true }
   }
   return {
-    label,
-    name: label + NAME_SUFFIX,
-    holder,
+    handle,
+    registered: true,
+    claimed: true,
+    wallet,
     verified,
     checkedIn,
     agent,
-    text: Object.fromEntries(PROFILE_KEYS.map((key, i) => [key, values[i]])) as Record<(typeof PROFILE_KEYS)[number], string>,
-    receipts: receipts(logs, holder),
+    text: Object.fromEntries(PROFILE_KEYS.map((key, i) => [key, values[i]])) as Text,
+    receipts: receipts(logs, wallet),
   }
 }

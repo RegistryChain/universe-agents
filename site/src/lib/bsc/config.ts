@@ -1,9 +1,7 @@
-import { createPublicClient, getAddress, http, isAddress, type Address, type Hex, type PublicClient } from 'viem'
-import { bsc, mainnet } from 'viem/chains'
+import { createPublicClient, getAddress, http, isAddress, type Address, type PublicClient } from 'viem'
+import { bsc } from 'viem/chains'
 
-import { API } from '@/lib/agents'
-
-/** Exports the BNB Chain settings (CHAIN_ID, CONTRACT, FROM_BLOCK, RPC_URL, AGENT_ID, IDENTITY, USDT, USDC, TOKENS), UNIVERSE_REGISTRY on Ethereum, the public `client`, the `Reader` and `Deps` types the logic takes, and `serverDeps()`. */
+/** Exports the BNB Chain settings (CHAIN_ID, CONTRACT, FROM_BLOCK, RPC_URL, AGENT_ID, IDENTITY, USDT, USDC, TOKENS), the public `client`, the `Reader` and `Deps` types the logic takes, and `serverDeps()`. */
 export const CHAIN_ID = bsc.id
 
 const configured = process.env.NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS?.trim() ?? ''
@@ -26,40 +24,16 @@ export const TOKENS: Record<Address, 'USDT' | 'USDC'> = { [USDT]: 'USDT', [USDC]
 // Not batched: publicnode answers a batch of getLogs one by one, so parallel ranges need separate requests.
 export const client = createPublicClient({ chain: bsc, transport: http(RPC_URL, { timeout: 10_000 }) })
 
-/** universe.eth's ENSv2 subregistry on Ethereum (immutable `registry()` of UniverseRegistrar, docs/registrar.md): labels rented there are taken. */
-export const UNIVERSE_REGISTRY: Address = '0x4182bF644630131B6142f370427330ea943fe09d'
-const ethereum = createPublicClient({ chain: mainnet, transport: http('https://ethereum-rpc.publicnode.com', { timeout: 10_000 }) })
+export type Reader = Pick<PublicClient, 'readContract' | 'getLogs' | 'getBlockNumber' | 'getBlock' | 'multicall'>
 
-export type Reader = Pick<PublicClient, 'readContract' | 'getLogs' | 'getBlockNumber'>
-
-/** Everything the logic reads, passed in so tests swap the chain and the gateway. */
+/** Everything the logic reads, passed in so tests swap the chain. */
 export type Deps = {
   client: Reader
-  /** Ethereum mainnet, for labels rented through UniverseRegistrar. */
-  ethereum: Pick<PublicClient, 'readContract'>
   contract: Address
   fromBlock: bigint | null
-  /** CLAIM_SIGNER_KEY; null keeps permits off. */
-  signerKey: Hex | null
-  /** The universe.eth gateway (AGENTS_API_URL). */
-  api: string
-  fetch: typeof fetch
-  /** Unix seconds. */
-  now: () => number
 }
 
 /** null until NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS is set. */
 export function serverDeps(): Deps | null {
-  if (!CONTRACT) return null
-  const key = process.env.CLAIM_SIGNER_KEY?.trim() ?? ''
-  return {
-    client: client as Reader,
-    ethereum: ethereum as Pick<PublicClient, 'readContract'>,
-    contract: CONTRACT,
-    fromBlock: FROM_BLOCK,
-    signerKey: /^0x[0-9a-fA-F]{64}$/.test(key) ? (key as Hex) : null,
-    api: API,
-    fetch: (input, init) => fetch(input, init),
-    now: () => Math.floor(Date.now() / 1000),
-  }
+  return CONTRACT ? { client: client as Reader, contract: CONTRACT, fromBlock: FROM_BLOCK } : null
 }

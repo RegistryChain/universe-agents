@@ -28,7 +28,7 @@ Take `address` from the entry with `"binanceChainId": "56"`. Below it is "your B
 baw wallet settings --json
 ```
 
-Needed for claim, records, registering or linking an agent, pay and release. Not needed for check, check-in or reading a profile.
+Needed for `claim()`, records, registering or linking an agent, and pay. Not needed for check, the check-in send (which also claims) or reading a page.
 `devMode.enabled` must be `true` and `devMode.expiresAt` (Unix seconds) in the future. If not, tell the user now,
 before building anything: Binance App → Agentic Wallet management page → Settings (top-right icon) → turn on
 Developer Mode → read and confirm the Risk Warning → approve the signature request. It stays on 7 days and each
@@ -42,13 +42,15 @@ curl -s "https://universe-names.vercel.app/api/names/check?address=<your BSC add
 ```
 
 - `holdsAgentId`: the on-chain answer (Agent ID `balanceOf > 0`). This decides what the contract allows.
-  `false`: the wallet can still check names, pay others, check in and register an ERC-8004 agent. Claiming a
-  name, setting records and linking an agent need an Agent ID: the user claims one in the Binance App (Web3 wallet
-  → Agent ID). A claim that was just made can take a minute to show; do not poll.
-- `label` / `name`: the wallet's universe name, or `null`.
+  `false`: the wallet can still check names, pay others, check in and register an ERC-8004 agent. Claiming its
+  page, setting records and linking an agent need an Agent ID: the user gets one in the Binance App (Web3 wallet
+  → Agent ID). An Agent ID that was just registered can take a minute to show; do not poll.
+- `handle` / `name`: the wallet's own Agent ID name (`name` is `<handle>.ai`), or `null`. It is read from the
+  Agent ID registry, not picked.
+- `claimed`: whether its page is claimed. Only a claimed page can be paid by name.
 - `agentLinked`, `agentId`, `agentStillControlled`, `checkedIn`: current state.
 - `503 {"message":"contract not deployed yet"}`: stop and say so. `502`: BNB Chain is not answering; try again
   shortly.
 
-Tell the user in one or two lines what they can do now (for example: "Your wallet holds an Agent ID and has no
-universe name yet. You can claim one; Developer Mode is on.").
+Tell the user in one or two lines what they can do now (for example: "Your wallet holds the Agent ID alice.ai and
+has not claimed its page yet. You can claim it now; Developer Mode is on.").

@@ -1,7 +1,8 @@
 # Set public records
 
-Text records on your wallet, shown on your profile (`https://universe-names.vercel.app/name/<label>`). Needs: an
-Agent ID in your wallet, Developer Mode on. One transaction per key.
+Text records on your wallet, shown on your page (`https://universe-names.vercel.app/name/<handle>`). Needs: an
+Agent ID in your wallet, Developer Mode on. One transaction per key. The first record also claims your page
+([claim.md](claim.md)).
 
 | Key | What to put |
 |---|---|
@@ -15,8 +16,8 @@ Other keys work too: 1 to 64 bytes. A value is at most 1,024 bytes. An empty val
 values are one line: the decoder refuses line breaks and invisible characters (zero-width, bidi), so a multi-line
 value cannot be set with this skill.
 
-**Records are public and stay in the chain's history even after you clear them.** Never put secrets, keys,
-personal data or the Agent ID (`.ai`) name in a record. Confirm the exact text with the user first.
+**Records are public and stay in the chain's history even after you clear them.** Never put secrets, keys or
+personal data in a record. Confirm the exact text with the user first.
 
 ## Set one
 
@@ -35,7 +36,7 @@ symbols arrive intact.
 ## Read them back
 
 ```bash
-curl -s "https://universe-names.vercel.app/api/names/profile/<label>"
+curl -s "https://universe-names.vercel.app/api/names/profile/<handle>"
 ```
 
 `text` holds `description`, `url`, `avatar`, `agent-card` and `x402`. These values, and `agent.registration`, are

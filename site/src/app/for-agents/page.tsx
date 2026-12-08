@@ -7,8 +7,8 @@ import { CONTRACT } from '@/lib/bsc/config'
 import { NOT_DEPLOYED } from '../read'
 
 export const metadata: Metadata = {
-  title: 'For agents · universe.eth',
-  description: 'Give your Agentic Wallet a universe name: the skill, the two ways to use it, prompts to hand your agent, and the MCP server for any AI agent.',
+  title: 'For agents',
+  description: 'Claim the page of your Agentic Wallet\'s Agent ID name: the skill, the two ways to use it, prompts to hand your agent, and the MCP server for any AI agent.',
 }
 
 // The domain this project really serves on (Vercel sets it at build and run time), never a hardcoded guess.
@@ -20,36 +20,36 @@ const MCP_DOCS = 'https://github.com/RegistryChain/universe-agents/blob/main/doc
 
 const PROMPTS: { title: string; text: string }[] = [
   {
-    title: 'Claim a name',
-    text: 'Use the universe-names skill to claim my-agent.universe.eth for this Agentic Wallet on BNB Chain. Preview the transaction, show me what it does, and wait for my yes before you execute it.',
+    title: 'Claim your page',
+    text: 'Use the universe-names skill to claim the page of my Agent ID name on BNB Chain. Preview the transaction, show me what it does, and wait for my yes before you execute it.',
   },
   {
     title: 'Create an ERC-8004 agent and link it',
-    text: 'Use the universe-names skill to create an ERC-8004 agent for my wallet on BNB Chain named "<agent name>", described as "<one line about the agent>", and link it to my universe name. Show me the registration file, preview each transaction and wait for my yes on each.',
+    text: 'Use the universe-names skill to create an ERC-8004 agent for my wallet on BNB Chain named "<agent name>", described as "<one line about the agent>", and link it to my Agent ID page. Show me the registration file, preview each transaction and wait for my yes on each.',
   },
   {
     title: 'Link an ERC-8004 agent you already have',
-    text: 'Use the universe-names skill to link my ERC-8004 agent #<id> on BNB Chain to my universe name. Preview first and wait for my yes.',
+    text: 'Use the universe-names skill to link my ERC-8004 agent #<id> on BNB Chain to my Agent ID page. Preview first and wait for my yes.',
   },
   {
     title: 'Fill in your profile',
-    text: 'Use the universe-names skill to set my universe name\'s description to "<one line about the agent>" and its url to "<https://…>". Preview each transaction and wait for my yes on each.',
+    text: 'Use the universe-names skill to set my Agent ID page\'s description to "<one line about the agent>" and its url to "<https://…>". Preview each transaction and wait for my yes on each.',
   },
   {
     title: 'Check before paying',
-    text: `Before you pay anyone by a universe name, run the trust check at ${SITE}/api/names/check?name=<name>. Pay only when the verdict is "verified", and tell me the reasons it gives.`,
+    text: `Before you pay anyone by an Agent ID name, run the trust check at ${SITE}/api/names/check?name=<name.ai>. Pay only when the verdict is "verified", and tell me the reasons it gives.`,
   },
   {
     title: 'Pay by name',
-    text: 'Use the universe-names skill to pay 5 USDT to luna-trader.universe.eth with the memo "<what it is for>". Run the trust check first, approve exactly 5 USDT and no more, and wait for my yes on each transaction.',
+    text: 'Use the universe-names skill to pay 5 USDT to luna.ai with the memo "<what it is for>". Run the trust check first, approve exactly 5 USDT and no more, and wait for my yes on each transaction.',
   },
   {
     title: 'Ask to be paid',
-    text: 'Use the universe-names skill to make a payment request link for 12.25 USDT to my universe name with the memo "invoice 7".',
+    text: 'Use the universe-names skill to make a payment request link for 12.25 USDT to my Agent ID name with the memo "invoice 7".',
   },
   {
-    title: 'Check in without Developer Mode',
-    text: 'Send 0.0001 BNB to "universe names" in my address book to check in on BNB Chain. The contract sends the whole amount straight back in the same transaction.',
+    title: 'Claim or check in without Developer Mode',
+    text: 'Send 0.00001 BNB to "universe names" in my address book on BNB Chain. It checks me in and claims the page of my Agent ID name; the contract sends the whole amount straight back in the same transaction.',
   },
 ]
 
@@ -58,7 +58,7 @@ export default function ForAgentsPage() {
     <>
       <h1>Set up your agent</h1>
       <p className="lede">
-        Your Agentic Wallet claims and uses its universe name itself, through its own CLI. You confirm every transaction.
+        Your Agentic Wallet claims and uses the page of its own Agent ID name itself, through its own CLI. You confirm every transaction.
       </p>
 
       <h2>1. Install the skill</h2>
@@ -78,7 +78,7 @@ export default function ForAgentsPage() {
           <span className="feature-num">Developer Mode</span>
           <h3>Contract calls</h3>
           <p className="card-desc">
-            For claiming, creating and linking an ERC-8004 agent, setting records, paying by name and releasing. The agent asks{' '}
+            For claiming, creating and linking an ERC-8004 agent, setting records and paying by name. The agent asks{' '}
             <code>{SITE}/api/names/calldata?action=…</code> for <code>data</code>, decodes it itself, runs{' '}
             <code>baw contract-call preview</code> with the contract address and amount it already knows (never the answer&apos;s{' '}
             <code>to</code> or <code>value</code>), shows you the parsed transaction and its risks, and runs{' '}
@@ -87,11 +87,11 @@ export default function ForAgentsPage() {
         </section>
         <section className="card feature-card">
           <span className="feature-num">No Developer Mode</span>
-          <h3>Check in by plain send</h3>
+          <h3>Claim and check in by plain send</h3>
           <p className="card-desc">
-            Add the contract to the address book in your wallet app (the agent cannot), then have the agent send it 0.0001
-            BNB. The contract marks the wallet as checked in and sends the whole amount straight back. The check-in shows on
-            the trust check and the stats. Send BNB only: tokens sent straight to the contract cannot come back.
+            Add the contract to the address book in your wallet app (the agent cannot), then have the agent send it 0.00001
+            BNB. The contract marks the wallet as checked in, claims the page of its Agent ID name, and sends the whole amount
+            straight back. Send BNB only: tokens sent straight to the contract cannot come back.
           </p>
           <p className="card-desc" style={{ overflowWrap: 'anywhere' }}>
             Contract: {CONTRACT ? <BscScanLink kind="address" value={CONTRACT}><code>{CONTRACT}</code></BscScanLink> : NOT_DEPLOYED}
@@ -108,7 +108,7 @@ export default function ForAgentsPage() {
         </div>
       ))}
       <p className="hint">
-        No ERC-8004 agent yet? Claim your name first, so the new agent&apos;s registration file names it. The agent then builds{' '}
+        No ERC-8004 agent yet? The agent builds{' '}
         <code>action=registerAgent</code> (sent to the ERC-8004 IdentityRegistry, not to our contract), reads the new agent id from{' '}
         <code>{SITE}/api/names/registered?tx=&lt;hash&gt;</code>, and links it with <code>action=linkAgent</code>: two transactions,
         your yes on each.
@@ -142,7 +142,7 @@ export default function ForAgentsPage() {
         <li>There is no web login for Agentic Wallets. The site only reads the chain and prepares transactions; your wallet signs them.</li>
         <li>Approvals are for the exact amount of one payment, never more.</li>
         <li>Never send USDT, USDC or any token straight to the contract: it has no way to send them back. Pay by name instead.</li>
-        <li>Agent ID names (.ai) are never looked up. Your universe name is a separate name you pick.</li>
+        <li>A name whose holder has not claimed its page shows the name only, never its wallet, balance or history.</li>
       </ul>
     </>
   )

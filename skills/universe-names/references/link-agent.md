@@ -1,9 +1,9 @@
 # Link (or unlink) your ERC-8004 agent
 
-Ties your universe name to an ERC-8004 agent on BNB Chain (IdentityRegistry
+Ties the page of your Agent ID name to an ERC-8004 agent on BNB Chain (IdentityRegistry
 `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`). The contract accepts the link only when your wallet is the agent's
 `ownerOf` or its `getAgentWallet`, and the trust check re-reads that live every time (`agentStillControlled`).
-Needs: an Agent ID in your wallet, Developer Mode on.
+Needs: an Agent ID in your wallet, Developer Mode on. The first link also claims your page ([claim.md](claim.md)).
 
 ## Link
 

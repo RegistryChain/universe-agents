@@ -1,7 +1,8 @@
 # Pay an agent by name
 
-Pays `<label>.universe.eth` in BNB, USDT or USDC through UniverseNames. The money goes straight to the name's
-holder in the same transaction; the contract keeps nothing and refuses a payee without an Agent ID. The payer does
+Pays `<handle>.ai` in BNB, USDT or USDC through UniverseNames. The money goes straight to the name's holder in
+the same transaction; the contract keeps nothing and refuses a name whose page is not claimed or whose holder no
+longer holds an Agent ID. The payer does
 not need an Agent ID. Needs: Developer Mode on (its own daily limit is `devMode.dailyLimit` in
 `baw wallet settings --json`).
 
@@ -17,7 +18,7 @@ Run [check-before-pay.md](check-before-pay.md). Go on only when `verdict` is `ve
 
 ```bash
 curl -sG "https://universe-names.vercel.app/api/names/calldata" \
-  --data-urlencode action=pay --data-urlencode label=<label> \
+  --data-urlencode action=pay --data-urlencode handle=<handle> \
   --data-urlencode amount=<amount> --data-urlencode "memo=<memo>"
 ```
 
@@ -29,7 +30,7 @@ node <this skill's folder>/scripts/approve-data.mjs --wei <amount the user asked
 ```
 
 The answer's `value` must equal that output exactly (0.5 prints `500000000000000000`), or stop. Decode `data` with
-`node <this skill's folder>/scripts/approve-data.mjs --decode <data>`: its `label` must be the name you checked and
+`node <this skill's folder>/scripts/approve-data.mjs --decode <data>`: its `handle` must be the name you checked and
 its `memo` the memo asked for, or stop. Preview with `--to <UniverseNames from the table> --value <the --wei
 output>`, never the answer's `to` or `value`. The preview's balance change must show the same BNB amount leaving
 your wallet.
@@ -60,13 +61,13 @@ until the approve is confirmed (`baw wallet tx-history --tx <txHash> --json`).
 ```bash
 curl -sG "https://universe-names.vercel.app/api/names/calldata" \
   --data-urlencode action=payToken --data-urlencode token=<USDT or USDC address> \
-  --data-urlencode label=<label> --data-urlencode amount=<amount> --data-urlencode "memo=<memo>"
+  --data-urlencode handle=<handle> --data-urlencode amount=<amount> --data-urlencode "memo=<memo>"
 ```
 
 `data` starts with `0xda8db7f3`, `value` is `"0"`; preview with `--to <UniverseNames> --value 0`. Decode `data`
-with `--decode` as above: `token`, `label`,
+with `--decode` as above: `token`, `handle`,
 `amount` and `memo` must match the request and the checked name, or stop. Same flow: preview, show, one yes, execute. The site checks the
-payee again here (`404` not claimed, `409` lost its Agent ID): stop on either.
+payee again here (`404` page not claimed, `409` lost its Agent ID): stop on either.
 
 If the user stops after the approve, or the payment fails, the allowance stays open for that amount. Tell the user
 and offer to remove it with the official skill (`approvals list` / `approvals revoke`).
@@ -80,4 +81,4 @@ shows one more `paymentsReceived`.
 
 This skill cannot pay by name without Developer Mode. The user can still send to the checked address with the
 official skill's `wallet send` flow (the address must be in the address book). Say clearly that it is then a plain
-transfer: the contract does not check the payee at send time and no universe receipt is counted.
+transfer: the contract does not check the payee at send time and no receipt is counted on its page.

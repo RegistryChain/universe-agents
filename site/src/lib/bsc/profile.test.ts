@@ -2,7 +2,6 @@ import { zeroAddress } from 'viem'
 import { describe, expect, it } from 'vitest'
 
 import { fakeDeps, log } from './fake'
-import { AI_REFUSAL } from './input'
 import { fetchRegistration, profile, safeUrl } from './profile'
 
 const publicDns = async () => [{ address: '93.184.215.14', family: 4 }]
@@ -78,30 +77,46 @@ describe('fetchRegistration', () => {
 })
 
 describe('profile', () => {
+  const OWNER = '0x3333333333333333333333333333333333333333'
   const reads = {
-    resolve: ([label]: readonly unknown[]) => (label === 'luna-trader' ? [W, true, 7n, true] : [zeroAddress, false, 0n, false]),
-    check: () => [true, 'luna-trader', true, 7n, true, true],
+    resolve: ([handle]: readonly unknown[]) => (handle === 'luna' ? [W, true, 7n, true] : [zeroAddress, false, 0n, false]),
+    ownerOfHandle: ([handle]: readonly unknown[]) => (handle === 'quiet' ? OWNER : zeroAddress),
+    // As the contract answers: a wallet that has not claimed its page gets no handle, holder or not.
+    check: ([wallet]: readonly unknown[]) => (wallet === W ? [true, 'luna', true, true, 7n, true, true] : [wallet === OWNER, '', false, false, 0n, false, false]),
     text: ([, key]: readonly unknown[]) => (key === 'url' ? 'https://luna.example' : ''),
     tokenURI: () => 'https://agents.example/7.json',
   }
   const logs = [log('Paid', { from: '0x1111111111111111111111111111111111111111', to: W, labelhash: '0x', amount: 1n, memo: '', fromHolder: true }, 3n)]
+  const claimed = {
+    handle: 'luna',
+    registered: true,
+    claimed: true,
+    wallet: W,
+    verified: true,
+    checkedIn: true,
+    agent: { id: '7', stillControlled: true, tokenURI: 'https://agents.example/7.json', registration: { from: 'https://agents.example/7.json' }, untrusted: true },
+    text: { description: '', url: 'https://luna.example', avatar: '', 'agent-card': '', x402: '' },
+    receipts: { paymentsReceived: 1, distinctPayers: 1, distinctHolderPayers: 1 },
+  }
 
-  it('joins name, agent registration (untrusted), records and receipts', async () => {
-    const p = await profile('luna-trader', fakeDeps({ reads, logs }), async (uri) => ({ from: uri }))
-    expect(p).toEqual({
-      label: 'luna-trader',
-      name: 'luna-trader.universe.eth',
-      holder: W,
-      verified: true,
-      checkedIn: true,
-      agent: { id: '7', stillControlled: true, tokenURI: 'https://agents.example/7.json', registration: { from: 'https://agents.example/7.json' }, untrusted: true },
-      text: { description: '', url: 'https://luna.example', avatar: '', 'agent-card': '', x402: '' },
-      receipts: { paymentsReceived: 1, distinctPayers: 1, distinctHolderPayers: 1 },
-    })
+  it('a claimed page: wallet, agent registration (untrusted), records and receipts; by name or by wallet', async () => {
+    const fetchJson = async (uri: string) => ({ from: uri })
+    expect(await profile('Luna.ai', fakeDeps({ reads, logs }), fetchJson)).toEqual(claimed)
+    expect(await profile(W.toLowerCase(), fakeDeps({ reads, logs }), fetchJson)).toEqual(claimed)
   })
 
-  it('404 for an unclaimed name, 400 for .ai', async () => {
-    await expect(profile('nobody-here', fakeDeps({ reads }))).rejects.toMatchObject({ status: 404 })
-    await expect(profile('luna.ai', fakeDeps({ reads }))).rejects.toMatchObject({ status: 400, message: AI_REFUSAL })
+  it('an unclaimed but registered name: the name only, never the wallet; and its wallet never gives the name', async () => {
+    for (const input of ['quiet', 'quiet.ai']) {
+      const p = await profile(input, fakeDeps({ reads }))
+      expect(p).toEqual({ handle: 'quiet', registered: true, claimed: false })
+      expect(JSON.stringify(p).toLowerCase()).not.toContain(OWNER.slice(2))
+    }
+    await expect(profile(OWNER, fakeDeps({ reads }))).rejects.toMatchObject({ status: 404, message: `${OWNER} has no claimed page here` })
+  })
+
+  it('404 for an unknown name or a wallet without one, 400 for a malformed name', async () => {
+    await expect(profile('nobody', fakeDeps({ reads }))).rejects.toMatchObject({ status: 404, message: 'nobody.ai is not an Agent ID name' })
+    await expect(profile('0x1111111111111111111111111111111111111111', fakeDeps({ reads }))).rejects.toMatchObject({ status: 404 })
+    await expect(profile('luna-trader.universe.eth', fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
   })
 })

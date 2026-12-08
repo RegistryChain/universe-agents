@@ -9,7 +9,7 @@ const TX = `0x${'ab'.repeat(32)}` as const
 describe('stats', () => {
   it('shows the four counters with their labels', () => {
     const html = renderToStaticMarkup(<StatTiles s={{ names: 12, holders: 1042, checkIns: 30, payments: 7 }} />)
-    expect(html).toContain('<dt>Names claimed</dt><dd>12</dd>')
+    expect(html).toContain('<dt>Pages claimed</dt><dd>12</dd>')
     expect(html).toContain('<dt>Agent ID holders seen</dt><dd>1,042</dd>')
     expect(html).toContain('<dt>Wallets checked in</dt><dd>30</dd>')
     expect(html).toContain('<dt>Payments by name</dt><dd>7</dd>')
@@ -19,12 +19,12 @@ describe('stats', () => {
     const html = renderToStaticMarkup(
       <Activity
         recent={[
-          { type: 'PaidToken', wallet: W, label: 'luna-trader', txHash: TX, blockNumber: 70_000_001 },
-          { type: 'CheckedIn', wallet: W, label: '', txHash: TX, blockNumber: 70_000_000 },
+          { type: 'PaidToken', wallet: W, handle: 'luna', txHash: TX, blockNumber: 70_000_001 },
+          { type: 'CheckedIn', wallet: W, handle: '', txHash: TX, blockNumber: 70_000_000 },
         ]}
       />,
     )
-    expect(html).toContain('<strong>Paid in USDT or USDC</strong> to <a href="/name/luna-trader">luna-trader.universe.eth</a>')
+    expect(html).toContain('<strong>Paid in USDT or USDC</strong> to <a href="/name/luna">luna.ai</a>')
     expect(html).toContain('<strong>Checked in</strong> · wallet')
     expect(html).toContain(`https://bscscan.com/address/${W}`)
     expect(html).toContain(`https://bscscan.com/tx/${TX}`)

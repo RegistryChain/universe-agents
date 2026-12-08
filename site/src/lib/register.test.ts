@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   agentUri,
-  expectedUniverseName,
   formError,
   IDENTITY_REGISTRY,
   identityRegistryAbi,
@@ -74,15 +73,6 @@ describe('registration file from every step', () => {
     expect(formError({ ...form, email: 'luna' })).toMatch(/Email/)
     expect(formError({ ...form, x: 'https://x.com/luna' })).toMatch(/X handle/)
     expect(formError({ ...form, github: 'a/b' })).toMatch(/GitHub/)
-  })
-})
-
-describe('expectedUniverseName', () => {
-  it('follows the agent index: <name>-<agentId>, agent-<agentId> without a name', () => {
-    expect(expectedUniverseName('Luna Trader', 42n)).toBe('luna-trader-42.universe.eth')
-    expect(expectedUniverseName('!!!', '7')).toBe('agent-7.universe.eth')
-    const long = expectedUniverseName('a'.repeat(80), 123456n)
-    expect(long.split('.')[0]!.length).toBe(63)
   })
 })
 

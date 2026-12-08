@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+
+import { dataUriJson } from './chain'
+import { buildMatch, buildPipeline, pageCountOf, pageWindow, parseDirectoryQuery, serializeDirectoryQuery } from './query'
+import { mapDirectoryRow } from './rows'
+
+describe('directory query', () => {
+  it('parses and clamps the URL, and writes only what differs from the defaults', () => {
+    expect(parseDirectoryQuery({})).toEqual({ limit: 25, page: 0, q: '', sort: 'recent' })
+    const q = parseDirectoryQuery({ limit: '40', page: '999', q: ' trading ', sort: 'old' })
+    expect(q).toEqual({ limit: 40, page: 39, q: ' trading ', sort: 'old' })
+    expect(parseDirectoryQuery({ limit: '5000', page: '-3', sort: '$where' })).toEqual({ limit: 25, page: 0, q: '', sort: 'recent' })
+    expect(serializeDirectoryQuery(parseDirectoryQuery({}))).toBe('')
+    expect(parseDirectoryQuery(new URLSearchParams(serializeDirectoryQuery(q)))).toEqual(q)
+  })
+
+  it('lists only unhidden agents on BNB Chain, in both spellings of the chain id', () => {
+    const match = buildMatch('recent') as { $and: Record<string, unknown>[] }
+    expect(match.$and).toContainEqual({ erc8004__chainId: { $in: [56, '56'] } })
+    expect(match.$and).toContainEqual({ v3k__hidden: { $ne: true } })
+    expect(match.$and).toContainEqual({ registrar: { $in: ['AI', 'ai'] } })
+  })
+
+  it('browses by index order, and searches without sorting every match', () => {
+    const browse = buildPipeline(parseDirectoryQuery({ page: '2', sort: 'new' }), ['name'])
+    expect(browse.slice(1)).toEqual([{ $sort: { birthdate: -1 } }, { $skip: 50 }, { $limit: 25 }, { $project: { _id: 0, name: 1 } }])
+    const search = buildPipeline(parseDirectoryQuery({ q: 'trading' }), ['name'])
+    expect(Object.keys(search[0])).toEqual(['$search'])
+    expect(search.some((stage) => '$sort' in stage)).toBe(false)
+    // One letter is not a search.
+    expect(Object.keys(buildPipeline(parseDirectoryQuery({ q: 'a' }), ['name'])[0])).toEqual(['$match'])
+  })
+
+  it('pages', () => {
+    expect(pageCountOf(376_442, 25, 0, 25)).toBe(40)
+    expect(pageCountOf(null, 25, 3, 25)).toBe(5)
+    expect(pageCountOf(null, 25, 3, 7)).toBe(4)
+    expect(pageWindow(5, 40)).toEqual([1, 0, 4, 5, 6, 0, 40])
+  })
+})
+
+describe('directory rows', () => {
+  it('maps a record to public fields, and drops an agent wallet equal to the owner', () => {
+    const owner = '0xFd7af0200627C3eBfC2DFfC87bCcE0ac53396776'
+    const row = mapDirectoryRow({
+      avatar: 'ipfs://bafy/cat.png',
+      birthdate: '2026-12-08T17:30:36.000Z',
+      erc8004__agentId: '422726',
+      erc8004__agentWallet: owner.toLowerCase(),
+      name: ' NeoTrade ',
+      owner,
+    })
+    expect(row).toEqual({ agentId: '422726', agentWallet: '', formed: '2026-12-08', image: 'https://ipfs.filebase.io/ipfs/bafy/cat.png', name: 'NeoTrade', owner })
+    expect(mapDirectoryRow({ erc8004__agentId: 7, image: 'javascript:alert(1)', owner: 'not-an-address' })).toMatchObject({ image: '', name: 'Agent 7', owner: '' })
+  })
+})
+
+describe('dataUriJson', () => {
+  it('reads base64 and plain JSON data URIs, and nothing else', () => {
+    const file = { name: 'Zoë', services: [] }
+    const b64 = `data:application/json;base64,${Buffer.from(JSON.stringify(file)).toString('base64')}`
+    expect(dataUriJson(b64)).toEqual(file)
+    expect(dataUriJson(`data:application/json,${encodeURIComponent(JSON.stringify(file))}`)).toEqual(file)
+    expect(dataUriJson('https://example.com/agent.json')).toBeNull()
+    expect(dataUriJson('data:application/json;base64,!!!')).toBeNull()
+    expect(dataUriJson('data:application/json,[1,2]')).toBeNull()
+  })
+})

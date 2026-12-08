@@ -3,7 +3,7 @@
 Almost no Agentic Wallet owns an ERC-8004 agent yet, so there is nothing to link. This creates one from your wallet
 on BNB Chain's IdentityRegistry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` with `register(agentURI)`. The
 `agentURI` is the agent's registration file as a `data:` URI, so no host is needed. The new agent belongs to the
-wallet that sends the transaction. Then [link-agent.md](link-agent.md) ties it to your universe name.
+wallet that sends the transaction. Then [link-agent.md](link-agent.md) ties it to the page of your Agent ID name.
 
 Needs: Developer Mode on. Registering needs no Agent ID, but linking does. Cost: the network fee only. There is no
 undo: the agent stays in the registry, and everything in the file is public for good.
@@ -14,8 +14,6 @@ Run [preflight.md](preflight.md). Then:
 
 - If the check shows `agentLinked: true` and `agentStillControlled: true`, say so and ask whether the user really
   wants a second agent.
-- If `label` is `null`, the file gets no ENS entry. To have `<label>.universe.eth` in it, claim the name first
-  ([claim.md](claim.md)), then come back.
 
 ## 2. Settle the details with the user
 
@@ -26,7 +24,7 @@ Run [preflight.md](preflight.md). Then:
 | `image` | Optional. An `https://` address |
 | `url` | Optional. An `https://` address (the agent's website) |
 
-Never put an Agent ID name (`.ai`) in any field: the site refuses values ending in `.ai`. You do not pass the universe name: the site reads it from the chain (`labelOf` your wallet).
+The file names no Agent ID name: linking it ([link-agent.md](link-agent.md)) is what ties the agent to your page.
 
 ## 3. Get the calldata
 
@@ -54,7 +52,7 @@ Follow "Every transaction: the one flow" in [SKILL.md](../SKILL.md), with these 
   |---|---|
   | `type` | `"https://eips.ethereum.org/EIPS/eip-8004#registration-v1"` |
   | `name`, `description`, `image` | exactly what was agreed (`""` for one left out) |
-  | `services` | only `{ "name": "web", "endpoint": <url> }` when a url was given, then `{ "name": "ENS", "endpoint": "<your label>.universe.eth" }` when preflight showed your label; `[]` when neither |
+  | `services` | only `[{ "name": "web", "endpoint": <url> }]` when a url was given; `[]` when not |
   | `registrations` | `[]` |
   | `supportedTrusts` | `[]` |
   | `active` | `true` |

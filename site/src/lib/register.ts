@@ -1,14 +1,11 @@
 import { decodeEventLog, isAddressEqual, type Address, type Log } from 'viem'
 
-import { UNIVERSE_PARENT } from './names'
-
 /**
- * Create an ERC-8004 agent on Ethereum: the registration file goes on chain as a `data:` URI (no host to run),
- * minted with `register(agentURI)` on the Identity Registry from the creator's wallet. The agent index picks the
- * mint up from the chain and the gateway then serves it as `<name>-<agentId>.universe.eth`; nothing else is written.
+ * Register an ERC-8004 agent: the registration file goes on chain as a `data:` URI (no host to run), minted with
+ * `register(agentURI)` on the Identity Registry from the creator's wallet.
  */
 
-/** ERC-8004 Identity Registry on Ethereum mainnet (same address the Entity.ID dashboard mints on). */
+/** ERC-8004 Identity Registry: the same address on BNB Chain and Ethereum. */
 export const IDENTITY_REGISTRY: Address = '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432'
 
 export const identityRegistryAbi = [
@@ -186,18 +183,6 @@ export function label(name: string): string {
     .replace(/[^A-Za-z0-9-]/g, '')
     .toLowerCase()
     .replace(/^-+|-+$/g, '')
-}
-
-/**
- * The name the agent index gives a new Ethereum agent: `<name>-<agentId>`, the name part cut so the label stays
- * within 63 characters, `agent-<agentId>` without one. shortcut: the index falls back to `agent-<agentId>` when the
- * named id is already taken, so the page confirms the real name from the gateway before calling it live.
- */
-export function expectedUniverseName(name: string, agentId: bigint | string): string {
-  const id = String(agentId)
-  const room = 63 - id.length - 1
-  const part = label(name).slice(0, Math.max(room, 0)).replace(/-+$/g, '')
-  return `${part || 'agent'}-${id}.${UNIVERSE_PARENT}`
 }
 
 /** agentId of the creator's mint from the receipt's `Registered` event; throws when there is none. */

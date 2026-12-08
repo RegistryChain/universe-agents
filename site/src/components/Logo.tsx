@@ -1,4 +1,4 @@
-/** The universe.eth mark (universe-eth-kit eth-logo-4); the same drawing is the favicon, `app/icon.svg`. */
+/** The Universe mark; the same drawing is the favicon, `app/icon.svg`. */
 export function Logo({ size = 32 }: { size?: number }) {
   return (
     <svg aria-hidden height={size} viewBox="0 0 512 512" width={size}>

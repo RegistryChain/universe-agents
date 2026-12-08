@@ -1,48 +1,27 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { VerifyOwner } from '@/app/agent/[id]/VerifyOwner'
-import { AgentGrid } from '@/components/AgentCard'
-import { ClaimName } from '@/components/ClaimName'
-import { KycBadge } from '@/components/KycBadge'
-import type { Agent, AgentPage, KycSettings } from '@/lib/agents'
+import { type DirectoryPage, loadOwned } from '@/app/actions'
+import { DirectoryTable } from '@/components/directory/DirectoryTable'
+import classes from '@/components/directory/index.module.scss'
 import { short, useWallet } from '@/wallet'
 
+/** The agents on BNB Chain an ordinary connected wallet owns. An Agentic Wallet never connects: its page is under Check. */
 export default function YourAgentsPage() {
   const { address, connect, error } = useWallet()
-  const [result, setResult] = useState<AgentPage | 'error' | null>(null)
-  const [kyc, setKyc] = useState<KycSettings | null>(null)
-  const [pending, setPending] = useState<Set<null | string>>(new Set())
+  const [page, setPage] = useState<DirectoryPage | null>(null)
 
   useEffect(() => {
-    fetch('/api/kyc')
-      .then(async (r) => (r.ok ? ((await r.json()) as KycSettings) : null))
-      .catch(() => null)
-      .then(setKyc)
-  }, [])
-
-  useEffect(() => {
-    setResult(null)
-    setPending(new Set())
+    setPage(null)
     if (!address) {
       return
     }
     let live = true
-    const owned = fetch(`/api/owned?owner=${address}`)
-      .then(async (r): Promise<AgentPage | 'error'> => (r.ok ? ((await r.json()) as AgentPage) : 'error'))
-      .catch((): 'error' => 'error')
-    // Fresh mints read from the chain, so a new agent shows at once, before the index's next sync.
-    const recent = fetch(`/api/recent?owner=${address}`)
-      .then(async (r) => (r.ok ? ((await r.json()) as { agents: Agent[] }).agents : []))
-      .catch((): Agent[] => [])
-    void Promise.all([owned, recent]).then(([o, fresh]) => {
-      if (!live) return
-      if (o === 'error') return setResult(fresh.length ? { agents: fresh, page: 0 } : 'error')
-      const known = new Set(o.agents.map((a) => a.agentId))
-      setPending(new Set(fresh.filter((a) => !known.has(a.agentId)).map((a) => a.agentId)))
-      setResult({ ...o, agents: [...fresh.filter((a) => !known.has(a.agentId)), ...o.agents] })
-    })
+    loadOwned(address)
+      .catch((): DirectoryPage => ({ names: {}, status: 'unavailable' }))
+      .then((p) => live && setPage(p))
     return () => {
       live = false
     }
@@ -52,45 +31,32 @@ export default function YourAgentsPage() {
     <>
       <h1>Your agents</h1>
       <p className="lede">
-        {address ? `Agents owned by ${short(address)}.` : 'Connect your wallet to see the agents it owns.'}
+        {address ? `Agents on BNB Chain owned by ${short(address)}.` : 'Connect a wallet to see the agents it owns on BNB Chain.'}
       </p>
-      {/* KYC belongs to the owner wallet, not an agent, so the owner can verify here even before an agent is indexed. */}
-      {address &&
-        kyc &&
-        (result !== null && result !== 'error' && result.agents.some((a) => a.ownerKyc) ? (
-          <p className="notice">
-            <KycBadge ownerKyc="zkpassport" /> This wallet's owner is verified.
-          </p>
-        ) : (
-          <div className="notice">
-            <p>Prove a real person owns this wallet (zkPassport: nothing personal is shared, only a receipt).</p>
-            <VerifyOwner owner={address} settings={kyc} />
-          </div>
-        ))}
+      <p className="hint">
+        An Agentic Wallet never connects to a website. To see what one owns, paste its address or name on{' '}
+        <Link href={address ? `/check?q=${address}` : '/check'}>Check</Link>.
+      </p>
       {!address ? (
-        <p className="notice">
+        <p>
           <button className="btn" onClick={() => void connect()} type="button">
             Connect wallet
           </button>
-          {error && <span> {error}</span>}
         </p>
-      ) : result === null ? (
-        <p className="notice">Looking up your agents…</p>
-      ) : result === 'error' ? (
-        <p className="notice">The agent list is not answering right now. Try again in a moment.</p>
-      ) : result.agents.length === 0 ? (
-        <p className="notice">This wallet owns no agent yet.</p>
+      ) : !page ? (
+        <p className="notice">Reading the directory…</p>
+      ) : page.status === 'unavailable' ? (
+        <p className="notice">The directory is not answering right now. Try again in a moment.</p>
+      ) : page.rows.length === 0 ? (
+        <p className="notice">
+          This wallet owns no agent on BNB Chain yet. <Link href="/new">Register one</Link>
+        </p>
       ) : (
-        <>
-          {pending.size > 0 && (
-            <p className="notice">
-              Just registered: {pending.size === 1 ? 'one agent is' : `${pending.size} agents are`} read straight from the chain. Its{' '}
-              <code>.universe.eth</code> name starts resolving after the next index sync (about 15 minutes).
-            </p>
-          )}
-          <AgentGrid agents={result.agents} below={(agent) => <ClaimName agent={agent} compact />} />
-        </>
+        <div className={classes.root}>
+          <DirectoryTable names={page.names} rows={page.rows} />
+        </div>
       )}
+      {error && <p className="notice error">{error}</p>}
     </>
   )
 }

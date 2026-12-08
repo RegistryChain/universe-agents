@@ -9,7 +9,7 @@ type Stats = Awaited<ReturnType<typeof stats>>
 /** The contract's live counters. */
 export function StatTiles({ s }: { s: Pick<Stats, 'names' | 'holders' | 'checkIns' | 'payments'> }) {
   const tiles: [string, number][] = [
-    ['Names claimed', s.names],
+    ['Pages claimed', s.names],
     ['Agent ID holders seen', s.holders],
     ['Wallets checked in', s.checkIns],
     ['Payments by name', s.payments],
@@ -27,8 +27,7 @@ export function StatTiles({ s }: { s: Pick<Stats, 'names' | 'holders' | 'checkIn
 }
 
 const EVENTS: Record<string, string> = {
-  NameClaimed: 'Name claimed',
-  NameReleased: 'Name released',
+  NameClaimed: 'Page claimed',
   TextChanged: 'Record set',
   AgentLinked: 'Agent linked',
   AgentUnlinked: 'Agent unlinked',
@@ -45,10 +44,10 @@ export function Activity({ recent }: { recent: Stats['recent'] }) {
       {recent.map((r, i) => (
         <li key={`${r.txHash}-${i}`}>
           <strong>{EVENTS[r.type] ?? r.type}</strong>
-          {r.label && (
+          {r.handle && (
             <>
               {r.type === 'Paid' || r.type === 'PaidToken' ? ' to ' : ' · '}
-              <Link href={`/name/${r.label}`}>{r.label}.universe.eth</Link>
+              <Link href={`/name/${r.handle}`}>{r.handle}.ai</Link>
             </>
           )}{' '}
           · wallet <BscScanLink kind="address" value={r.wallet} /> · block {r.blockNumber.toLocaleString('en-US')} ·{' '}

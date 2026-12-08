@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 
-import { coinbaseConnector, type Connector, discoverInjected, type Provider, walletConnectConnector } from './connectors'
+import { coinbaseConnector, type Connector, discoverInjected, type Provider } from './connectors'
 
 type Wallet = {
   address: null | string
@@ -19,7 +19,7 @@ const Ctx = createContext<Wallet | null>(null)
 const LAST = 'universe.wallet'
 
 /**
- * Connect a browser wallet (EIP-1193): a browser extension, Coinbase Smart Wallet or a mobile wallet over WalletConnect.
+ * Connect an ordinary wallet (EIP-1193): a browser extension or Coinbase Smart Wallet. Never an Agentic Wallet.
  * The address is enough to list what it owns, since ownership is public; the claim asks the wallet to sign.
  */
 export function WalletProvider({ children }: { children: React.ReactNode }) {
@@ -32,10 +32,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => discoverInjected(setInjected), [])
 
-  const all = useCallback(
-    () => [...injected, coinbaseConnector, ...(walletConnectConnector ? [walletConnectConnector] : [])],
-    [injected],
-  )
+  const all = useCallback(() => [...injected, coinbaseConnector], [injected])
 
   /** Use `provider` from now on; `ask` prompts the user, otherwise only an existing session is picked up. */
   const attach = useCallback(async (connector: Connector, ask: boolean) => {

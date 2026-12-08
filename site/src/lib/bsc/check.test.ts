@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 
 import { check, verdictOf, type Facts } from './check'
 import { fakeDeps, log } from './fake'
-import { AI_REFUSAL } from './input'
 
 const W = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
 const P1 = '0x1111111111111111111111111111111111111111'
@@ -11,7 +10,8 @@ const P2 = '0x2222222222222222222222222222222222222222'
 
 const base: Facts = {
   holdsAgentId: true,
-  label: 'luna-trader',
+  handle: 'luna',
+  claimed: true,
   agentLinked: false,
   agentId: null,
   agentStillControlled: false,
@@ -23,12 +23,12 @@ const base: Facts = {
 
 describe('verdictOf', () => {
   it.each([
-    ['Agent ID + name', {}, 'verified'],
-    ['Agent ID + name + controlled agent', { agentLinked: true, agentId: '7', agentStillControlled: true }, 'verified'],
+    ['Agent ID + claimed page', {}, 'verified'],
+    ['Agent ID + claimed page + controlled agent', { agentLinked: true, agentId: '7', agentStillControlled: true }, 'verified'],
     ['linked agent no longer controlled', { agentLinked: true, agentId: '7', agentStillControlled: false }, 'unverified'],
-    ['name but Agent ID lost', { holdsAgentId: false }, 'unverified'],
-    ['Agent ID but no name', { label: null }, 'unverified'],
-    ['neither', { holdsAgentId: false, label: null }, 'unknown'],
+    ['claimed but Agent ID lost', { holdsAgentId: false, handle: null }, 'unverified'],
+    ['Agent ID but page not claimed', { claimed: false }, 'unverified'],
+    ['neither', { holdsAgentId: false, handle: null, claimed: false }, 'unknown'],
   ] as const)('%s → %s', (_, patch, verdict) => {
     expect(verdictOf({ ...base, ...patch }).verdict).toBe(verdict)
   })
@@ -42,7 +42,7 @@ describe('verdictOf', () => {
 
 describe('check', () => {
   const logs = [
-    log('NameClaimed', { holder: W, labelhash: '0xaa', label: 'luna-trader' }, 100n),
+    log('NameClaimed', { holder: W, labelhash: '0xaa', label: 'luna' }, 100n),
     log('Paid', { from: P1, to: W, labelhash: '0xaa', amount: 1n, memo: '', fromHolder: true }, 120n),
     log('PaidToken', { from: P1, to: W, labelhash: '0xaa', token: P2, amount: 1n, memo: '', fromHolder: true }, 130n),
     log('Paid', { from: P2, to: W, labelhash: '0xaa', amount: 1n, memo: '', fromHolder: false }, 140n),
@@ -52,18 +52,19 @@ describe('check', () => {
     log('PaidToken', { from: W, to: W, labelhash: '0xaa', token: P2, amount: 1n, memo: '', fromHolder: true }, 170n),
   ]
   const reads = {
-    resolve: ([label]: readonly unknown[]) => (label === 'luna-trader' ? [W, true, 7n, true] : [zeroAddress, false, 0n, false]),
-    check: () => [true, 'luna-trader', true, 7n, true, true],
+    resolve: ([handle]: readonly unknown[]) => (handle === 'luna' ? [W, true, 7n, true] : [zeroAddress, false, 0n, false]),
+    check: () => [true, 'luna', true, true, 7n, true, true],
   }
 
   it('by name: on-chain facts plus payment counts from logs', async () => {
-    const r = await check({ name: 'Luna-Trader.universe.eth' }, fakeDeps({ reads, logs }))
+    const r = await check({ name: ' Luna.AI ' }, fakeDeps({ reads, logs }))
     expect(r).toMatchObject({
-      query: 'Luna-Trader.universe.eth',
+      query: 'Luna.AI',
       address: W,
-      label: 'luna-trader',
-      name: 'luna-trader.universe.eth',
+      handle: 'luna',
+      name: 'luna.ai',
       holdsAgentId: true,
+      claimed: true,
       verified: true,
       agentLinked: true,
       agentId: '7',
@@ -82,24 +83,27 @@ describe('check', () => {
     expect([r.address, r.verdict]).toEqual([W, 'verified'])
   })
 
-  it('an unclaimed name is unknown, without a check read', async () => {
-    const r = await check({ name: 'nobody-here' }, fakeDeps({ reads: { resolve: reads.resolve } }))
-    expect([r.address, r.verdict, r.reasons]).toEqual([null, 'unknown', ['nobody-here.universe.eth is not claimed on BNB Chain']])
+  it('a name whose page is unclaimed is unknown, with no wallet and no check read', async () => {
+    const r = await check({ name: 'nobody' }, fakeDeps({ reads: { resolve: reads.resolve } }))
+    expect([r.address, r.handle, r.verdict, r.reasons]).toEqual([null, null, 'unknown', ['nobody.ai has no claimed page here, so it cannot be checked or paid by name']])
+  })
+
+  it('a holder that has not claimed its page, by address: its handle, unverified', async () => {
+    const r = await check({ address: P2 }, fakeDeps({ reads: { check: () => [true, 'quiet', false, false, 0n, false, false] } }))
+    expect([r.verdict, r.name, r.claimed, r.verified]).toEqual(['unverified', 'quiet.ai', false, false])
+    expect(r.reasons).toContain('has not claimed its page here')
   })
 
   it('a wallet that never interacted and holds nothing is unknown', async () => {
-    const r = await check({ address: P2 }, fakeDeps({ reads: { check: () => [false, '', false, 0n, false, false] } }))
+    const r = await check({ address: P2 }, fakeDeps({ reads: { check: () => [false, '', false, false, 0n, false, false] } }))
     expect([r.verdict, r.agentId, r.firstSeen, r.name]).toEqual(['unknown', null, null, null])
   })
 
-  it.each([[{ name: 'luna.ai' }], [{ address: 'someone.ai' }], [{ name: 'x', address: 'bob.AI.' }]])('refuses .ai: %j', async (q) => {
-    await expect(check(q, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400, message: AI_REFUSAL })
-  })
-
-  it('refuses a bad address and a missing query', async () => {
+  it('refuses a bad address, a bad name and a missing query', async () => {
     await expect(check({ address: '0xnope' }, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
     await expect(check({}, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
-    // An address passed as a name is never resolved as a label.
-    await expect(check({ name: W }, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/never starts with 0x/) })
+    await expect(check({ name: 'luna-trader.universe.eth' }, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
+    // An address passed as a name is never resolved as a handle.
+    await expect(check({ name: W }, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/Agent ID name/) })
   })
 })

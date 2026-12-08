@@ -1,8 +1,7 @@
 /**
- * The ways to connect, each giving an EIP-1193 provider: every browser wallet the page finds (EIP-6963),
- * Coinbase Smart Wallet (passkey, works on any phone or browser without an extension) and, when a project ID is
- * set, WalletConnect (QR code for mobile wallets: MetaMask Mobile, Rainbow, Trust, Ledger Live...).
- * The SDKs load only when picked.
+ * The ways an ordinary wallet connects, each giving an EIP-1193 provider: every browser wallet the page finds
+ * (EIP-6963) and Coinbase Smart Wallet (passkey, no extension). No WalletConnect: this site shows no QR or
+ * pairing code, so an Agentic Wallet can never be linked to it (an Agent ID Hackathon rule). The SDK loads only when picked.
  */
 
 export type Provider = {
@@ -13,7 +12,7 @@ export type Provider = {
 }
 
 export type Connector = {
-  /** `injected:<rdns>`, `coinbase` or `walletconnect`; remembered to reconnect after a reload. */
+  /** `injected:<rdns>` or `coinbase`; remembered to reconnect after a reload. */
   id: string
   name: string
   icon?: string
@@ -22,9 +21,7 @@ export type Connector = {
   provider(): Promise<Provider>
 }
 
-const APP = { name: 'universe.eth', description: 'Agents on universe.eth', url: 'https://ensv2-poc.vercel.app' }
-
-export const WALLETCONNECT_PROJECT_ID = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? ''
+const APP = { name: 'Universe Agents' }
 
 type Announced = { info: { rdns: string; name: string; icon: string }; provider: Provider }
 
@@ -62,7 +59,6 @@ export function discoverInjected(onChange: (found: Connector[]) => void): () => 
 }
 
 let coinbase: Provider | undefined
-let walletConnect: Provider | undefined
 
 export const coinbaseConnector: Connector = {
   id: 'coinbase',
@@ -73,31 +69,10 @@ export const coinbaseConnector: Connector = {
       const { createCoinbaseWalletSDK } = await import('@coinbase/wallet-sdk')
       coinbase = createCoinbaseWalletSDK({
         appName: APP.name,
-        appChainIds: [1],
+        appChainIds: [56],
         preference: { options: 'all' },
       }).getProvider() as unknown as Provider
     }
     return coinbase
   },
 }
-
-export const walletConnectConnector: Connector | null = WALLETCONNECT_PROJECT_ID
-  ? {
-      id: 'walletconnect',
-      name: 'WalletConnect',
-      hint: 'Scan a QR code with a mobile wallet',
-      async provider() {
-        if (!walletConnect) {
-          const { EthereumProvider } = await import('@walletconnect/ethereum-provider')
-          walletConnect = (await EthereumProvider.init({
-            projectId: WALLETCONNECT_PROJECT_ID,
-            chains: [1],
-            optionalChains: [56],
-            showQrModal: true,
-            metadata: { ...APP, icons: [] },
-          })) as unknown as Provider
-        }
-        return walletConnect
-      },
-    }
-  : null

@@ -3,7 +3,7 @@ import { stats } from '@/lib/bsc/stats'
 
 export const dynamic = 'force-dynamic'
 
-/** GET /api/names/stats: contract counters and recent activity (docs/bsc/SPEC.md). */
+/** GET /api/names/stats: contract counters and recent activity. */
 export async function GET() {
   return respond(stats)
 }

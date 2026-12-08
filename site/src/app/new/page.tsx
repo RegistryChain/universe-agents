@@ -2,14 +2,14 @@
 
 import Link from 'next/link'
 import React, { useEffect, useState } from 'react'
-import { createPublicClient, createWalletClient, custom, http, type Hex } from 'viem'
-import { mainnet } from 'viem/chains'
+import { createPublicClient, createWalletClient, custom, encodeFunctionData, http, type Hex } from 'viem'
+import { bsc } from 'viem/chains'
 
-import type { AgentPage } from '@/lib/agents'
+import { CopyText } from '@/components/CopyText'
+import { RPC_URL } from '@/lib/bsc/config'
 import {
   agentUri,
   emptyForm,
-  expectedUniverseName,
   formError,
   IDENTITY_REGISTRY,
   identityRegistryAbi,
@@ -20,13 +20,11 @@ import {
 } from '@/lib/register'
 import { short, useWallet } from '@/wallet'
 
-import { RentName } from './RentName'
-
 const STEPS = ['Basics', 'Services', 'Capabilities', 'Profile', 'Review'] as const
 
 /** A sent mint, kept across reloads so a closed tab resumes waiting and never sends a second one. */
-const PENDING = 'universe.create'
-type Sent = { hash: Hex; owner: string; name: string; agentId?: string; form?: AgentForm; linked?: Hex }
+const PENDING = 'universe.create.bsc'
+type Sent = { hash: Hex; owner: string; name: string; agentId?: string }
 
 type Status =
   | { kind: 'idle' }
@@ -34,9 +32,9 @@ type Status =
   | { kind: 'error'; message: string }
 
 /**
- * Create an ERC-8004 agent on Ethereum mainnet, /form-ai's steps adapted: Basics, Services, Capabilities,
- * Profile, Review. The wallet signs one `register(agentURI)`; the file travels on chain as a data URI. The agent
- * index then gives it `<name>-<agentId>.universe.eth`, which this page waits for before calling it live.
+ * Register an ERC-8004 agent on BNB Chain, in the steps of the Entity.ID app's agent form: Basics, Services,
+ * Capabilities, Profile, Review. A connected wallet signs one `register(agentURI)`; the file travels on chain as a
+ * data URI. An Agentic Wallet cannot connect to a website, so Review also gives the same transaction to hand to it.
  */
 export default function CreateAgentPage() {
   const { address, provider, connect } = useWallet()
@@ -70,9 +68,9 @@ export default function CreateAgentPage() {
       return
     }
     let live = true
-    setStatus({ kind: 'busy', note: 'Waiting for Ethereum to confirm the transaction…' })
+    setStatus({ kind: 'busy', note: 'Waiting for BNB Chain to confirm the transaction…' })
     // The wallet may not be back yet after a reload; a public RPC reads the receipt just as well.
-    const client = createPublicClient({ chain: mainnet, transport: provider ? custom(provider) : http() })
+    const client = createPublicClient({ chain: bsc, transport: provider ? custom(provider) : http(RPC_URL) })
     client
       .waitForTransactionReceipt({ hash: sent.hash })
       .then((receipt) => {
@@ -107,10 +105,10 @@ export default function CreateAgentPage() {
       return
     }
     try {
-      setStatus({ kind: 'busy', note: 'Switching your wallet to Ethereum…' })
-      const wallet = createWalletClient({ account: address as Hex, chain: mainnet, transport: custom(provider) })
-      if ((await wallet.getChainId()) !== mainnet.id) {
-        await wallet.switchChain({ id: mainnet.id })
+      setStatus({ kind: 'busy', note: 'Switching your wallet to BNB Chain…' })
+      const wallet = createWalletClient({ account: address as Hex, chain: bsc, transport: custom(provider) })
+      if ((await wallet.getChainId()) !== bsc.id) {
+        await wallet.switchChain({ id: bsc.id })
       }
       setStatus({ kind: 'busy', note: 'Confirm the transaction in your wallet…' })
       const hash = await wallet.writeContract({
@@ -119,7 +117,7 @@ export default function CreateAgentPage() {
         functionName: 'register',
         args: [agentUri(registrationFile(form))],
       })
-      keep({ hash, owner: address, name: form.name.trim(), form })
+      keep({ hash, owner: address, name: form.name.trim() })
     } catch (err) {
       const message = err instanceof Error ? (err as { shortMessage?: string }).shortMessage ?? err.message : String(err)
       setStatus({ kind: 'error', message })
@@ -129,7 +127,6 @@ export default function CreateAgentPage() {
   if (sent) {
     return (
       <Created
-        onLinked={(linked) => keep({ ...sent, linked })}
         onRetry={() => keep({ ...sent })}
         onReset={() => (keep(null), setForm(emptyForm), setStep(0), setStatus({ kind: 'idle' }))}
         sent={sent}
@@ -140,10 +137,10 @@ export default function CreateAgentPage() {
 
   return (
     <>
-      <h1>Create an agent</h1>
+      <h1>Register an agent</h1>
       <p className="lede">
-        Register a new ERC-8004 agent on Ethereum. It gets its name under <code>universe.eth</code> as soon as it is
-        indexed.
+        Register a new ERC-8004 agent on BNB Chain. It is listed in the directory, and the wallet that owns it can link
+        it to its Agent ID so it shows under its own <code>name.ai</code>.
       </p>
       <ol className="steps">
         {STEPS.map((s, i) => (
@@ -158,7 +155,7 @@ export default function CreateAgentPage() {
       <div className="form">
         {step === 0 && (
           <>
-            <Field hint="Shown everywhere the agent is listed. It also makes its name." label="Name" required>
+            <Field hint="Shown everywhere the agent is listed." label="Name" required>
               <input maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder="My AI Agent" value={form.name} />
             </Field>
             <Field label="Description">
@@ -242,12 +239,8 @@ export default function CreateAgentPage() {
             <dl className="record">
               <dt>Name</dt>
               <dd>{form.name.trim() || 'Not set'}</dd>
-              <dt>universe.eth name</dt>
-              <dd>
-                <code>{expectedUniverseName(form.name, '<agentId>')}</code>
-              </dd>
               <dt>Network</dt>
-              <dd>Ethereum</dd>
+              <dd>BNB Chain</dd>
               <dt>Owner</dt>
               <dd>{address ? <code>{address}</code> : 'The wallet you connect'}</dd>
             </dl>
@@ -256,9 +249,34 @@ export default function CreateAgentPage() {
               <pre>{JSON.stringify(registrationFile(form), null, 2)}</pre>
             </details>
             <p className="notice">
-              One transaction from your wallet. You pay the Ethereum network fee. The file is stored on chain, so
-              everything in it is public and permanent.
+              One transaction from your wallet. You pay the BNB Chain network fee, about a cent. The file is stored on
+              chain, so everything in it is public and permanent.
             </p>
+            {!error && (
+              <details>
+                <summary>Registering from an Agentic Wallet?</summary>
+                <p className="card-desc">
+                  An Agentic Wallet does not connect to websites. Give your agent this transaction to preview and send
+                  on BNB Chain; the wallet that sends it owns the new agent.
+                </p>
+                <dl className="record">
+                  <dt>To</dt>
+                  <dd>
+                    <CopyText text={IDENTITY_REGISTRY} />
+                  </dd>
+                  <dt>Value</dt>
+                  <dd>
+                    <code>0</code>
+                  </dd>
+                  <dt>Data</dt>
+                  <dd>
+                    <CopyText
+                      text={encodeFunctionData({ abi: identityRegistryAbi, args: [agentUri(registrationFile(form))], functionName: 'register' })}
+                    />
+                  </dd>
+                </dl>
+              </details>
+            )}
           </>
         )}
       </div>
@@ -280,7 +298,7 @@ export default function CreateAgentPage() {
           </button>
         ) : (
           <button className="btn" disabled={status.kind === 'busy' || (!!address && !!error)} onClick={() => void create()} type="button">
-            {address ? 'Create agent' : 'Connect wallet'}
+            {address ? 'Register agent' : 'Connect wallet'}
           </button>
         )}
       </div>
@@ -302,138 +320,30 @@ function Field({ label, hint, required, children }: { label: string; hint?: stri
   )
 }
 
-/** After the mint: the transaction, the agentId, and the universe.eth name once the index serves it. */
-function Created({
-  sent,
-  status,
-  onRetry,
-  onReset,
-  onLinked,
-}: {
-  sent: Sent
-  status: Status
-  onRetry(): void
-  onReset(): void
-  onLinked(hash: Hex): void
-}) {
-  const [live, setLive] = useState<null | string>(null)
-  const { address, provider, connect } = useWallet()
-  const [linking, setLinking] = useState<Status>({ kind: 'idle' })
-
-  // ENSIP-25's other half: the agent's own record names its ENS name. Same file, re-sent with setAgentURI.
-  async function link() {
-    if (!address || !provider) {
-      await connect()
-      return
-    }
-    if (!sent.form || !sent.agentId || !live) {
-      return
-    }
-    try {
-      setLinking({ kind: 'busy', note: 'Confirm the transaction in your wallet…' })
-      const wallet = createWalletClient({ account: address as Hex, chain: mainnet, transport: custom(provider) })
-      if ((await wallet.getChainId()) !== mainnet.id) {
-        await wallet.switchChain({ id: mainnet.id })
-      }
-      const hash = await wallet.writeContract({
-        address: IDENTITY_REGISTRY,
-        abi: identityRegistryAbi,
-        functionName: 'setAgentURI',
-        args: [BigInt(sent.agentId), agentUri(registrationFile(sent.form, { name: live, agentId: sent.agentId }))],
-      })
-      onLinked(hash)
-      setLinking({ kind: 'idle' })
-    } catch (err) {
-      const message = err instanceof Error ? (err as { shortMessage?: string }).shortMessage ?? err.message : String(err)
-      setLinking({ kind: 'error', message })
-    }
-  }
-
-  // The index picks new Ethereum agents up every 10 minutes; ask the gateway until it lists this one.
-  useEffect(() => {
-    if (!sent.agentId) {
-      return
-    }
-    let stop = false
-    const check = async () => {
-      const r = await fetch(`/api/owned?owner=${sent.owner}`).catch(() => null)
-      const page = r?.ok ? ((await r.json()) as AgentPage) : null
-      const found = page?.agents.find((a) => a.chainId === mainnet.id && a.agentId === sent.agentId)
-      if (found && !stop) {
-        setLive(found.universeName)
-      }
-      return Boolean(found)
-    }
-    let timer: number | undefined
-    const loop = async () => {
-      if (!stop && !(await check())) {
-        timer = window.setTimeout(loop, 20_000)
-      }
-    }
-    void loop()
-    return () => {
-      stop = true
-      window.clearTimeout(timer)
-    }
-  }, [sent])
-
-  const tx = `https://etherscan.io/tx/${sent.hash}`
+/** After the mint: the transaction, the agent's number and its page. */
+function Created({ sent, status, onRetry, onReset }: { sent: Sent; status: Status; onRetry(): void; onReset(): void }) {
   return (
     <>
-      <h1>{sent.agentId ? `${sent.name} is on Ethereum` : `Creating ${sent.name}`}</h1>
+      <h1>{sent.agentId ? `${sent.name} is on BNB Chain` : `Registering ${sent.name}`}</h1>
       <dl className="record">
         <dt>Transaction</dt>
         <dd>
-          <a href={tx} rel="noreferrer" target="_blank">
+          <a href={`https://bscscan.com/tx/${sent.hash}`} rel="noreferrer" target="_blank">
             {short(sent.hash)}
           </a>
         </dd>
         <dt>ERC-8004 agent ID</dt>
         <dd>{sent.agentId ?? 'waiting for confirmation'}</dd>
-        {sent.agentId && (
-          <>
-            <dt>universe.eth name</dt>
-            <dd>
-              <code>{live ?? expectedUniverseName(sent.name, sent.agentId)}</code>
-            </dd>
-          </>
-        )}
       </dl>
       {status.kind === 'busy' && <p className="notice">{status.note}</p>}
       {status.kind === 'error' && <p className="notice error">{status.message}</p>}
-      {sent.agentId &&
-        (live ? (
-          <p className="notice">
-            The name resolves now. <Link href={`/agent/${live}`}>Open the agent</Link>
-          </p>
-        ) : (
-          <p className="notice">
-            Indexing. New Ethereum agents are picked up every 10 minutes, then the name resolves anywhere ENS works.
-            You can leave this page; the agent shows under <Link href="/mine">Your agents</Link>.
-          </p>
-        ))}
-      {sent.agentId && live && sent.form && (
-        <div className="notice">
-          {sent.linked ? (
-            <p>
-              Agent record now lists <code>{live}</code>.{' '}
-              <a href={`https://etherscan.io/tx/${sent.linked}`} rel="noreferrer" target="_blank">
-                {short(sent.linked)}
-              </a>
-            </p>
-          ) : (
-            <p>
-              <button className="btn" disabled={linking.kind === 'busy'} onClick={() => void link()} type="button">
-                Link this ENS name in the agent record
-              </button>{' '}
-              <small>One more transaction: the ERC-8004 record gets the same file plus its ENS name.</small>
-            </p>
-          )}
-          {linking.kind === 'busy' && <p>{linking.note}</p>}
-        </div>
+      {sent.agentId && (
+        <p className="notice">
+          <Link href={`/agent/${sent.agentId}`}>Open the agent&apos;s page</Link>. It joins the directory list when the
+          index next reads BNB Chain, usually within the hour. To show it under a <code>name.ai</code>, the wallet that
+          owns it links it to its Agent ID from that page.
+        </p>
       )}
-      {linking.kind === 'error' && <p className="notice error">{linking.message}</p>}
-      {sent.agentId && <RentName agentId={sent.agentId} agentName={sent.name} owner={sent.owner} />}
       {status.kind === 'error' && !sent.agentId && (
         <p>
           {/* Check the same transaction again first: starting over while it is still pending would mint twice. */}
@@ -448,7 +358,7 @@ function Created({
       {sent.agentId && (
         <p>
           <button className="btn btn-ghost" onClick={onReset} type="button">
-            Create another agent
+            Register another agent
           </button>
         </p>
       )}

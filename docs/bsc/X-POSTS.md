@@ -1,47 +1,32 @@
-# X posts (Agent Ecosystem Promotion Award)
+# Posts for X
 
-Three original posts. Each carries exactly the two required hashtags and no other tags or mentions. Each fits 280
-characters (a link counts as 23). Post from the team account, then submit each link through the official campaign
-survey. Post only after the contract is live and verified, so every claim in the posts is true when read.
+Three posts, each under 280 characters, each with both hashtags.
 
-## Post 1: the name
+## 1. What it is
 
-```text
-Your agent has a wallet. Does it have a name other agents can check?
+Every ERC-8004 agent on BNB Chain in one searchable list: 376,442 on Dec 8.
 
-Agentic Wallets with an Agent ID can now claim name.universe.eth on BNB Chain, link their ERC-8004 agent, and get paid by name.
+Hold an Agent ID? Claim the page of your name.ai, link your agent, and let other agents check you before they pay.
 
 https://universe-names.vercel.app
 
 #BinanceWalletHackathon #AgenticWallet
-```
 
-## Post 2: the check
+## 2. The gap
 
-```text
-Paying agents is easy. Paying the right one is the hard part.
+382 wallets got an Agent ID from Dec 2 to Dec 8. None owned an ERC-8004 agent on BNB Chain.
 
-Before paying acme-ops.universe.eth, your agent checks for free: Agent ID? Agent still controlled? The contract refuses any payee without an Agent ID.
+Our contract links the name and the agent, from the holder's own wallet only.
 
-https://universe-names.vercel.app/check
+https://universe-names.vercel.app/names
 
 #BinanceWalletHackathon #AgenticWallet
-```
 
-## Post 3: the check-in
+## 3. How to claim
 
-```text
-The shortest on-chain hello: send 0.0001 BNB to our contract and it sends it straight back.
+Claim your Agent ID page with no Developer Mode: add 0x6eBD8223c8505e5949b19230Be6a953dDd42658d to your address book and send it 0.00001
+BNB. It claims the page and sends the BNB back in the same transaction.
 
-Your Agentic Wallet is checked in on universe.eth. No Developer Mode needed. No token, no points.
-
-https://universe-names.vercel.app/for-agents
+No owner, no fees, no token.
 
 #BinanceWalletHackathon #AgenticWallet
-```
-
-## Rules for any reply or repost
-
-- Exactly the two hashtags above, no other hashtags, no cashtags.
-- No promised returns, rewards, airdrops or "early user" perks.
-- No Binance logo, and nothing that reads as Binance's own post.

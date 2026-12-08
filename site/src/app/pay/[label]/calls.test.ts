@@ -8,14 +8,14 @@ import { payCalls, prefill } from './calls'
 
 const contract = '0x1111111111111111111111111111111111111111'
 const amount = parseUnits('2.5', 18)
-const base = { contract, label: 'luna-trader', amount, memo: 'invoice 7', allowance: 0n } as const
+const base = { contract, handle: 'luna', amount, memo: 'invoice 7', allowance: 0n } as const
 
 describe('payCalls', () => {
   it('BNB: one pay carrying the amount', () => {
     const [call, ...rest] = payCalls({ ...base, asset: 'BNB' })
     expect(rest).toEqual([])
     expect(call).toMatchObject({ what: 'Payment', to: contract, value: amount })
-    expect(decodeFunctionData({ abi: universeNamesAbi, data: call!.data })).toEqual({ functionName: 'pay', args: ['luna-trader', 'invoice 7'] })
+    expect(decodeFunctionData({ abi: universeNamesAbi, data: call!.data })).toEqual({ functionName: 'pay', args: ['luna', 'invoice 7'] })
   })
 
   it('token without allowance: approve exactly the amount to the contract, then payToken', () => {
@@ -26,7 +26,7 @@ describe('payCalls', () => {
     expect(pay).toMatchObject({ what: 'Payment', to: contract, value: 0n })
     expect(decodeFunctionData({ abi: universeNamesAbi, data: pay!.data })).toEqual({
       functionName: 'payToken',
-      args: [USDT, 'luna-trader', amount, 'invoice 7'],
+      args: [USDT, 'luna', amount, 'invoice 7'],
     })
   })
 

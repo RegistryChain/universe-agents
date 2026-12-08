@@ -5,19 +5,19 @@ import { universeNamesAbi } from './abi'
 import { ACTIONS } from './calldata'
 import type { Deps } from './config'
 import { fakeDeps, log } from './fake'
-import { AI_REFUSAL } from './input'
 import { MAX_BATCH, mcpResponse } from './mcp'
 
 const W = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
 const reads = {
-  resolve: ([label]: readonly unknown[]) => (label === 'luna-trader' ? [W, true, 0n, false] : [zeroAddress, false, 0n, false]),
-  check: () => [true, 'luna-trader', false, 0n, false, true],
+  resolve: ([handle]: readonly unknown[]) => (handle === 'luna' ? [W, true, 0n, false] : [zeroAddress, false, 0n, false]),
+  ownerOfHandle: ([handle]: readonly unknown[]) => (handle === 'quiet' ? '0x3333333333333333333333333333333333333333' : zeroAddress),
+  check: () => [true, 'luna', true, false, 0n, false, true],
   text: ([, key]: readonly unknown[]) => (key === 'description' ? 'Trades.' : ''),
   names: () => 1n,
   checkIns: () => 2n,
   payments: () => 0n,
 }
-const logs = [log('NameClaimed', { holder: W, labelhash: '0xaa', label: 'luna-trader' }, 100n)]
+const logs = [log('NameClaimed', { holder: W, labelhash: '0xaa', label: 'luna' }, 100n)]
 
 async function post(body: unknown, deps: Deps | null = fakeDeps({ reads, logs })) {
   const res = await mcpResponse(typeof body === 'string' ? body : JSON.stringify(body), deps)
@@ -58,7 +58,7 @@ describe('MCP protocol', () => {
     const build = tools[2].inputSchema
     expect([build.required, build.properties.action.enum]).toEqual([['action'], [...ACTIONS]])
     expect(tools[2].description).toContain('baw contract-call preview')
-    expect(tools[1].inputSchema.required).toEqual(['label'])
+    expect(Object.keys(tools[1].inputSchema.properties)).toEqual(['handle', 'wallet'])
   })
 
   it('unknown method, unknown tool, bad arguments, invalid request', async () => {
@@ -86,29 +86,29 @@ describe('MCP protocol', () => {
 
 describe('MCP tools', () => {
   it('check_agent: the trust check as text JSON and structuredContent', async () => {
-    const r = await call('check_agent', { name: 'luna-trader.universe.eth' })
-    expect(r.structuredContent).toMatchObject({ address: W, name: 'luna-trader.universe.eth', verdict: 'verified', firstSeen: 100 })
+    const r = await call('check_agent', { name: 'luna.ai' })
+    expect(r.structuredContent).toMatchObject({ address: W, name: 'luna.ai', verdict: 'verified', firstSeen: 100 })
     expect(JSON.parse(r.content[0].text)).toEqual(r.structuredContent)
     expect(r.isError).toBeUndefined()
   })
 
-  it('check_agent: refuses .ai and a missing query as tool errors', async () => {
-    expect(await call('check_agent', { name: 'luna.ai' })).toEqual({ content: [{ type: 'text', text: AI_REFUSAL }], isError: true })
+  it('check_agent: a missing query is a tool error', async () => {
     expect((await call('check_agent', {})).isError).toBe(true)
   })
 
-  it('get_profile: profile, and an error for an unclaimed name', async () => {
-    const r = await call('get_profile', { label: 'luna-trader' })
-    expect(r.structuredContent).toMatchObject({ holder: W, verified: true, agent: null, text: { description: 'Trades.' } })
-    expect(await call('get_profile', { label: 'nobody-here' })).toMatchObject({ isError: true, content: [{ text: 'nobody-here.universe.eth is not claimed on BNB Chain' }] })
+  it('get_profile: a claimed page, an unclaimed name without its wallet, an unknown name as an error', async () => {
+    const r = await call('get_profile', { handle: 'luna' })
+    expect(r.structuredContent).toMatchObject({ claimed: true, wallet: W, verified: true, agent: null, text: { description: 'Trades.' } })
+    expect((await call('get_profile', { handle: 'quiet.ai' })).structuredContent).toEqual({ handle: 'quiet', registered: true, claimed: false })
+    expect(await call('get_profile', { handle: 'nobody' })).toMatchObject({ isError: true, content: [{ text: 'nobody.ai is not an Agent ID name' }] })
   })
 
   it('build_transaction: same calldata as the API, numbers accepted as strings', async () => {
-    const r = await call('build_transaction', { action: 'pay', label: 'luna-trader', amount: 0.5, memo: 'thanks' })
+    const r = await call('build_transaction', { action: 'pay', handle: 'luna.ai', amount: 0.5, memo: 'thanks' })
     expect(r.structuredContent).toMatchObject({ to: fakeDeps().contract, value: parseEther('0.5').toString(), chainId: 56 })
-    expect(decodeFunctionData({ abi: universeNamesAbi, data: r.structuredContent.data })).toEqual({ functionName: 'pay', args: ['luna-trader', 'thanks'] })
+    expect(decodeFunctionData({ abi: universeNamesAbi, data: r.structuredContent.data })).toEqual({ functionName: 'pay', args: ['luna', 'thanks'] })
     expect((await call('build_transaction', { action: 'mint' })).isError).toBe(true)
-    expect((await call('build_transaction', { action: 'pay', label: 'bob.ai', amount: '1' })).content[0].text).toBe(AI_REFUSAL)
+    expect((await call('build_transaction', { action: 'pay', handle: 'bob.ai', amount: '1' })).content[0].text).toBe('bob.ai has no claimed page here, so it cannot be paid by name')
   })
 
   it('get_stats', async () => {

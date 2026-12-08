@@ -8,11 +8,12 @@ import { CheckCard } from './CheckCard'
 const W = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
 
 const VERIFIED: CheckResult = {
-  query: 'luna-trader',
+  query: 'luna',
   address: W,
-  label: 'luna-trader',
-  name: 'luna-trader.universe.eth',
+  handle: 'luna',
+  name: 'luna.ai',
   holdsAgentId: true,
+  claimed: true,
   verified: true,
   agentLinked: false,
   agentId: null,
@@ -23,17 +24,17 @@ const VERIFIED: CheckResult = {
   distinctHolderPayers: 1,
   firstSeen: 10,
   verdict: 'verified',
-  reasons: ['holds an Agent ID', 'named luna-trader.universe.eth'],
+  reasons: ['holds an Agent ID (luna.ai)', 'claimed its page here'],
 }
 
 describe('trust check card', () => {
   it('verified: says so in words, lists the reasons, links the profile and the payment', () => {
     const html = renderToStaticMarkup(<CheckCard payable result={VERIFIED} />)
     expect(html).toContain('>Verified<')
-    expect(html).toContain('<li>holds an Agent ID</li>')
+    expect(html).toContain('<li>holds an Agent ID (luna.ai)</li>')
     expect(html).toContain(`https://bscscan.com/address/${W}`)
-    expect(html).toContain('href="/name/luna-trader"')
-    expect(html).toContain('href="/pay/luna-trader"')
+    expect(html).toContain('href="/name/luna"')
+    expect(html).toContain('href="/pay/luna"')
   })
 
   it('no Pay link unless asked for, or when the name is not verified', () => {
@@ -48,11 +49,11 @@ describe('trust check card', () => {
     const html = renderToStaticMarkup(
       <CheckCard
         payable
-        result={{ ...VERIFIED, address: null, label: null, name: null, query: 'nobody-here', verdict: 'unknown', reasons: ['nobody-here.universe.eth is not claimed on BNB Chain'] }}
+        result={{ ...VERIFIED, address: null, handle: null, name: null, query: 'nobody.ai', verdict: 'unknown', reasons: ['nobody.ai has no claimed page here, so it cannot be checked or paid by name'] }}
       />,
     )
     expect(html).toContain('>Unknown<')
-    expect(html).toContain('nobody-here')
+    expect(html).toContain('nobody.ai')
     expect(html).not.toContain('bscscan')
     expect(html).not.toContain('href="/')
   })

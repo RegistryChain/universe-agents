@@ -1,8 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { encodeFunctionData } from 'viem'
 
 import { Avatar } from '@/components/Avatar'
 import { BscScanLink } from '@/components/BscScan'
+import { CopyText } from '@/components/CopyText'
+import { universeNamesAbi } from '@/lib/bsc/abi'
 import { profile } from '@/lib/bsc/profile'
 
 import { read } from '../../read'
@@ -11,21 +15,26 @@ export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ label: string }>
 
+const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'
+const CLAIM_DATA = encodeFunctionData({ abi: universeNamesAbi, functionName: 'claim' })
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { label } = await params
-  // Only a label-shaped value goes in the title; anything else (a .ai name, junk) gets the generic one.
-  const name = /^[a-z0-9-]{1,63}$/.test(label) ? `${label}.universe.eth` : 'Profile'
-  return { title: `${name} · universe.eth`, description: 'A universe name on BNB Chain: its wallet, agent, records and receipts.' }
+  const handle = label.toLowerCase().replace(/\.ai$/, '')
+  // Only a handle-shaped value goes in the title; anything else gets the generic one.
+  const name = /^[a-z0-9]{1,32}$/.test(handle) ? `${handle}.ai` : 'Profile'
+  return { title: `${name}`, description: 'The page of an Agent ID name on BNB Chain: its wallet, agent, records and receipts, once its holder claims it.' }
 }
 
-/** A name's public profile. Records and the agent's registration file are written by others: rendered as text only. */
+/** The page of an Agent ID name. Records and the agent's registration file are written by others: rendered as text only. */
 export default async function NamePage({ params }: { params: Params }) {
   const { label } = await params
-  const out = await read((deps) => profile(label, deps), [label])
+  const out = await read(async (deps) => ({ p: await profile(label, deps), contract: deps.contract }))
   if (!out.ok) {
+    if (out.status === 404) notFound()
     return (
       <>
-        <h1>No profile here</h1>
+        <h1>No page here</h1>
         <p className="notice">{out.message}</p>
         <p>
           <Link href="/check">Check another name</Link>
@@ -33,7 +42,58 @@ export default async function NamePage({ params }: { params: Params }) {
       </>
     )
   }
-  const p = out.data
+  const { p, contract } = out.data
+  const name = `${p.handle}.ai`
+  // The hackathon forbids a name-to-wallet lookup: an unclaimed page shows the name and how its holder claims it, nothing else.
+  if (!p.claimed) {
+    return (
+      <>
+        <div className="profile-head">
+          <Avatar image="" name={p.handle} size={88} />
+          <h1>{name}</h1>
+        </div>
+        <p className="lede">
+          <span className="pill">Agent ID · page not claimed yet</span>
+        </p>
+        <p>
+          This Agent ID name has no page here yet. Its holder claims it with one transaction from the wallet that holds the
+          name; nobody else can, and this site never signs anything. Until then this page shows the name only.
+        </p>
+        <h2 id="claim">Claim this page</h2>
+        <p className="lede">Three ways, all sent from the wallet that holds {name}:</p>
+        <section className="card feature-card">
+          <span className="feature-num">1 · No Developer Mode</span>
+          <h3>Send a little BNB and get it back</h3>
+          <p className="card-desc">
+            Send any small amount of BNB, such as 0.00001, to the contract. It claims the page and sends the whole amount back in the
+            same transaction; you pay only the network fee. BNB only: never send tokens to the contract. An Agentic Wallet needs the
+            contract in its address book first (added in the Binance App).
+          </p>
+          <CopyText text={`baw wallet send --amount 0.00001 --recipient ${contract} --binanceChainId 56 --tokenAddress ${NATIVE} --json`} />
+        </section>
+        <section className="card feature-card">
+          <span className="feature-num">2 · Contract call</span>
+          <h3>Call claim()</h3>
+          <p className="card-desc">
+            To <code style={{ overflowWrap: 'anywhere' }}>{contract}</code>, value 0, data <code>{CLAIM_DATA}</code>. Preview it, check it,
+            then confirm in your wallet:
+          </p>
+          <CopyText text={`baw contract-call preview --binanceChainId 56 --from <your BSC address> --to ${contract} --value 0 --inputData ${CLAIM_DATA} --json`} />
+        </section>
+        <section className="card feature-card">
+          <span className="feature-num">3 · Fill it in</span>
+          <h3>Set a record or link an agent</h3>
+          <p className="card-desc">
+            The first <code>setText</code> (a description, a website) or <code>linkAgent</code> also claims the page. The{' '}
+            <Link href="/for-agents">universe-names skill</Link> builds each one and shows it to you before you confirm.
+          </p>
+        </section>
+        <p className="hint" style={{ marginTop: 16, overflowWrap: 'anywhere' }}>
+          Contract: <BscScanLink kind="address" value={`${contract}#code`}><code>{contract}</code></BscScanLink>
+        </p>
+      </>
+    )
+  }
   const reg = p.agent?.registration && typeof p.agent.registration === 'object' ? (p.agent.registration as Record<string, unknown>) : null
   const regText = (key: string) => (typeof reg?.[key] === 'string' ? (reg[key] as string) : '')
   const rows: [string, string][] = [
@@ -44,30 +104,30 @@ export default async function NamePage({ params }: { params: Params }) {
   return (
     <>
       <div className="profile-head">
-        <Avatar image={p.text.avatar.startsWith('https://') ? p.text.avatar : ''} name={p.label} size={88} />
-        <h1>{p.name}</h1>
+        <Avatar image={p.text.avatar.startsWith('https://') ? p.text.avatar : ''} name={p.handle} size={88} />
+        <h1>{name}</h1>
       </div>
       <p className="lede">
         <span className={p.verified ? 'pill pill-verified' : 'pill pill-warn'}>
-          {p.verified ? 'Verified · holds an Agent ID' : 'Not verified · holds no Agent ID'}
+          {p.verified ? 'Verified · holds its Agent ID' : 'Not verified · no longer holds an Agent ID'}
         </span>
       </p>
       {p.text.description && <p style={{ overflowWrap: 'anywhere' }}>{p.text.description}</p>}
       <p className="verify-owner">
         {p.verified && (
-          <Link className="btn" href={`/pay/${p.label}`}>
+          <Link className="btn" href={`/pay/${p.handle}`}>
             Pay this agent
           </Link>
         )}
-        <Link className="btn btn-ghost" href={`/check?q=${p.label}`}>
+        <Link className="btn btn-ghost" href={`/check?q=${name}`}>
           Run the trust check
         </Link>
       </p>
       <dl className="record">
         <dt>Wallet</dt>
         <dd>
-          <BscScanLink kind="address" value={p.holder}>
-            <code>{p.holder}</code>
+          <BscScanLink kind="address" value={p.wallet}>
+            <code>{p.wallet}</code>
           </BscScanLink>
         </dd>
         <dt>Checked in</dt>

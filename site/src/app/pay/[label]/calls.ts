@@ -9,17 +9,17 @@ export type Asset = 'BNB' | Address
 export type Call = { what: 'Approval' | 'Payment'; to: Address; data: Hex; value: bigint }
 
 /**
- * The transactions a payment by name takes, in order. BNB is one `pay` carrying the amount. A token is `payToken`,
+ * The transactions a payment to an Agent ID name (its handle) takes, in order. BNB is one `pay` carrying the amount. A token is `payToken`,
  * after an approve of exactly `amount` when the current allowance falls short (never more than the amount).
  */
-export function payCalls(o: { contract: Address; label: string; asset: Asset; amount: bigint; memo: string; allowance: bigint }): Call[] {
+export function payCalls(o: { contract: Address; handle: string; asset: Asset; amount: bigint; memo: string; allowance: bigint }): Call[] {
   if (o.asset === 'BNB') {
-    return [{ what: 'Payment', to: o.contract, data: encodeFunctionData({ abi: universeNamesAbi, functionName: 'pay', args: [o.label, o.memo] }), value: o.amount }]
+    return [{ what: 'Payment', to: o.contract, data: encodeFunctionData({ abi: universeNamesAbi, functionName: 'pay', args: [o.handle, o.memo] }), value: o.amount }]
   }
   const pay: Call = {
     what: 'Payment',
     to: o.contract,
-    data: encodeFunctionData({ abi: universeNamesAbi, functionName: 'payToken', args: [o.asset, o.label, o.amount, o.memo] }),
+    data: encodeFunctionData({ abi: universeNamesAbi, functionName: 'payToken', args: [o.asset, o.handle, o.amount, o.memo] }),
     value: 0n,
   }
   if (o.allowance >= o.amount) return [pay]

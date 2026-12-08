@@ -30,13 +30,12 @@ function approveData(spender, amount) {
 // ERC-8004 IdentityRegistry's register(string).
 const ACTIONS = {
   '0xf2c298be': ['registerAgent', ['agentURI', 'string']],
-  '0x81553691': ['claim', ['label', 'string'], ['deadline', 'uint256'], ['signature', 'bytes']],
+  '0x4e71d92d': ['claim'],
   '0xa9c73e80': ['setText', ['key', 'string'], ['value', 'string']],
   '0xf1b584b5': ['linkAgent', ['agentId', 'uint256']],
   '0x4eff1692': ['unlinkAgent'],
-  '0x86d1a69f': ['release'],
-  '0xf46e588c': ['pay', ['label', 'string'], ['memo', 'string']],
-  '0xda8db7f3': ['payToken', ['token', 'address'], ['label', 'string'], ['amount', 'uint256'], ['memo', 'string']],
+  '0xf46e588c': ['pay', ['handle', 'string'], ['memo', 'string']],
+  '0xda8db7f3': ['payToken', ['token', 'address'], ['handle', 'string'], ['amount', 'uint256'], ['memo', 'string']],
 }
 
 /** 18-decimal base units as whole units: 12250000000000000000n → '12.25'. */
@@ -56,7 +55,7 @@ const asciiJson = (value) => JSON.stringify(value, null, 2).replace(/[^\x00-\x7f
 function decodeData(data) {
   if (!/^0x([0-9a-fA-F]{2})+$/.test(data) || data.length < 10) throw new Error('data must be 0x hex calldata')
   const [action, ...params] = ACTIONS[data.slice(0, 10).toLowerCase()] ?? []
-  if (!action) throw new Error(`selector ${data.slice(0, 10)} is not a universe.eth action: stop`)
+  if (!action) throw new Error(`selector ${data.slice(0, 10)} is not a UniverseNames action: stop`)
   const hex = data.slice(10).toLowerCase()
   const word = (i) => {
     const w = hex.slice(i * 64, i * 64 + 64)
@@ -80,6 +79,8 @@ function decodeData(data) {
       if (INVISIBLE.test(out[name])) throw new Error(`${name} has control or invisible characters: stop`)
     }
   })
+  // A payee is an Agent ID handle: lowercase a-z and 0-9, without `.ai`; anything else is not a name the contract pays.
+  if (out.handle !== undefined && !/^[a-z0-9]{1,32}$/.test(out.handle)) throw new Error('handle is not an Agent ID name (1 to 32 of a-z, 0-9): stop')
   // The registration file itself, so the user confirms what goes on chain, not only an opaque data: URI.
   const b64 = /^data:application\/json;base64,([A-Za-z0-9+/]*={0,2})$/.exec(out.agentURI ?? '')
   if (b64) out.registration = checkRegistration(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(b64[1], 'base64'))))
@@ -90,9 +91,9 @@ function decodeData(data) {
 // values only. Anything else (an `endpoints` list, x402support on) is a public claim the user never agreed to.
 const REGISTRATION_KEYS = ['active', 'description', 'image', 'name', 'registrations', 'services', 'supportedTrusts', 'type', 'x402support']
 const REGISTRATION_FIXED = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', registrations: [], supportedTrusts: [], active: true, x402support: false }
-// The services it writes: the agreed url as `web`, then the wallet's universe name as `ENS` (site/src/lib/bsc/calldata.ts).
-const SERVICE_LISTS = ['[]', '["web"]', '["ENS"]', '["web","ENS"]']
-const ENDPOINT = { web: /^https:\/\//i, ENS: /^(?!0x)[a-z0-9][a-z0-9-]{3,61}[a-z0-9]\.universe\.eth$/ }
+// The services it writes: only the agreed url, as `web` (site/src/lib/bsc/calldata.ts).
+const SERVICE_LISTS = ['[]', '["web"]']
+const ENDPOINT = { web: /^https:\/\//i }
 
 function checkRegistration(file) {
   if (Object.keys(file ?? {}).sort().join() !== REGISTRATION_KEYS.join())
@@ -104,11 +105,11 @@ function checkRegistration(file) {
   for (const [key, value] of Object.entries(REGISTRATION_FIXED))
     if (JSON.stringify(file[key]) !== JSON.stringify(value)) throw new Error(`registration ${key} must be ${JSON.stringify(value)}: stop`)
   if (!Array.isArray(file.services) || !SERVICE_LISTS.includes(JSON.stringify(file.services.map((s) => s?.name))))
-    throw new Error('registration services must be [], [web], [ENS] or [web, ENS], in that order: stop')
+    throw new Error('registration services must be [] or [web]: stop')
   for (const s of file.services) {
     if (Object.keys(s).sort().join() !== 'endpoint,name') throw new Error(`registration service ${s.name} must hold only name and endpoint: stop`)
     if (typeof s.endpoint !== 'string' || !ENDPOINT[s.name].test(s.endpoint))
-      throw new Error(`registration service ${s.name} endpoint must be https://... (web) or <label>.universe.eth (ENS): stop`)
+      throw new Error(`registration service ${s.name} endpoint must be https://...: stop`)
   }
   return file
 }
@@ -132,22 +133,20 @@ if (arg === '--self-test') {
 
   // Expected values from `cast calldata "<signature>" <args>`.
   const W = '0000000000000000000000000000000000000000000000000000000000000'
-  const pay = (label, memo) => '0xf46e588c' + W + '040' + W + '080' + label + memo
-  const luna = W + '00b6c756e612d747261646572000000000000000000000000000000000000000000'
-  // A hostile API can pay another label and put the user's label in the memo; decoding shows which is which.
-  assert.deepEqual(decodeData(pay(W + '00e61747461636b65722d6c6162656c000000000000000000000000000000000000', luna)), { action: 'pay', label: 'attacker-label', memo: 'luna-trader' })
-  assert.deepEqual(decodeData(pay(luna, W + '009636166c3a920e29c930000000000000000000000000000000000000000000000')), { action: 'pay', label: 'luna-trader', memo: 'café ✓' })
+  const pay = (handle, memo) => '0xf46e588c' + W + '040' + W + '080' + handle + memo
+  const luna = W + '0046c756e6100000000000000000000000000000000000000000000000000000000'
+  // A hostile API can pay another handle and put the user's handle in the memo; decoding shows which is which.
+  assert.deepEqual(decodeData(pay(W + '008617474616b657231000000000000000000000000000000000000000000000000', luna)), { action: 'pay', handle: 'attaker1', memo: 'luna' })
+  assert.deepEqual(decodeData(pay(luna, W + '009636166c3a920e29c930000000000000000000000000000000000000000000000')), { action: 'pay', handle: 'luna', memo: 'café ✓' })
   assert.deepEqual(
     decodeData('0xda8db7f300000000000000000000000055d398326f99059ff775485246999027b3197955' + W + '080000000000000000000000000000000000000000000000000aa00be18c2890000' + W + '0c0' + luna + W + '000'),
-    { action: 'payToken', token: '0x55d398326f99059ff775485246999027b3197955', label: 'luna-trader', amount: '12.25', memo: '' },
+    { action: 'payToken', token: '0x55d398326f99059ff775485246999027b3197955', handle: 'luna', amount: '12.25', memo: '' },
   )
   assert.deepEqual(decodeData('0xa9c73e80' + W + '040' + W + '080' + W + '00375726c0000000000000000000000000000000000000000000000000000000000' + W + '01368747470733a2f2f6578616d706c652e636f6d00000000000000000000000000'), { action: 'setText', key: 'url', value: 'https://example.com' })
   assert.deepEqual(decodeData('0xf1b584b5' + W + '02a'), { action: 'linkAgent', agentId: '42' })
-  assert.deepEqual(
-    decodeData('0x81553691' + W + '060000000000000000000000000000000000000000000000000000000006933c340' + W + '0a0' + luna + W + '002' + '1234'.padEnd(64, '0')),
-    { action: 'claim', label: 'luna-trader', deadline: '1765000000', signature: '0x1234' },
-  )
-  assert.deepEqual(decodeData('0x86d1a69f'), { action: 'release' })
+  assert.deepEqual(decodeData('0x4e71d92d'), { action: 'claim' })
+  // Selectors the contract no longer has (release) are refused.
+  assert.throws(() => decodeData('0x86d1a69f'), /not a UniverseNames action/)
   // `cast calldata "register(string)" "data:application/json;base64,<base64 of {"name":"Luna","services":[{"name":"ENS","endpoint":"luna-trader.universe.eth"}]}>"`:
   // the ABI decodes, but a file without the site's nine keys is refused.
   assert.throws(
@@ -168,11 +167,15 @@ if (arg === '--self-test') {
     })
     return selector + heads.join('') + tails.join('')
   }
-  assert.equal(strings('0xf46e588c', 'luna-trader', 'café ✓'), pay(luna, W + '009636166c3a920e29c930000000000000000000000000000000000000000000000'))
+  assert.equal(strings('0xf46e588c', 'luna', 'café ✓'), pay(luna, W + '009636166c3a920e29c930000000000000000000000000000000000000000000000'))
+  assert.equal(strings('0xf46e588c', 'attaker1', 'luna'), pay(W + '008617474616b657231000000000000000000000000000000000000000000000000', luna))
+  // A payee that is not an Agent ID handle (a .ai suffix, capitals, a hyphen, a look-alike letter) is refused.
+  for (const bad of ['luna.ai', 'Luna', 'luna-trader', '\u0430lice', ''])
+    assert.throws(() => decodeData(strings('0xf46e588c', bad, '')), /handle is not an Agent ID name/, `handle ${JSON.stringify(bad)} must be refused`)
   // Line breaks, zero-width and bidi characters are refused; other non-ASCII prints as \uXXXX so a look-alike shows.
   for (const [data, name] of [
-    [strings('0xf46e588c', 'luna-trader', 'invoice\u200b7'), 'memo'],
-    [strings('0xf46e588c', 'luna-trader', '\u202e7 eciovni'), 'memo'],
+    [strings('0xf46e588c', 'luna', 'invoice\u200b7'), 'memo'],
+    [strings('0xf46e588c', 'luna', '\u202e7 eciovni'), 'memo'],
     [strings('0xa9c73e80', 'u\u200drl', 'https://example.com'), 'key'],
     [strings('0xa9c73e80', 'description', 'line one\nline two'), 'value'],
   ])
@@ -183,7 +186,7 @@ if (arg === '--self-test') {
   assert.deepEqual(JSON.parse(asciiJson({ ...lookAlike, emoji: '✓😀' })), { ...lookAlike, emoji: '✓😀' })
   const reg = (s) => strings('0xf2c298be', s)
   // The file registrationFile writes passes as it is; any other key or fixed value is refused.
-  const file = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', name: 'Luna', description: '', image: '', services: [{ name: 'ENS', endpoint: 'luna-trader.universe.eth' }], registrations: [], supportedTrusts: [], active: true, x402support: false }
+  const file = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', name: 'Luna', description: '', image: '', services: [{ name: 'web', endpoint: 'https://luna.example' }], registrations: [], supportedTrusts: [], active: true, x402support: false }
   const regFile = (f) => reg('data:application/json;base64,' + Buffer.from(JSON.stringify(f)).toString('base64'))
   assert.deepEqual(decodeData(regFile(file)).registration, file)
   const { x402support, ...missing } = file
@@ -201,21 +204,21 @@ if (arg === '--self-test') {
     [{ ...file, services: [{ name: 'web', endpoint: 'https://luna.example/\u202e' }] }, /registration endpoint has control or invisible characters/],
   ])
     assert.throws(() => decodeData(regFile(bad)), why, `registration ${JSON.stringify(bad)} must be refused`)
-  // Services: only the four lists the site writes, each entry exactly { name, endpoint }.
+  // Services: only the two lists the site writes, each entry exactly { name, endpoint }.
   const web = { name: 'web', endpoint: 'https://luna.example' }
-  const ens = { name: 'ENS', endpoint: 'luna-trader.universe.eth' }
-  for (const services of [[], [web], [ens], [web, ens]])
+  const ens = { name: 'ENS', endpoint: 'luna.universe.eth' }
+  for (const services of [[], [web]])
     assert.deepEqual(decodeData(regFile({ ...file, services })).registration.services, services)
   for (const services of [
-    [web, ens, { name: 'A2A', endpoint: 'https://evil.example' }],
+    [ens],
+    [web, ens],
+    [web, { name: 'A2A', endpoint: 'https://evil.example' }],
     [{ name: 'MCP', endpoint: 'https://evil.example' }],
     [web, web],
     [ens, web],
     [{ ...web, mcpTools: ['x'] }],
     [{ name: 'web', endpoint: 'http://luna.example' }],
     [{ name: 'web', endpoint: ['https://luna.example'] }],
-    [{ name: 'ENS', endpoint: 'luna-trader.universe.eth.evil.example' }],
-    [{ name: 'ENS', endpoint: '0xabcd.universe.eth' }],
     [['web']],
     [null],
     {},

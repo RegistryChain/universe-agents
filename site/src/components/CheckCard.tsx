@@ -8,14 +8,14 @@ const VERDICT: Record<CheckResult['verdict'], { text: string; className: string;
   verified: {
     text: 'Verified',
     className: 'pill pill-verified',
-    note: 'Holds an Agent ID, has a universe name, and still controls any agent it linked. It can be paid by name.',
+    note: 'Holds an Agent ID, claimed its page here, and still controls any agent it linked. It can be paid by name.',
   },
   unverified: {
     text: 'Not verified',
     className: 'pill pill-warn',
     note: 'Something is missing below. Do not pay this wallet by name.',
   },
-  unknown: { text: 'Unknown', className: 'pill', note: 'Neither an Agent ID nor a universe name.' },
+  unknown: { text: 'Unknown', className: 'pill', note: 'No Agent ID and no claimed page here.' },
 }
 
 /** The trust check's answer in words: verdict, name, wallet and every reason. `payable` adds the Pay link for a verified name. */
@@ -38,13 +38,13 @@ export function CheckCard({ result, payable = false }: { result: CheckResult; pa
           <li key={r}>{r}</li>
         ))}
       </ul>
-      {result.label && (
+      {result.handle && (
         <div className="card-foot">
-          <Link className="btn btn-ghost" href={`/name/${result.label}`}>
+          <Link className="btn btn-ghost" href={`/name/${result.handle}`}>
             Profile
           </Link>
           {payable && result.verdict === 'verified' && (
-            <Link className="btn" href={`/pay/${result.label}`}>
+            <Link className="btn" href={`/pay/${result.handle}`}>
               Pay {result.name}
             </Link>
           )}

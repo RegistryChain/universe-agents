@@ -3,7 +3,7 @@ import type { Address, Hex } from 'viem'
 import { universeNamesAbi } from './abi'
 import type { Deps } from './config'
 
-/** Exports scanLogs (every UniverseNames event since FROM_BLOCK, chunked and cached), receipts, firstSeen, holders, recent, NameLog, MAX_CHUNK, MIN_CHUNK. Server only. */
+/** Exports scanLogs (every UniverseNames event since FROM_BLOCK, chunked and cached), receipts, firstSeen, holders, recent, claimedNames, NameLog, MAX_CHUNK, MIN_CHUNK. Server only. */
 export type NameLog = { eventName: string; args: Record<string, unknown>; blockNumber: bigint; transactionHash: Hex; logIndex: number }
 
 const EVENTS = universeNamesAbi.filter((i): i is Extract<(typeof universeNamesAbi)[number], { type: 'event' }> => i.type === 'event')
@@ -96,15 +96,14 @@ export function holders(logs: NameLog[]): number {
   return new Set(gated.map((l) => actor(l).toLowerCase())).size
 }
 
-/** Newest first. `label` is the claimed or released name, the payee's name for payments, else the wallet's current name. */
+/** Newest first. `handle` is the claimed name, the payee's name for payments, else the acting wallet's name. */
 export function recent(logs: NameLog[], limit = 20) {
   const byHash = new Map<string, string>()
   const byHolder = new Map<string, string>()
   for (const l of logs) {
-    if (l.eventName === 'NameClaimed') {
-      byHash.set(String(l.args.labelhash), String(l.args.label))
-      byHolder.set(lower(l.args.holder), String(l.args.label))
-    } else if (l.eventName === 'NameReleased') byHolder.delete(lower(l.args.holder))
+    if (l.eventName !== 'NameClaimed') continue
+    byHash.set(String(l.args.labelhash), String(l.args.label))
+    byHolder.set(lower(l.args.holder), String(l.args.label))
   }
   return logs
     .slice(-limit)
@@ -112,8 +111,8 @@ export function recent(logs: NameLog[], limit = 20) {
     .map((l) => ({
       type: l.eventName,
       wallet: actor(l),
-      label:
-        l.eventName === 'NameClaimed' || l.eventName === 'NameReleased'
+      handle:
+        l.eventName === 'NameClaimed'
           ? String(l.args.label)
           : l.eventName === 'Paid' || l.eventName === 'PaidToken'
             ? (byHash.get(String(l.args.labelhash)) ?? '')
@@ -121,4 +120,18 @@ export function recent(logs: NameLog[], limit = 20) {
       txHash: l.transactionHash,
       blockNumber: Number(l.blockNumber),
     }))
+}
+
+/** Claimed pages from NameClaimed logs (the event's `label` is the handle), newest first, one per handle. */
+export function claimedNames(logs: NameLog[]) {
+  const seen = new Set<string>()
+  return logs
+    .filter((l) => l.eventName === 'NameClaimed')
+    .reverse()
+    .flatMap((l) => {
+      const handle = String(l.args.label)
+      if (seen.has(handle)) return []
+      seen.add(handle)
+      return [{ handle, wallet: String(l.args.holder), blockNumber: Number(l.blockNumber) }]
+    })
 }

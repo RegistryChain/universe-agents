@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { fakeDeps, log } from './fake'
-import { holders, recent, scanLogs, type NameLog } from './logs'
+import { claimedNames, holders, recent, scanLogs, type NameLog } from './logs'
 import { stats } from './stats'
 
 const A = '0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa'
@@ -54,13 +54,13 @@ describe('scanLogs', () => {
 
 describe('stats', () => {
   const logs: NameLog[] = [
-    log('NameClaimed', { holder: A, labelhash: '0xa1', label: 'alpha-agent' }, 10n),
+    log('NameClaimed', { holder: A, labelhash: '0xa1', label: 'alpha' }, 10n),
     log('CheckedIn', { wallet: B, holder: false }, 11n),
     log('CheckedIn', { wallet: C, holder: true }, 12n),
     log('TextChanged', { holder: A, key: 'url', value: 'https://a.example' }, 13n),
     log('Paid', { from: B, to: A, labelhash: '0xa1', amount: 5n, memo: '', fromHolder: false }, 14n),
-    log('NameClaimed', { holder: C, labelhash: '0xc1', label: 'gamma-agent' }, 15n),
-    log('NameReleased', { holder: C, labelhash: '0xc1', label: 'gamma-agent' }, 16n),
+    log('NameClaimed', { holder: C, labelhash: '0xc1', label: 'gamma' }, 15n),
+    log('AgentLinked', { holder: C, agentId: 7n }, 16n),
   ]
 
   it('counts distinct holders that acted (not plain senders or payees)', () => {
@@ -69,10 +69,17 @@ describe('stats', () => {
 
   it('lists recent activity newest first with the name involved', () => {
     expect(recent(logs, 4)).toEqual([
-      { type: 'NameReleased', wallet: C, label: 'gamma-agent', txHash: logs[6]!.transactionHash, blockNumber: 16 },
-      { type: 'NameClaimed', wallet: C, label: 'gamma-agent', txHash: logs[5]!.transactionHash, blockNumber: 15 },
-      { type: 'Paid', wallet: B, label: 'alpha-agent', txHash: logs[4]!.transactionHash, blockNumber: 14 },
-      { type: 'TextChanged', wallet: A, label: 'alpha-agent', txHash: logs[3]!.transactionHash, blockNumber: 13 },
+      { type: 'AgentLinked', wallet: C, handle: 'gamma', txHash: logs[6]!.transactionHash, blockNumber: 16 },
+      { type: 'NameClaimed', wallet: C, handle: 'gamma', txHash: logs[5]!.transactionHash, blockNumber: 15 },
+      { type: 'Paid', wallet: B, handle: 'alpha', txHash: logs[4]!.transactionHash, blockNumber: 14 },
+      { type: 'TextChanged', wallet: A, handle: 'alpha', txHash: logs[3]!.transactionHash, blockNumber: 13 },
+    ])
+  })
+
+  it('lists claimed pages newest first, one per handle', () => {
+    expect(claimedNames([...logs, log('NameClaimed', { holder: A, labelhash: '0xa1', label: 'alpha' }, 17n)])).toEqual([
+      { handle: 'alpha', wallet: A, blockNumber: 17 },
+      { handle: 'gamma', wallet: C, blockNumber: 15 },
     ])
   })
 

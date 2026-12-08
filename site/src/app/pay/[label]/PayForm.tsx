@@ -6,7 +6,7 @@ import { bsc } from 'viem/chains'
 
 import { BscScanLink } from '@/components/BscScan'
 import { USDC, USDT } from '@/lib/bsc/config'
-import { bytes, NAME_SUFFIX, parseAmount } from '@/lib/bsc/input'
+import { bytes, nameOf, parseAmount } from '@/lib/bsc/input'
 import { useWallet } from '@/wallet'
 
 import { payCalls, type Asset, type Prefill } from './calls'
@@ -22,10 +22,10 @@ type State = { kind: 'idle' } | { kind: 'busy'; note: string } | { kind: 'error'
 const errorText = (err: unknown) => (err instanceof Error ? ((err as { shortMessage?: string }).shortMessage ?? err.message) : String(err))
 
 /**
- * Pays a verified name from the connected browser wallet on BNB Chain: `pay` for BNB, an exact approve then `payToken`
+ * Pays a verified Agent ID name from the connected browser wallet on BNB Chain: `pay` for BNB, an exact approve then `payToken`
  * for USDT or USDC. `initial` (a payment request link) only fills the form; nothing is sent until the person clicks Pay.
  */
-export function PayForm({ label, holder, contract, initial }: { label: string; holder: Address; contract: Address; initial: Prefill }) {
+export function PayForm({ handle, holder, contract, initial }: { handle: string; holder: Address; contract: Address; initial: Prefill }) {
   const { address, provider, connect } = useWallet()
   const [asset, setAsset] = useState<Asset>(initial.asset)
   const [amount, setAmount] = useState(initial.amount)
@@ -33,7 +33,7 @@ export function PayForm({ label, holder, contract, initial }: { label: string; h
   const [state, setState] = useState<State>({ kind: 'idle' })
   const [txs, setTxs] = useState<{ what: string; hash: Hex }[]>([])
   const symbol = ASSETS.find(([a]) => a === asset)![1]
-  const name = label + NAME_SUFFIX
+  const name = nameOf(handle)
   const busy = state.kind === 'busy'
 
   async function pay() {
@@ -61,7 +61,7 @@ export function PayForm({ label, holder, contract, initial }: { label: string; h
       const allowance =
         asset === 'BNB' ? 0n : await client.readContract({ address: asset, abi: erc20Abi, functionName: 'allowance', args: [account, contract] })
       setTxs([])
-      for (const call of payCalls({ contract, label, asset, amount: value, memo, allowance })) {
+      for (const call of payCalls({ contract, handle, asset, amount: value, memo, allowance })) {
         say(call.what === 'Approval' ? `Approve exactly ${amount} ${symbol} in your wallet…` : `Confirm the payment of ${amount} ${symbol} to ${name} in your wallet…`)
         const hash = await wallet.sendTransaction({ to: call.to, data: call.data, value: call.value })
         setTxs((t) => [...t, { what: call.what, hash }])

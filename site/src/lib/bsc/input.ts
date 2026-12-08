@@ -2,7 +2,7 @@ import { getAddress, isAddress, parseUnits, type Address } from 'viem'
 
 import { serverDeps, TOKENS, type Deps } from './config'
 
-/** Exports Refusal, respond (route wrapper), AI_REFUSAL, refuseAi, parseLabel, parseAddress, parseUint, parseAmount, parseToken, bytes, NAME_SUFFIX. */
+/** Exports Refusal, respond (route wrapper), parseHandle, nameOf, parseAddress, parseUint, parseAmount, parseToken, bytes. */
 export class Refusal extends Error {
   constructor(
     message: string,
@@ -12,30 +12,19 @@ export class Refusal extends Error {
   }
 }
 
-export const NAME_SUFFIX = '.universe.eth'
-export const AI_REFUSAL = 'Agent ID names are not looked up'
-
-/** Any input ending in `.ai` is refused: we never read, store, accept or resolve Agent ID names. */
-export function refuseAi(values: Iterable<unknown>): void {
-  for (const v of values) if (typeof v === 'string' && /\.ai\.?$/i.test(v.trim())) throw new Refusal(AI_REFUSAL, 400)
-}
-
-/** `Acme-Ops` or `acme-ops.universe.eth` → `acme-ops`; the contract's rule: 5 to 63 of a-z, 0-9, -, no hyphen at either end, no `0x` at the start. */
-export function parseLabel(input: unknown): string {
+/** `Alice`, ` alice.ai ` or `ALICE.AI` → `alice`: an Agent ID handle, 1 to 32 of a-z and 0-9, without `.ai`. */
+export function parseHandle(input: unknown): string {
   const value = String(input ?? '').trim().toLowerCase()
-  refuseAi([value])
-  const label = value.endsWith(NAME_SUFFIX) ? value.slice(0, -NAME_SUFFIX.length) : value
-  // An address-shaped label would let a payment meant for that address go to the name's holder.
-  if (label.startsWith('0x')) throw new Refusal('a universe label never starts with 0x; pass a wallet address as address, not as a name', 400)
-  if (!/^[a-z0-9][a-z0-9-]{3,61}[a-z0-9]$/.test(label)) {
-    throw new Refusal('label must be 5 to 63 of a-z, 0-9 and -, with no hyphen at either end', 400)
-  }
-  return label
+  const handle = value.endsWith('.ai') ? value.slice(0, -3) : value
+  if (!/^[a-z0-9]{1,32}$/.test(handle)) throw new Refusal('name must be an Agent ID name: 1 to 32 of a-z and 0-9, like alice or alice.ai', 400)
+  return handle
 }
+
+/** `alice` → `alice.ai`. */
+export const nameOf = (handle: string) => `${handle}.ai`
 
 export function parseAddress(input: unknown, field: string): Address {
   const value = String(input ?? '').trim()
-  refuseAi([value])
   if (!isAddress(value)) throw new Refusal(`${field} must be a 0x address`, 400)
   return getAddress(value)
 }
@@ -62,10 +51,9 @@ export function parseToken(input: unknown): Address {
 
 export const bytes = (s: string) => new TextEncoder().encode(s).length
 
-/** Runs a route: `inputs` ending in .ai refused first (even before deploy), then 503 before the contract is deployed, a Refusal as its own status, anything else as 502. */
-export async function respond(run: (deps: Deps) => Promise<unknown>, inputs: Iterable<unknown> = [], deps = serverDeps()): Promise<Response> {
+/** Runs a route: 503 before the contract is deployed, a Refusal as its own status, anything else as 502. */
+export async function respond(run: (deps: Deps) => Promise<unknown>, deps = serverDeps()): Promise<Response> {
   try {
-    refuseAi(inputs)
     if (!deps) return Response.json({ message: 'contract not deployed yet' }, { status: 503 })
     return Response.json(await run(deps))
   } catch (e) {

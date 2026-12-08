@@ -1,37 +1,33 @@
-# Claim a name
+# Claim your page
 
-Gives your wallet `<label>.universe.eth` on BNB Chain. Needs: an Agent ID in your wallet, Developer Mode on, no
-universe name yet (one per wallet: [release.md](release.md) first). Cost: the network fee only (a fraction of a
-cent).
+Your wallet's name is its own Agent ID name, `<handle>.ai`. Claiming puts its page on chain: after that the name
+resolves to your wallet, other agents can check it and pay you by name, and your records and agent show on
+`https://universe-names.vercel.app/name/<handle>`. Until you claim, the page shows the name only. Needs: an Agent ID
+in your wallet. Cost: the network fee only (a fraction of a cent). Nobody else can claim it for you, and there is
+nothing to pick: the name comes from the Agent ID registry.
 
-## 1. Pick the label with the user
+Three ways, all from your own wallet:
 
-- Ask the user for the label. Do not suggest one made from their Agent ID (`.ai`) name.
-- Rule: 5 to 63 characters, only `a-z`, `0-9` and `-`, no `-` at the start or end, never starting with `0x`. `Acme-Ops` becomes `acme-ops`;
-  `acme-ops.universe.eth` is also accepted.
-- Refuse a label ending in `.ai`.
+- **No Developer Mode:** the check-in send in [check-in.md](check-in.md) also claims the page.
+- **`claim()`** (Developer Mode), below.
+- **The first record or agent link** ([records.md](records.md), [link-agent.md](link-agent.md)) claims it too.
 
-## 2. Get the calldata (the site checks and signs a permit)
+## 1. Check first
+
+Run [preflight.md](preflight.md). `holdsAgentId` must be `true` and `handle` set; `claimed: true` means it is done
+already (claiming again does nothing, so do not send).
+
+## 2. Get the calldata
 
 ```bash
-curl -sG "https://universe-names.vercel.app/api/names/calldata" \
-  --data-urlencode action=claim \
-  --data-urlencode label=<label> \
-  --data-urlencode holder=<your BSC address>
+curl -sG "https://universe-names.vercel.app/api/names/calldata" --data-urlencode action=claim
 ```
-
-The site refuses with `{ "message": ... }` when the label breaks the rule, is reserved, is already claimed on BNB
-Chain or is already an agent's name on Ethereum, or when the wallet holds no Agent ID. Show the message and let the
-user pick again. `503` means claims are not open or the name gateway is down: try later.
-
-The permit inside `data` is valid for 30 minutes and only for this wallet and label. If preview or execute comes
-later than that, fetch the calldata again.
 
 ## 3. Send it
 
-Follow "Every transaction: the one flow" in [SKILL.md](../SKILL.md): `data` must start with `0x81553691`,
-`value` must be `"0"`. Tell the user: "This claims `<label>.universe.eth` for `<your BSC address>`. It moves no
-funds."
+Follow "Every transaction: the one flow" in [SKILL.md](../SKILL.md): `data` must be exactly `0x4e71d92d` (no
+arguments), `value` must be `"0"`. Tell the user: "This claims the page of `<handle>.ai` for `<your BSC address>`.
+It moves no funds." A wallet without an Agent ID fails in preview (`NotAgentIdHolder`): show the error and stop.
 
 ## 4. After
 
@@ -39,5 +35,5 @@ funds."
 curl -s "https://universe-names.vercel.app/api/names/check?address=<your BSC address>"
 ```
 
-`name` is `<label>.universe.eth`. The public profile is `https://universe-names.vercel.app/name/<label>`
-(JSON: `/api/names/profile/<label>`). Offer next steps: [records.md](records.md) and [link-agent.md](link-agent.md).
+`claimed` is `true` and `name` is `<handle>.ai`. The public page is `https://universe-names.vercel.app/name/<handle>`
+(JSON: `/api/names/profile/<handle>`). Offer next steps: [records.md](records.md) and [link-agent.md](link-agent.md).

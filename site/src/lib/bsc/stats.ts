@@ -2,7 +2,7 @@ import { universeNamesAbi } from './abi'
 import type { Deps } from './config'
 import { holders, recent, scanLogs } from './logs'
 
-/** Exports stats (GET /api/names/stats logic): `{ contract, names, checkIns, payments, holders, recent: [{ type, wallet, label, txHash, blockNumber }] }`. Server only. */
+/** Exports stats (GET /api/names/stats logic): `{ contract, names, checkIns, payments, holders, recent: [{ type, wallet, handle, txHash, blockNumber }] }`. Server only. */
 export async function stats(deps: Deps) {
   const counter = (functionName: 'names' | 'checkIns' | 'payments') =>
     deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName }).then(Number)
