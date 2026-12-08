@@ -199,15 +199,9 @@ contract UniverseNames is ReentrancyGuard {
         return AGENT_ID.balanceOf(wallet) > 0;
     }
 
-    /// @notice The wallet's Agent ID handle without `.ai`, read live; "" when none or the registry reverts.
-    function handleOf(address wallet) public view returns (string memory handle) {
-        try AGENT_ID.handleOf(wallet) returns (string memory h) {
-            handle = h;
-        } catch {}
-    }
-
     /// @notice Look up a handle. Only a claimed wallet resolves; anything else returns all zero.
-    ///         `verified` is true when the claimed wallet still holds an Agent ID.
+    ///         `verified` is true when the claimed wallet still holds an Agent ID. The agent link is reported
+    ///         only while the wallet still controls that agent.
     /// @param handle The Agent ID handle, lowercase, without `.ai`.
     function resolve(string calldata handle)
         external
@@ -219,13 +213,14 @@ contract UniverseNames is ReentrancyGuard {
         if (!claimed[owner]) return (address(0), false, 0, false);
         holder = owner;
         verified = isHolder(holder);
-        agentId = agentOf[holder];
-        agentLinked_ = agentLinked[holder];
+        // Read live, as `check` does: a link to an agent the wallet gave away is not reported.
+        agentLinked_ = agentLinked[holder] && _controls(agentOf[holder], holder);
+        if (agentLinked_) agentId = agentOf[holder];
     }
 
     /// @notice The trust check another agent runs before paying `wallet`.
     /// @return holder `wallet` holds an Agent ID now.
-    /// @return handle Its Agent ID handle, read live (empty if none).
+    /// @return handle Its Agent ID handle, read live; empty if none or if it has not claimed its page.
     /// @return claimed_ It claimed its page.
     /// @return agentLinked_ It linked an ERC-8004 agent.
     /// @return agentId The linked agent id.
@@ -245,8 +240,9 @@ contract UniverseNames is ReentrancyGuard {
         )
     {
         holder = isHolder(wallet);
-        handle = handleOf(wallet);
         claimed_ = claimed[wallet];
+        // A wallet that did not opt in is not tied to its name here, in either direction.
+        if (claimed_) handle = _handleOf(wallet);
         agentLinked_ = agentLinked[wallet];
         agentId = agentOf[wallet];
         agentStillControlled = agentLinked_ && _controls(agentId, wallet);
@@ -262,12 +258,19 @@ contract UniverseNames is ReentrancyGuard {
             checkIns++;
         }
         if (claimed[wallet]) return true;
-        string memory handle = handleOf(wallet);
+        string memory handle = _handleOf(wallet);
         if (bytes(handle).length == 0) return false;
         claimed[wallet] = true;
         names++;
         emit NameClaimed(wallet, keccak256(bytes(handle)), handle);
         return true;
+    }
+
+    /// @dev The wallet's Agent ID handle without `.ai`, read live; "" when none or the registry reverts.
+    function _handleOf(address wallet) internal view returns (string memory handle) {
+        try AGENT_ID.handleOf(wallet) returns (string memory h) {
+            handle = h;
+        } catch {}
     }
 
     /// @dev A reverting registry call counts as "unregistered".
@@ -286,7 +289,8 @@ contract UniverseNames is ReentrancyGuard {
         // An unclaimed handle reverts like an unknown one, so this error never names a wallet that did not opt in.
         if (payee == address(0) || !claimed[payee]) revert NoSuchName(handle);
         if (!isHolder(payee)) revert PayeeNotVerified(payee);
-        // Paying yourself costs only gas, so it would inflate `payments` and the receipts the trust check counts.
+        // Paying yourself would log a receipt for the cost of gas. Receipts from other wallets are still cheap to
+        // make, so readers should weigh who paid (`fromHolder`) and how much, not the count.
         if (payee == msg.sender) revert SelfPayment();
         if (amount == 0) revert ZeroAmount();
         if (bytes(memo).length > 256) revert TooLong();

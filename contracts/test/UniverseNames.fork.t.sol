@@ -29,8 +29,9 @@ contract UniverseNamesForkTest is Test {
     }
 
     function test_fork_realHolderClaims_nonHolderCannot() public {
-        assertEq(names.handleOf(HOLDER), HANDLE);
         assertTrue(names.isHolder(HOLDER));
+        (, string memory handle,,,,,) = names.check(HOLDER);
+        assertEq(handle, ""); // not claimed yet: no name either way
 
         (address holder,,,) = names.resolve(HANDLE);
         assertEq(holder, address(0)); // not claimed yet: hidden
@@ -44,6 +45,8 @@ contract UniverseNamesForkTest is Test {
         (holder, verified,,) = names.resolve(HANDLE);
         assertEq(holder, HOLDER);
         assertTrue(verified);
+        (, handle,,,,,) = names.check(HOLDER);
+        assertEq(handle, HANDLE); // read live from the real registry
 
         address stranger = makeAddr("stranger");
         vm.prank(stranger);

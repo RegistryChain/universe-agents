@@ -104,7 +104,7 @@ contract TrickyPayee {
 
     receive() external payable {
         require(!reject, "no thanks");
-        try names.pay{value: msg.value}(names.handleOf(address(this)), "again") {}
+        try names.pay{value: msg.value}("tricky", "again") {}
         catch (bytes memory err) {
             reentryError = err;
         }
@@ -156,13 +156,6 @@ contract UniverseNamesTest is Test {
     function test_immutables() public view {
         assertEq(address(names.AGENT_ID()), address(agentIdNft));
         assertEq(names.IDENTITY(), address(identity));
-    }
-
-    function test_handleOf() public {
-        assertEq(names.handleOf(alice), ALICE);
-        assertEq(names.handleOf(carol), "");
-        agentIdNft.setRevertAll(true);
-        assertEq(names.handleOf(alice), "");
     }
 
     // ---------------------------------------------------------------- claim
@@ -373,10 +366,10 @@ contract UniverseNamesTest is Test {
         assertFalse(stillControlled);
         assertFalse(checkedIn);
 
-        // an unclaimed holder: handle is read live, nothing else set
+        // an unclaimed holder: a holder, but not tied to its name until it opts in
         (holder, handle, claimed,,,, checkedIn) = names.check(alice);
         assertTrue(holder);
-        assertEq(handle, ALICE);
+        assertEq(handle, "");
         assertFalse(claimed);
         assertFalse(checkedIn);
 
@@ -412,6 +405,14 @@ contract UniverseNamesTest is Test {
         assertFalse(verified);
         (holder,,,) = names.resolve("ALICE"); // handles are lowercase
         assertEq(holder, address(0));
+
+        identity.set(AGENT, bob, bob); // agent given away: the stored link is no longer reported
+        (holder, verified, agentId, linked) = names.resolve(ALICE);
+        assertEq(holder, alice);
+        assertTrue(verified);
+        assertEq(agentId, 0);
+        assertFalse(linked);
+        identity.set(AGENT, alice, address(0));
 
         agentIdNft.burn(alice); // claimed but no longer a holder: shown, not verified
         (holder, verified,,) = names.resolve(ALICE);
