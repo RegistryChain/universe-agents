@@ -33,3 +33,18 @@ it and `test_sharedVector_gatewaySignatureVerifies` checks the contract accepts 
 matching ERC-8004 agent, for USDC sent straight to the RC Safe. Spec and deploy steps: `../docs/registrar.md`.
 Tests run against the real `PermissionedRegistry`, vendored from ensdomains/contracts-v2@48b3e2d under
 `vendor/ens-contracts-v2/` (tests only).
+
+## UniverseNames
+
+`UniverseNames.sol` (BNB Chain): name pages for Agentic Wallets. A wallet's name is its own Agent ID handle
+(`<handle>.ai`), read live from the Agent ID registry (`0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`); nothing about
+a name is stored. Owner permissions: none. No owner, admin, signer, pause, upgrade, fee or token. It never keeps funds.
+
+| Item | Value |
+|---|---|
+| Constructor | `(address agentId, address identityRegistry)` |
+| Claim | `claim()`, or the holder's first `setText` / `linkAgent`, or a plain BNB send (refunded) -> `NameClaimed(holder, keccak256(handle), handle)` once |
+| Pay | `pay(handle, memo)`, `payToken(USDT or USDC, handle, amount, memo)`: payee = `ownerOfHandle(handle)`, must have claimed and still hold an Agent ID |
+| Views | `handleOf(wallet)`, `resolve(handle)` (only claimed wallets resolve), `check(wallet)`, `isHolder(wallet)`, `claimed(wallet)` |
+
+Fork tests: `BSC_RPC_URL=https://bsc-rpc.publicnode.com forge test --match-contract UniverseNamesForkTest`.
