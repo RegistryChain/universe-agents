@@ -170,6 +170,25 @@ BscScan web form (Solidity Standard-Json-Input, compiler v0.8.28, MIT): print th
 `--show-standard-json-input > UniverseNames.standard-input.json` added to the first command, upload it, and paste
 `${ARGS#0x}` as the constructor arguments.
 
+## AgentWalletResolver: one read, name to agent wallet
+
+`0x77aAc951EFc9d243c3e1e994bc59b27A1C239065` on BNB Chain, deployed 2026-12-09 at block 138265267, source
+`contracts/src/AgentWalletResolver.sol`, verified on BscScan. It exists so another contract, or an agent that wants
+one call instead of two, can turn an Agent ID name into the wallet to address.
+
+| Function | Answers |
+|---|---|
+| `agentWalletOf(string handle) → address` | The wallet to address, or zero when the name has no claimed page |
+| `resolve(string handle) → (address wallet, address holder, uint256 agentId, bool verified)` | The same, with the holder, the linked agent and whether the holder still holds its Agent ID |
+| `NAMES()`, `IDENTITY()` | The two contracts it reads, fixed at deploy |
+
+The wallet it returns is the linked agent's own wallet, else the wallet that owns that agent, else the holder
+itself. It resolves only names whose holder claimed its page, the same opt-in rule `UniverseNames.resolve`
+enforces, so a name is never turned into a wallet for someone who did not ask for it. A registry call that reverts
+falls back to the holder rather than failing the lookup.
+
+It holds no state, no funds and no owner, and nothing can write to it.
+
 ## Tests
 
 ```sh

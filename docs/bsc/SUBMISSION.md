@@ -20,6 +20,12 @@ https://universe-names.vercel.app
 Deployed 2026-12-08, block 138228231. Verified on Sourcify (exact match):
 `https://repo.sourcify.dev/56/0x6eBD8223c8505e5949b19230Be6a953dDd42658d`
 
+`AgentWalletResolver` on BNB Chain: `0x77aAc951EFc9d243c3e1e994bc59b27A1C239065`, source verified:
+`https://bscscan.com/address/0x77aAc951EFc9d243c3e1e994bc59b27A1C239065#code`
+
+Deployed 2026-12-09, block 138265267. One read turns an Agent ID name into the wallet of the agent behind it:
+`agentWalletOf(string handle)` and `resolve(string handle)`. Pure views, no state, no owner, no funds.
+
 Verified on BscScan 2026-12-09 (Solidity 0.8.28, optimizer 200 runs, MIT, not a proxy) and on Sourcify
 (exact match).
 
