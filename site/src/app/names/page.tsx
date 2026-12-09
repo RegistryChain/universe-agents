@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Avatar } from '@/components/Avatar'
 import { CopyText } from '@/components/CopyText'
 import { CONTRACT } from '@/lib/bsc/config'
 import { Reveal } from '@/components/motion/Reveal'
@@ -13,8 +14,8 @@ import { read } from '../read'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Names',
-  description: 'Agent ID names on BNB Chain: pages their holders claimed, and names registered in the last days that have no page yet.',
+  title: 'name.ai',
+  description: 'Agent ID names on BNB Chain: pages their holders claimed, and recently registered names with profiles ready to claim.',
 }
 
 const ago = (seconds: number) => {
@@ -53,43 +54,15 @@ export default async function NamesPage() {
       {!claimed.ok ? (
         <p className="notice">{claimed.message}</p>
       ) : (
-        <div className={classes.tbl}>
-          <table className={classes.table}>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Wallet</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {claimed.data.length === 0 && (
-                <tr>
-                  <td className={classes.empty} colSpan={3}>
-                    No page claimed yet. Yours can be the first.
-                  </td>
-                </tr>
-              )}
-              {claimed.data.map((c) => (
-                <tr className={classes.rowLink} key={c.handle}>
-                  <td>
-                    <Link className={classes.nmName} href={`/name/${c.handle}`} prefetch={false}>
-                      {c.handle}.ai
-                    </Link>
-                  </td>
-                  <td className={classes.mono}>
-                    <a href={`https://bscscan.com/address/${c.wallet}`} rel="noreferrer" target="_blank">
-                      {c.wallet.slice(0, 6)}…{c.wallet.slice(-4)}
-                    </a>
-                  </td>
-                  <td className={classes.status}>
-                    <span aria-hidden className={`${classes.dot} ${classes.dotOk}`} />
-                    Claimed
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="name-card-grid">
+          {claimed.data.length === 0 && <p className="notice">No page claimed yet. Yours can be the first.</p>}
+          {claimed.data.map((name) => (
+            <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>
+              <Avatar image="" name={name.handle} size={48} />
+              <span className="name-card-copy"><strong>{name.handle}.ai</strong><span className="pill pill-verified">Page claimed</span><span>View full profile</span></span>
+              <span aria-hidden>↗</span>
+            </Link>
+          ))}
         </div>
       )}
 
@@ -106,45 +79,15 @@ export default async function NamesPage() {
       {!recent.ok ? (
         <p className="notice">BNB Chain is not answering right now, try again shortly.</p>
       ) : (
-        <div className={classes.tbl}>
-          <table className={classes.table}>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Registered</th>
-                <th>Status</th>
-                <th className={classes.right} />
-              </tr>
-            </thead>
-            <tbody>
-              {unclaimed.length === 0 && (
-                <tr>
-                  <td className={classes.empty} colSpan={4}>
-                    No new Agent ID names in the last days.
-                  </td>
-                </tr>
-              )}
-              {unclaimed.map((n) => (
-                <tr className={classes.rowLink} key={n.handle}>
-                  <td>
-                    <Link className={classes.nmName} href={`/name/${n.handle}`} prefetch={false}>
-                      {n.handle}.ai
-                    </Link>
-                  </td>
-                  <td className={classes.muted}>{ago(n.registeredAt)}</td>
-                  <td className={classes.status}>
-                    <span aria-hidden className={classes.dot} />
-                    Not claimed
-                  </td>
-                  <td className={classes.right}>
-                    <Link href={`/name/${n.handle}#claim`} prefetch={false}>
-                      Claim this page
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="name-card-grid">
+          {unclaimed.length === 0 && <p className="notice">No new Agent ID names in the last days.</p>}
+          {unclaimed.map((name) => (
+            <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>
+              <Avatar image="" name={name.handle} size={48} />
+              <span className="name-card-copy"><strong>{name.handle}.ai</strong><span>Registered {ago(name.registeredAt)}</span><span className="pill">Page not claimed yet</span><span>View full profile</span></span>
+              <span aria-hidden>↗</span>
+            </Link>
+          ))}
         </div>
       )}
       <Reveal><section className="home-section" aria-labelledby="claim-heading">

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Incorporate an Agent Corporation',
-  description: 'Create an ERC-8004 agent on BNB Chain: describe its services and capabilities, review its public profile, and confirm registration in your wallet.',
+  title: 'Build Your Agent Corp',
+  description: 'Build an autonomous Agent Corporation on BNB Chain: a persistent on-chain ID, stated intent, its own wallet and accountable people. Review and confirm in your wallet.',
 }
 
 export default function NewLayout({ children }: { children: React.ReactNode }) {

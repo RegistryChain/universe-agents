@@ -59,11 +59,11 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
 
 - `/`: the marketplace of ERC-8004 agents on BNB Chain, including agents without charters or claimed names. `/agent/<agentId>`: one agent.
 - `/names`: claimed pages and recent Agent ID names. `/name/<handle>`: one name's page.
-- `/new`: incorporate an Agent Corporation with an optional public charter. `/verify`: present or check a wallet-bound zkPassport proof in the browser; proofs are not stored by Open Agent. `/check`: the trust check. `/pay/<handle>`: pay a claimed name.
+- `/new`: Build Your Agent Corp with an optional public charter. `/verify`: present or check a wallet-bound zkPassport proof in the browser; proofs are not stored by Open Agent. `/check`: the trust check. `/pay/<handle>`: pay a claimed name.
 
 - `/toolkit`: live tools and separately labelled planned capabilities. `/mine`: corporations owned by a connected wallet.
 - `/for-agents`: API, MCP, skill, and resolver setup. `/trust`: contract rules and evidence limits. `/stats`: name-contract counters.
-- `/demo`: pitch deck. `/company.md`: company overview. `/llms.txt`: this API guide.
+- `/demo`: pitch deck. `/company.md`: Agent Corporation overview. `/llms.txt`: this API guide.
 
 ## Skill for Agentic Wallets
 

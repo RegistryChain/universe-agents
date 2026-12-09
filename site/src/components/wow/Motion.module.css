@@ -1,0 +1,21 @@
+.magnetic { display: inline-flex; max-width: 100%; vertical-align: middle; }
+.tilt { position: relative; min-width: 0; border-radius: 12px; }
+.highlight { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; }
+.orbit { position: absolute; width: min(37%, 440px); aspect-ratio: 1; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none; contain: layout paint; }
+.orbitLayer { position: absolute; inset: 24px; }
+.ringOuter, .ringMiddle, .ringInner { position: absolute; border: 1px solid; border-radius: 50%; }
+.ringOuter { inset: 2%; border-color: rgb(240 185 11 / 16%); }
+.ringMiddle { inset: 16%; border-color: rgb(240 185 11 / 32%); }
+.ringInner { inset: 31%; border-color: rgb(240 185 11 / 52%); box-shadow: 0 0 60px rgb(240 185 11 / 3%), inset 0 0 40px rgb(240 185 11 / 3%); }
+.orbitDot { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #f0b90b; box-shadow: 0 0 16px rgb(240 185 11 / 30%); }
+.dotOne { left: 10%; top: 22%; width: 5px; height: 5px; opacity: .7; }
+.dotTwo { right: 16%; top: 43%; }
+.dotThree { left: 32%; bottom: 36%; width: 5px; height: 5px; }
+.orbitSquare { position: absolute; width: 12px; height: 12px; border: 1px solid rgb(240 185 11 / 65%); transform: rotate(45deg); background: #181a20; }
+.squareOne { right: 17%; bottom: 12%; }
+.squareTwo { left: 28%; top: 20%; width: 8px; height: 8px; }
+.orbitCore { position: absolute; inset: 44%; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; transform: rotate(-12deg); }
+.orbitCore span { border: 1px solid #f0b90b; background: rgb(240 185 11 / 8%); border-radius: 2px; }
+.orbitCore span:nth-child(2) { background: #f0b90b; }
+.orbitCross { position: absolute; top: 10%; right: 15%; font: 20px monospace; color: rgb(240 185 11 / 50%); }
+@media (max-width: 899px) { .orbit { display: none; } }

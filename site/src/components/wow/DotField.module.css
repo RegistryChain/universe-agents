@@ -1,0 +1,3 @@
+.field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+/* The portal escapes transformed page-transition wrappers. The body background stays below the canvas. */
+:global(body):has(> .field) { isolation: isolate; }

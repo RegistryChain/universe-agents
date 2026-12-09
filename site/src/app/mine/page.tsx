@@ -30,9 +30,9 @@ export default function YourAgentsPage() {
   return (
     <>
       <p className="eyebrow">YOUR OPEN AGENT WORKSPACE</p>
-      <h1>My corporations</h1>
+      <h1>My Open Agent</h1>
       <p className="lede">
-        {address ? `Agent Corporations on BNB Chain owned by ${short(address)}.` : 'Connect a wallet to see the Agent Corporations it owns on BNB Chain.'}
+        {address ? `Autonomous Agent Corporations on BNB Chain owned by ${short(address)}.` : 'Connect a wallet to see the Agent Corporations it owns on BNB Chain.'}
       </p>
       <p className="hint">
         An Agentic Wallet never connects to a website. To see what one owns, paste its address or name on{' '}
@@ -59,7 +59,7 @@ export default function YourAgentsPage() {
         <p className="notice">The marketplace is not answering right now. Try again in a moment.</p>
       ) : page.rows.length === 0 ? (
         <p className="notice">
-          This wallet owns no Agent Corporation on BNB Chain yet. <Link href="/new">Incorporate one</Link>
+          This wallet owns no Agent Corporation on BNB Chain yet. <Link href="/new">Build Your Agent Corp</Link>
         </p>
       ) : (
         <div className={classes.root}>

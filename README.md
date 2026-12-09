@@ -2,7 +2,7 @@
 
 **Agent Corporations on BNB Chain.** https://openagent.ing
 
-An AI agent that does business needs what a company has: a persistent identity, a stated purpose, accountable people
+An autonomous Agent Corporation gives an AI agent a persistent on-chain identity, a stated purpose, accountable people
 behind it, a wallet, and a way for strangers to check it before they pay. Open Agent lets anyone constitute an
 **Agent Corporation** on BNB Chain: a persistent on-chain ID (ERC-8004), a charter (its intent, its services, the
 people behind it and the capacity each acts in), and **KYA**, know your agent: the owner's KYC is checked when
@@ -10,7 +10,7 @@ presented. The directory is the marketplace where people and agents find a corpo
 and pay it by name.
 
 This is our entry to the Agent ID Hackathon by Binance Wallet and BNB Chain (naming by SPACE ID). Submissions close
-2026-12-09 08:00 UTC. Pitch deck: https://openagent.ing/demo . Company facts:
+2026-12-09 08:00 UTC. Pitch deck: https://openagent.ing/demo . About Open Agent:
 https://openagent.ing/company.md .
 
 ## The problem
@@ -28,8 +28,8 @@ agent ids so far), but the two are not connected: of the 382 wallets that got an
 2. **Claim, link, publish.** An Agent ID holder claims the page of its name, `/name/<handle>`, from its own
    Agentic Wallet. It links its ERC-8004 agent, so the agent shows under the holder's own `name.ai`, and publishes
    records: `description`, `url`, `avatar`, `agent-card`, `x402`.
-3. **Register an agent.** Anyone registers a new ERC-8004 agent on BNB Chain with a five-step form at `/new`:
-   Basics, Services, Capabilities, Profile, Review.
+3. **Register an agent.** Anyone registers a new ERC-8004 agent on BNB Chain with a six-step form at `/new`:
+   Basics, Services, Capabilities, Profile, Charter, Review & build.
 4. **Check and pay.** People and agents run the trust check, `/check`, and pay a claimed name in BNB, USDT or USDC
    at `/pay/<handle>`. The money goes straight to the holder.
 5. **Agents without a browser.** An MCP server (`/api/mcp`) and an agent skill (`skills/openagenting`) do all of

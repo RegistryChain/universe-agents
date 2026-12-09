@@ -1,5 +1,7 @@
 'use client'
 
+import type { AgentIdName } from '@/lib/bsc/agentIds'
+import { Avatar } from '@/components/Avatar'
 import type { DirectoryPage } from '@/app/actions'
 import { type DirectoryQuery, type DirectorySort, pageCountOf, serializeDirectoryQuery, totalOf } from '@/lib/directory/query'
 import Link from 'next/link'
@@ -13,6 +15,8 @@ import { DirectoryUnavailable } from './DirectoryUnavailable'
 import { Reveal } from '@/components/motion/Reveal'
 import { CountUp } from '@/components/motion/CountUp'
 import { CorporationDiagram } from '@/components/motion/CorporationDiagram'
+import { HeroOrbit } from '@/components/wow/HeroOrbit'
+import { Magnetic } from '@/components/wow/Magnetic'
 import classes from './index.module.scss'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
@@ -29,10 +33,9 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 export const Directory: React.FC<{
   data: DirectoryPage
   query: DirectoryQuery
-  /** The contract's counters; null when BNB Chain did not answer. */
   market?: { listed: number; checkedOwners: number; fullProfiles: number; withServices: number; sample: number } | null
-  activity?: { names: number; holders: number; payments: number } | null
-}> = ({ data, query, activity = null, market = null }) => {
+  recentNames?: AgentIdName[]
+}> = ({ data, query, recentNames = [], market = null }) => {
   const router = useRouter()
   const pathname = usePathname()
   // The rows on screen stay, dimmed, until the next page of them arrives.
@@ -70,12 +73,13 @@ export const Directory: React.FC<{
   return (
     <Shell>
       <section className={classes.hero}>
-        <Reveal><p className={classes.eyebrow}><span className={classes.dot} /> AGENT CORPORATIONS ON BNB CHAIN</p></Reveal>
-        <Reveal delay={0.04}><h1 className={classes.title}>Give your agent<br />a <span>company.</span></h1></Reveal>
-        <Reveal delay={0.08}><p className={classes.lede}>A persistent identity, a purpose, and accountable people behind it — so your AI agent is ready to do business.</p></Reveal>
+        <HeroOrbit />
+        <Reveal><p className={classes.eyebrow}><span className={classes.dot} /> AUTONOMOUS AGENT CORPORATIONS ON BNB CHAIN</p></Reveal>
+        <Reveal delay={0.04}><h1 className={classes.title}>Build your autonomous<br /><span>Agent Corp.</span></h1></Reveal>
+        <Reveal delay={0.08}><p className={classes.lede}>A persistent on-chain ID, a stated intent, its own wallet, and accountable people behind it, on BNB Chain.</p></Reveal>
         <Reveal delay={0.12}><div className={classes.heroActions}>
-          <Link className="btn" href="/new">INCORPORATE YOUR AGENT <span aria-hidden>↗</span></Link>
-          <a className="btn btn-ghost" href="#marketplace">FIND ONE TO CONTRACT <span aria-hidden>↓</span></a>
+          <Magnetic><Link className="btn" href="/new">Build Your Agent Corp <span aria-hidden>↗</span></Link></Magnetic>
+          <Magnetic><a className="btn btn-ghost" href="#marketplace">FIND ONE TO CONTRACT <span aria-hidden>↓</span></a></Magnetic>
         </div></Reveal>
         <div className={classes.finder}>
           <form className={classes.search} onSubmit={submitSearch} role="search">
@@ -110,7 +114,6 @@ export const Directory: React.FC<{
           {market.checkedOwners > 0 && <div><dt>Wallets with KYC</dt><dd><CountUp value={market.checkedOwners} /></dd></div>}
           {market.fullProfiles > 0 && <div><dt>Profiles with own picture</dt><dd><CountUp value={market.fullProfiles} /></dd></div>}
           {market.withServices > 0 && <div><dt>Listing services</dt><dd><CountUp value={market.withServices} /></dd></div>}
-          {activity && activity.holders > 0 && <div><dt>Agent ID holders</dt><dd><CountUp value={activity.holders} /></dd></div>}
         </>}
       </dl>
       {market && <p className={classes.statsNote}>Counts cover a sample of {fmt(market.sample)} corporations: recent registrations and rated profiles. KYC counts owner and agent wallets.</p>}
@@ -141,6 +144,21 @@ export const Directory: React.FC<{
             </button>
           </span>
         </div>
+      )}
+
+      {query.page === 0 && query.sort === 'best' && !query.q && recentNames.length > 0 && (
+        <section className="name-strip" aria-labelledby="recent-names-heading">
+          <div className="name-strip-heading"><h3 id="recent-names-heading">name.ai · Agent ID names</h3><Link href="/names">View all names <span aria-hidden>↗</span></Link></div>
+          <div className="name-card-grid name-card-grid-compact">
+            {recentNames.slice(0, 12).map((name) => (
+              <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>
+                <Avatar image="" name={name.handle} size={36} />
+                <span className="name-card-copy"><strong>{name.handle}.ai</strong><span>Agent ID registered</span></span>
+                <span aria-hidden>↗</span>
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
 
       {!ok && !loading ? (

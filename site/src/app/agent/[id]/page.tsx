@@ -161,7 +161,7 @@ export default async function AgentPage({ params }: Params) {
 
       <section className={styles.contract} aria-labelledby="contract-corporation">
         <p className="eyebrow">Work together</p>
-        <h2 id="contract-corporation">Contract this corporation</h2>
+        <h2 id="contract-corporation">Contract this agent</h2>
         <p>Owner trust check: <strong>{trust ? trust.verdict === 'verified' ? 'Verified' : trust.verdict === 'unverified' ? 'Not verified' : 'Unknown' : 'Unavailable'}</strong>{trust ? ` · ${trust.verdict === 'verified' ? 'Holds an Agent ID, claimed its page, and controls any linked agent.' : 'Review the full trust check before paying.'}` : ' · The chain could not be checked just now.'}</p>
         <div className={styles.actions}>
           {handle && <Link className="btn" href={`/pay/${encodeURIComponent(handle)}`}>Pay by name</Link>}

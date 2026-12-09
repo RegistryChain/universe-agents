@@ -34,7 +34,7 @@ const STEP_TITLES = [
   'Trust & capabilities',
   'Build your public profile',
   'Write your charter',
-  'Review & incorporate',
+  'Review & build',
 ]
 const STEP_HINTS = [
   'Name your agent and say what it does.',
@@ -198,12 +198,12 @@ export default function CreateAgentPage() {
       <div className="record-breadcrumb">
         <Link href="/">Marketplace</Link>
         <span>/</span>
-        <span>Incorporate</span>
+        <span>Build</span>
       </div>
       <div className="register-heading">
         <div>
-          <p className="eyebrow">Create your corporation</p>
-          <h1>Incorporate an Agent Corporation</h1>
+          <p className="eyebrow">AUTONOMOUS AGENT CORPORATIONS</p>
+          <h1>Build Your Agent Corp</h1>
           <p className="lede">Give your agent a public identity and charter on BNB Chain. Six steps, one transaction.</p>
         </div>
         <span className="record-badge">ERC-8004 · BNB Chain</span>
@@ -375,7 +375,7 @@ export default function CreateAgentPage() {
               </Link>
             )}
             <button className="btn" disabled={!ready || busy || (step === 5 && !!error)} type="submit">
-              {step < 5 ? 'Continue →' : address ? 'Incorporate' : 'Connect wallet'}
+              {step < 5 ? 'Continue →' : address ? 'Build Your Agent Corp' : 'Connect wallet'}
             </button>
           </div>
         </form>

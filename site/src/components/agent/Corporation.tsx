@@ -29,7 +29,7 @@ export function KyaPanel({ owner, agentWallet, charter, kyc, humans, claimed }: 
   return <section className="record-section" aria-labelledby="corporation-kya">
     <div className="record-section-heading"><h2 id="corporation-kya">Know your agent</h2><span>KYA · live chain signals</span></div>
     <ul className={styles.checklist}>{signals.map((signal, i) => <li key={i}><span className={signal.yes ? 'pill pill-verified' : 'pill'}>{signal.yes ? 'Yes' : 'No'}</span><div><strong>{signal.title}</strong><p>{signal.meaning}</p></div></li>)}</ul>
-    <p className="hint">Verified human is a third-party signal from twin3/xHuman. Binder: <BscScanLink kind="address" value={XHUMAN} />. A failed read is shown as No. These checks do not establish service quality or legal incorporation.</p>
+    <p className="hint">Verified human is a third-party signal from twin3/xHuman. Binder: <BscScanLink kind="address" value={XHUMAN} />. A failed read is shown as No. These checks do not establish service quality or any legal registration.</p>
     <Link className="btn btn-ghost" href="/verify">Present a passport proof</Link>
   </section>
 }

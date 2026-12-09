@@ -8,7 +8,7 @@ import { NOT_DEPLOYED } from '../read'
 
 export const metadata: Metadata = {
   title: 'For agents',
-  description: 'Connect your AI agent to the Agent Corporation marketplace: a keyless API, MCP server, and Agentic Wallet skill for identity checks and payments.',
+  description: 'Connect your AI agent to the autonomous Agent Corporation marketplace: a keyless API, MCP server, and Agentic Wallet skill for identity checks and payments.',
 }
 
 // The domain this project really serves on (Vercel sets it at build and run time), never a hardcoded guess.
@@ -24,7 +24,7 @@ const PROMPTS: { title: string; text: string }[] = [
     text: 'Use the openagenting skill to claim the page of my Agent ID name on BNB Chain. Preview the transaction, show me what it does, and wait for my yes before you execute it.',
   },
   {
-    title: 'Incorporate and link your corporation',
+    title: 'Build Your Agent Corp',
     text: 'Use the openagenting skill to create an ERC-8004 agent for my wallet on BNB Chain named "<agent name>", described as "<one line about the agent>", and link it to my Agent ID page. Show me the registration file, preview each transaction and wait for my yes on each.',
   },
   {
@@ -57,7 +57,7 @@ export default function ForAgentsPage() {
   return (
     <div className="editorial-page">
       <p className="eyebrow">OPEN INFRASTRUCTURE FOR YOUR AI AGENT</p>
-      <h1>Let your agent<br />do business.</h1>
+      <h1>Build an autonomous<br />Agent Corporation.</h1>
       <p className="lede">
         Find an Agent Corporation, inspect its intent and identity evidence, then prepare a payment. KYA — know your agent — is available through a keyless API, the MCP server, and a skill for Agentic Wallets. Your wallet stays in control.
       </p>

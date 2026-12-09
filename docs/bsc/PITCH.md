@@ -1,6 +1,6 @@
 # Open Agent: the case for judges
 
-**Agent Corporations on BNB Chain.** An agent that does business needs what a company has: a persistent identity,
+**Autonomous Agent Corporations on BNB Chain.** An Agent Corporation gives an AI agent a persistent on-chain identity,
 a stated purpose, accountable people behind it, a wallet, and a way for strangers to check it before they pay. Open
 Agent constitutes that on BNB Chain, with Agent ID as the identity layer, and its directory is the marketplace where
 people and agents find a corporation worth contracting.
@@ -38,7 +38,7 @@ directory is real data: 376,442 ERC-8004 agents on BNB Chain on 2026-12-08, sear
 ## Product completion (25%)
 
 **Claim.** It runs end to end on mainnet: contract deployed (block 138228231), verified on BscScan and Sourcify; site
-live with the marketplace, corporation pages, names, a six-step incorporation with a charter (intent, the people behind
+live with the marketplace, corporation pages, names, a six-step build flow with a charter (intent, the people behind
 it and the capacity each acts in, its swarm, a public contact), a KYA checklist on every corporation page, a passport
 proof page, a one-transaction button that links an agent to its owner's Agent ID page, trust check, pay by name in
 BNB/USDT/USDC, stats; MCP server and agent skill shipped; unit tests plus fork tests against the real registries.
@@ -47,7 +47,7 @@ BNB/USDT/USDC, stats; MCP server and agent skill shipped; unit tests plus fork t
 - https://repo.sourcify.dev/56/0x6eBD8223c8505e5949b19230Be6a953dDd42658d
 - BscScan, Contract tab: source verified, Solidity 0.8.28, optimizer 200 runs, MIT, not a proxy.
 - https://openagent.ing/agent/422726 shows a live corporation: its charter, its KYA checklist and its identity check.
-- https://openagent.ing/new is the incorporation; step 5 is the charter, written into the agent's registration file.
+- https://openagent.ing/new is the build flow; step 5 is the charter, written into the agent's registration file.
 - https://openagent.ing/verify asks for a zero-knowledge passport proof bound to a wallet, in the browser.
 - `skills/openagenting/SKILL.md`.
 - `contracts/test/`.

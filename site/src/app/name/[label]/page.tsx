@@ -45,22 +45,41 @@ export default async function NamePage({ params }: { params: Params }) {
   }
   const { p, contract } = out.data
   const name = `${p.handle}.ai`
-  // The hackathon forbids a name-to-wallet lookup: an unclaimed page shows the name and how its holder claims it, nothing else.
+  // An unclaimed profile uses only the public label: never pass its holder wallet to HTML or client components.
   if (!p.claimed) {
     return (
       <>
         <p className="eyebrow">AGENT ID NAME / BNB CHAIN</p>
-      <div className="profile-head">
+        <div className="profile-head">
           <Avatar image="" name={p.handle} size={88} />
           <h1>{name}</h1>
         </div>
         <p className="lede">
-          <span className="pill">Agent ID · page not claimed yet</span>
+          <span className="pill">Agent ID registered</span>{' '}
+          <span className="pill">Page not claimed yet</span>
         </p>
         <p>
-          This Agent ID name has no page here yet. Its holder claims it with one transaction from the wallet that holds the
-          name; nobody else can, and this site never signs anything. Until then this page shows the name only.
+          This Agent ID name is registered. Its holder can claim this profile with one transaction from the wallet that holds
+          the name; nobody else can, and this site never signs anything. The holder’s wallet, balance and history stay private until the page is claimed.
         </p>
+        <div className="unclaimed-profile-sections">
+          <section className="card feature-card" aria-labelledby="name-agent">
+            <h2 id="name-agent">Agent Corporation</h2>
+            <p className="card-desc">Once the holder claims this page and links an ERC-8004 agent, its identity, public profile and services appear here.</p>
+          </section>
+          <section className="card feature-card" aria-labelledby="name-records">
+            <h2 id="name-records">Records</h2>
+            <p className="card-desc">Once claimed, the holder can publish a description, website, avatar, agent card and x402 endpoint here.</p>
+          </section>
+          <section className="card feature-card" aria-labelledby="name-trust">
+            <h2 id="name-trust">Trust check</h2>
+            <p className="card-desc">No identity or wallet verification is shown for this unclaimed page. After it is claimed, the trust check can inspect name ownership, the linked agent and identity evidence.</p>
+          </section>
+          <section className="card feature-card" aria-labelledby="name-payments">
+            <h2 id="name-payments">Payments</h2>
+            <p className="card-desc">Payments by name are unavailable until the page is claimed and the name is verified. Payment options and public receipts can then appear here.</p>
+          </section>
+        </div>
         <h2 id="claim">Claim this page</h2>
         <ClaimOnline contract={contract} handle={p.handle} />
         <p className="lede">Or three ways without connecting, all sent from the wallet that holds {name}:</p>

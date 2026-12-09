@@ -1,0 +1,23 @@
+.section { margin: 88px 0; min-width: 0; }
+.section > h2 { max-width: 680px; margin: 0 0 32px; font-size: clamp(26px, 3vw, 38px); }
+.eyebrow { font: 10px/1.5 var(--font-mono), monospace; letter-spacing: .12em; color: #f0b90b; margin: 0 0 14px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.tilt { height: 100%; }
+.card { display: flex; flex-direction: column; height: 100%; padding: 28px; border-radius: 12px; border: 1px solid #2c2f38; background: #202229; }
+.quoteMark { color: #f0b90b; font: 56px/.8 Georgia, serif; margin-bottom: 16px; }
+.card blockquote { margin: 0 0 32px; }
+.card blockquote p { margin: 0; color: #eaecef; font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
+.person { display: flex; align-items: center; gap: 12px; margin-top: auto; }
+.person > div:last-child { min-width: 0; }
+.person h3 { font-size: 13px; margin: 0 0 3px; letter-spacing: -.01em; }
+.person p { color: #aeb4bf; font-size: 10px; line-height: 1.5; margin: 0; }
+.avatar { display: grid; place-items: center; flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: #181a20; color: #f0b90b; border: 1px solid #42454d; font: 12px var(--font-mono), monospace; }
+.avatar img { width: 48px; height: 48px; object-fit: cover; }
+.source { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; padding-top: 16px; border-top: 1px solid #353841; font: 10px/1.5 var(--font-mono), monospace; color: #aeb4bf; text-decoration: none; }
+.source > span { color: #f0b90b; }
+.source:focus-visible { outline: 2px solid #f0b90b; outline-offset: 5px; border-radius: 2px; }
+.source:hover > span { text-decoration: underline; }
+.note { margin: 18px 0 0; font-size: 10px; color: #aeb4bf; }
+@media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .section { margin: 56px 0; } .grid { grid-template-columns: 1fr; } .card { padding: 24px; } }
+.translation { margin-top: 8px; font-size: 12px; color: #aeb4bf; font-style: normal; }
