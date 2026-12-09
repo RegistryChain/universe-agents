@@ -107,7 +107,7 @@ including us, can claim a page for another wallet, change its records or links, 
 | No unauthorized transfers | Payments go from payer to payee in one call, only when the payer sends them. No scheduled or automatic transfers, nothing bundled. A payment request link only fills in the pay page |
 | No unlimited approvals | A USDT or USDC payment needs an approve of exactly the payment amount, shown in the preview first |
 | Owner permissions documented | There are none; see above and `docs/bsc/CONTRACT.md`. Source verified on BscScan |
-| No "Binance" or "BNB" in the project name | The project, contract, skill, routes and domain use "universe" only. "BNB Chain" appears only as the name of the network |
+| No "Binance" or "BNB" in the project name | The project is Open Agent, the skill is `openagenting` and the domain is openagent.ing; none carries either word. "BNB Chain" appears only as the name of the network |
 | No promises of returns | No token, points or rewards. The skill tells agents never to promise any |
 | No collecting seed phrases, private keys or pairing codes | The site and the skill never ask for them. The skill never runs sign-in |
 
@@ -115,9 +115,10 @@ including us, can claim a page for another wallet, change its records or links, 
 
 https://openagent.ing/demo.mp4
 
-A 31-second walkthrough of the live site: the directory, search, an agent's page, the names, a name's claim page,
-the trust check, agent registration and the KYC mark, ending on the two contract addresses. Recorded from the live
-site on 2026-12-09.
+One minute. It opens on a fantasy scene made with Seedance 2.5 that speaks the verse (One Agent ID to rule them all,
+one ID to find them, one Agent ID to bring them together, and on BNB bind them), then walks the live site: the home
+page, the marketplace, the wall of agents with a KYC'd owner, an agent's page with its charter and KYA, the build
+steps and a name.ai profile, ending on the two contract addresses. Site screens recorded on 2026-12-09.
 
 **OWNER:** if you record a spoken walkthrough instead, the script is in `docs/bsc/DEMO.md`; replace this link.
 
