@@ -42,9 +42,13 @@ async function scan(client: Reader): Promise<AgentIdName[]> {
     const parts = await Promise.all(
       ranges.map(([fromBlock, toBlock]) => client.getLogs({ address: AGENT_ID, fromBlock, toBlock, event: REGISTERED }).catch(() => null)),
     )
-    for (const part of parts) {
+    for (const [i, part] of parts.entries()) {
       // A range the RPC refuses ends the scan: everything newer is already in.
-      if (!part) break scanning
+      if (!part) {
+        // The newest range refused is a failed read, not an empty registry: say so instead of caching "no names".
+        if (to === latest && i === 0) throw new Error('The Agent ID registry logs could not be read')
+        break scanning
+      }
       logs.push(...(part as Log[]))
     }
     to = ranges.at(-1)![0] - 1n

@@ -66,6 +66,20 @@ describe('recentAgentIds', () => {
     expect(names).toHaveLength(MAX_NAMES)
     expect(names[0]!.handle).toBe('n100000x199')
   })
+
+  it('fails, and is not cached, when even the newest range is refused', async () => {
+    let refuse = true
+    const { client } = fakeDeps({
+      latest: 100_000n,
+      getLogs: async ({ toBlock }) => {
+        if (refuse) throw new Error('rate limited')
+        return toBlock === 100_000n ? [registered('alice', 99_999n)] : []
+      },
+    })
+    await expect(recentAgentIds(client)).rejects.toThrow('could not be read')
+    refuse = false
+    expect((await recentAgentIds(client)).map((n) => n.handle)).toEqual(['alice'])
+  })
 })
 
 describe('handlesOf', () => {
