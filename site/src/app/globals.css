@@ -2018,6 +2018,8 @@ header.site-header nav a:hover { color: var(--text); }
   header.site-header nav a { flex: 0 0 auto; padding: 8px 0; }
   header.site-header nav a:last-child { padding-right: 40px; }
   .names-more > summary { padding: 14px 0; }
+  .site-footer a { display: inline-block; padding: 6px 0; }
+  .header-account > a { padding: 9px 0; }
 }
 .names-more { margin-top: 18px; }
 .names-more > summary { cursor: pointer; padding: 12px 0; color: var(--accent); font-size: 14px; }

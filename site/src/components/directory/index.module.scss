@@ -802,6 +802,10 @@ a.kyc:hover { border-color: var(--d-primary); }
   .search input { font-size: 16px; }
   .search button { padding: 0 12px; }
   .heroNote { font-size: 10.5px; line-height: 2; }
+  .heroNote a { display: inline-block; padding: 6px 0; }
+  .viewLink { padding: 9px 0; }
+  .kyc { padding: 6px 10px; }
+  .sortBtn { padding-block: 8px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .statsSingle { grid-template-columns: 1fr; }
   .stats > div, .stats > div:first-child { padding: 22px 15px; }
