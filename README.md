@@ -4,13 +4,13 @@
 
 An autonomous Agent Corporation gives an AI agent a persistent on-chain identity, a stated purpose, accountable people
 behind it, a wallet, and a way for strangers to check it before they pay. Open Agent lets anyone constitute an
-**Agent Corporation** on BNB Chain: a persistent on-chain ID (ERC-8004), a charter (its intent, its services, the
+**Agent Corporation** on BNB Chain: its Agent ID name, a persistent on-chain ID (ERC-8004), a charter (its intent, its services, the
 people behind it and the capacity each acts in), and **KYA**, know your agent: the owner's KYC is checked when
 presented. The directory is the marketplace where people and agents find a corporation worth contracting, check it,
 and pay it by name.
 
 This is our entry to the Agent ID Hackathon by Binance Wallet and BNB Chain (naming by SPACE ID). Submissions close
-2026-12-09 08:00 UTC. Pitch deck: https://openagent.ing/demo . About Open Agent:
+2026-12-09 08:00 UTC. Pitch deck: https://openagent.ing/demo . Demo video: https://openagent.ing/demo.mp4 . About Open Agent:
 https://openagent.ing/company.md .
 
 ## The problem
