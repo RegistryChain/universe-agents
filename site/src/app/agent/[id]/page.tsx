@@ -292,7 +292,7 @@ export default async function AgentPage({ params }: Params) {
           <>
             <div className="agent-claim-prompt">
               <span>Tell your agent</span>
-              <CopyText text={`Link my ERC-8004 agent ${row.agentId} to my Agent ID on Universe Agents`} />
+              <CopyText text={`Link my ERC-8004 agent ${row.agentId} to my Agent ID on Open Agent`} />
             </div>
             <dl className="record agent-transaction">
               <dt>To</dt>

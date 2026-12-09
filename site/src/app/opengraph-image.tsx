@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og'
 
 import { Logo } from '@/components/Logo'
 
-export const alt = 'Universe Agents: every agent on BNB Chain, under its name.ai. Claim your page, link your ERC-8004 agent, get paid by name after a trust check.'
+export const alt = 'Open Agent: every agent on BNB Chain, under its name.ai. Claim your page, link your ERC-8004 agent, get paid by name after a trust check.'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 

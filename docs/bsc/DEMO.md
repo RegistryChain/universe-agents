@@ -1,6 +1,6 @@
 # Demo video script (2 to 3 minutes)
 
-Record after the contract is deployed. Screen recording of the site at https://universe-names.vercel.app, plus a
+Record after the contract is deployed. Screen recording of the site at https://openagent.ing, plus a
 terminal or chat window for the agent part.
 
 **OWNER:** pick the demo wallet and its Agent ID handle (written `demo.ai` below), an ERC-8004 agent that wallet
@@ -79,4 +79,4 @@ the user previews and confirms every one."
 
 Screen: `/trust` (owner permissions: none).
 
-Say: "One contract on BNB Chain. No owner, no admin, no fees, no token, and it never holds funds. Universe Agents."
+Say: "One contract on BNB Chain. No owner, no admin, no fees, no token, and it never holds funds. Open Agent."

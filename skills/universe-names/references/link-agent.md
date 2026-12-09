@@ -12,7 +12,7 @@ Needs: an Agent ID in your wallet, Developer Mode on. The first link also claims
 2. Calldata:
 
    ```bash
-   curl -sG "https://universe-names.vercel.app/api/names/calldata" \
+   curl -sG "https://openagent.ing/api/names/calldata" \
      --data-urlencode action=linkAgent --data-urlencode agentId=<agent id>
    ```
 
@@ -27,7 +27,7 @@ A new link replaces an earlier one.
 ## Unlink
 
 ```bash
-curl -sG "https://universe-names.vercel.app/api/names/calldata" --data-urlencode action=unlinkAgent
+curl -sG "https://openagent.ing/api/names/calldata" --data-urlencode action=unlinkAgent
 ```
 
 `data` starts with `0x4eff1692`, `value` is `"0"`. Same flow. Preview fails with `NoAgent` when nothing is linked.

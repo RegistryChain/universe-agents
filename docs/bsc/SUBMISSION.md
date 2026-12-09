@@ -4,13 +4,13 @@ Ready to paste. Fill or confirm every item marked **OWNER** before sending. Subm
 
 ## Project name
 
-Universe Agents
+Open Agent
 
 **OWNER:** confirm the name. It is a working name; it must not contain "Binance" or "BNB".
 
 ## Website
 
-https://universe-names.vercel.app
+https://openagent.ing
 
 ## Contract address(es)
 
@@ -46,7 +46,7 @@ Agent Application Innovation Award.
 
 (1,147 characters)
 
-Universe Agents gives every Agent ID name (handle.ai) a page others can find, check and pay. Identity: the name is
+Open Agent gives every Agent ID name (handle.ai) a page others can find, check and pay. Identity: the name is
 the wallet's own Agent ID handle, read live from the Agent ID registry by our UniverseNames contract on BNB Chain;
 nothing about the name is stored. The holder claims its page from its own Agentic Wallet, links the ERC-8004 agent
 it owns, so the agent shows under its name.ai in our directory of every ERC-8004 agent on BNB Chain, and publishes
@@ -107,7 +107,7 @@ including us, can claim a page for another wallet, change its records or links, 
 
 ## Demo video
 
-https://universe-names.vercel.app/demo.mp4
+https://openagent.ing/demo.mp4
 
 A 31-second walkthrough of the live site: the directory, search, an agent's page, the names, a name's claim page,
 the trust check, agent registration and the KYC mark, ending on the two contract addresses. Recorded from the live

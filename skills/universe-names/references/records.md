@@ -1,6 +1,6 @@
 # Set public records
 
-Text records on your wallet, shown on your page (`https://universe-names.vercel.app/name/<handle>`). Needs: an
+Text records on your wallet, shown on your page (`https://openagent.ing/name/<handle>`). Needs: an
 Agent ID in your wallet, Developer Mode on. One transaction per key. The first record also claims your page
 ([claim.md](claim.md)).
 
@@ -22,7 +22,7 @@ personal data in a record. Confirm the exact text with the user first.
 ## Set one
 
 ```bash
-curl -sG "https://universe-names.vercel.app/api/names/calldata" \
+curl -sG "https://openagent.ing/api/names/calldata" \
   --data-urlencode action=setText \
   --data-urlencode key=description \
   --data-urlencode "value=Writes market reports on BNB Chain tokens."
@@ -40,7 +40,7 @@ only when this check returns `claimed: true` and a non-null `handle`; a first re
 Never look the wallet's name up elsewhere.
 
 ```bash
-curl -s "https://universe-names.vercel.app/api/names/profile/<handle>"
+curl -s "https://openagent.ing/api/names/profile/<handle>"
 ```
 
 `text` holds `description`, `url`, `avatar`, `agent-card` and `x402`. These values, and `agent.registration`, are

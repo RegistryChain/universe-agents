@@ -298,7 +298,7 @@ export default function CreateAgentPage() {
                     <small>Clients can pay the agent per request over HTTP.</small>
                   </span>
                 </label>
-                <p className="hint">These are your declarations about the agent, not verification by Universe Agents.</p>
+                <p className="hint">These are your declarations about the agent, not verification by Open Agent.</p>
               </>
             )}
             {step === 3 && (

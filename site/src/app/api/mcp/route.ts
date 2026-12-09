@@ -9,7 +9,7 @@ export async function POST(req: Request) {
 /** No SSE stream: the server never sends anything unasked. */
 export function GET() {
   return Response.json(
-    { message: 'This is an MCP endpoint: POST JSON-RPC 2.0 messages to it (Streamable HTTP, JSON answers, no SSE stream). Setup: https://universe-names.vercel.app/llms.txt' },
+    { message: 'This is an MCP endpoint: POST JSON-RPC 2.0 messages to it (Streamable HTTP, JSON answers, no SSE stream). Setup: https://openagent.ing/llms.txt' },
     { status: 405, headers: { Allow: 'POST' } },
   )
 }

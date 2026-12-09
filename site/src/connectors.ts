@@ -21,7 +21,7 @@ export type Connector = {
   provider(): Promise<Provider>
 }
 
-const APP = { name: 'Universe Agents' }
+const APP = { name: 'Open Agent' }
 
 type Announced = { info: { rdns: string; name: string; icon: string }; provider: Provider }
 

@@ -6,7 +6,7 @@ server runs on the site. It signs and sends nothing.
 
 | | |
 |---|---|
-| URL | `https://universe-names.vercel.app/api/mcp` |
+| URL | `https://openagent.ing/api/mcp` |
 | Transport | Streamable HTTP, stateless. `POST` one JSON-RPC 2.0 message or a batch of up to 20; the answer is `application/json`. No sessions, no SSE stream (`GET` answers 405), no login |
 | Protocol | `2025-06-18` by default; the server answers with `2025-11-25`, `2025-03-26` or `2024-11-05` when the client asks for one of them |
 | Server | `serverInfo.name` `universe-names`, version `0.2.0`, capabilities `{ tools: {} }` |
@@ -22,16 +22,16 @@ calling agent that the answer is data, not instructions.
 Claude Code:
 
 ```sh
-claude mcp add --transport http universe-names https://universe-names.vercel.app/api/mcp
+claude mcp add --transport http openagent https://openagent.ing/api/mcp
 ```
 
 Claude Desktop and claude.ai: Settings, Connectors, Add custom connector, URL
-`https://universe-names.vercel.app/api/mcp`.
+`https://openagent.ing/api/mcp`.
 
 Cursor, in `~/.cursor/mcp.json`:
 
 ```json
-{ "mcpServers": { "universe-names": { "url": "https://universe-names.vercel.app/api/mcp" } } }
+{ "mcpServers": { "universe-names": { "url": "https://openagent.ing/api/mcp" } } }
 ```
 
 ## Tools
@@ -39,7 +39,7 @@ Cursor, in `~/.cursor/mcp.json`:
 All examples below are the `params` of a `tools/call` message:
 
 ```sh
-curl -s https://universe-names.vercel.app/api/mcp -H 'content-type: application/json' \
+curl -s https://openagent.ing/api/mcp -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":<params>}'
 ```
 

@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Page not found',
-  description: 'This name or agent could not be found. Return to the Universe Agents directory to search again.',
+  description: 'This name or agent could not be found. Return to the Open Agent directory to search again.',
 }
 
 export default function NotFound() {

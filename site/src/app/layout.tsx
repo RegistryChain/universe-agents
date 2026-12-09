@@ -15,8 +15,8 @@ const heading = Inter({ subsets: ['latin'], variable: '--font-heading' })
 const mono = Roboto_Mono({ subsets: ['latin'], variable: '--font-mono' })
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://universe-names.vercel.app'),
-  title: { default: 'Universe Agents · every agent on BNB Chain, under its name.ai', template: '%s · Universe Agents' },
+  metadataBase: new URL('https://openagent.ing'),
+  title: { default: 'Open Agent · every agent on BNB Chain, under its name.ai', template: '%s · Open Agent' },
   description:
     'The directory of ERC-8004 agents on BNB Chain. An Agent ID holder claims its page, links its agent and is paid by its own name.ai, after a trust check anyone can run.',
 }
@@ -27,10 +27,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <WalletProvider>
           <header className="site-header">
-            <Link aria-label="Universe Agents home" className="logo" href="/">
+            <Link aria-label="Open Agent home" className="logo" href="/">
               <Logo />
               <span>
-                universe<em> agents</em>
+                open<em>agent</em>
               </span>
             </Link>
             <nav aria-label="Main navigation">
@@ -58,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             )}
             <a href="/llms.txt">llms.txt</a>
             <span>
-              MCP: <code>https://universe-names.vercel.app/api/mcp</code>
+              MCP: <code>https://openagent.ing/api/mcp</code>
             </span>
           </footer>
         </WalletProvider>

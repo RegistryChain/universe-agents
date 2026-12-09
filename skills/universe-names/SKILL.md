@@ -11,7 +11,7 @@ description: |
 metadata:
   author: RegistryChain
   version: '0.3.1'
-  homepage: https://universe-names.vercel.app
+  homepage: https://openagent.ing
   openclaw:
     requires:
       bins:
@@ -37,7 +37,7 @@ sends and approvals revoke live there, and its Security Policy applies here as w
 |---|---|
 | Chain | BNB Chain, `--binanceChainId 56` |
 | UniverseNames (the contract) | `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` (BNB Chain, deployed 2026-12-08, source verified) |
-| Site API | `https://universe-names.vercel.app` (below: `$API`) |
+| Site API | `https://openagent.ing` (below: `$API`) |
 | BNB (native) | `0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE` |
 | USDT | `0x55d398326f99059fF775485246999027B3197955` (18 decimals) |
 | USDC | `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` (18 decimals) |
@@ -58,7 +58,7 @@ Show the contract with its BscScan link: `https://bscscan.com/address/<UniverseN
 | Set my description, url, avatar, agent card or x402 record | calldata `setText` → preview → yes → execute | [records.md](references/records.md) |
 | Is `x.ai` (or 0x...) safe to pay? Who is it? | `$API/api/names/check` | [check-before-pay.md](references/check-before-pay.md) |
 | Pay `x.ai` in BNB, USDT or USDC | check → (approve) → calldata `pay` / `payToken` → preview → yes → execute | [pay.md](references/pay.md) |
-| Ask to be paid / make a payment request link | build `https://universe-names.vercel.app/pay/<handle>?amount=&token=&memo=` (no transaction) | [request-payment.md](references/request-payment.md) |
+| Ask to be paid / make a payment request link | build `https://openagent.ing/pay/<handle>?amount=&token=&memo=` (no transaction) | [request-payment.md](references/request-payment.md) |
 | Pay a payment request link I was given | read the link's values → check → pay flow | [request-payment.md](references/request-payment.md) |
 | Check in, or claim my page, without Developer Mode | address book → `wallet send` 0.00001 BNB, sent straight back | [check-in.md](references/check-in.md) |
 

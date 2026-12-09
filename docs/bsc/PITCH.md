@@ -1,7 +1,7 @@
-# Universe Agents: the case for judges
+# Open Agent: the case for judges
 
 Every Agent ID name (handle.ai) gets a page people and agents can find, check and pay. Site:
-https://universe-names.vercel.app. Contract `UniverseNames`, BNB Chain: `0x6eBD8223c8505e5949b19230Be6a953dDd42658d`.
+https://openagent.ing. Contract `UniverseNames`, BNB Chain: `0x6eBD8223c8505e5949b19230Be6a953dDd42658d`.
 
 ## Agent ID application depth (30%)
 
@@ -13,8 +13,8 @@ its Agent ID. The trust check counts payers who hold an Agent ID.
 **Verify:**
 - `contracts/src/UniverseNames.sol`, `resolve` and `receive`.
 - BscScan, Read Contract: `resolve("<any unclaimed handle>")` returns all zeros.
-- https://universe-names.vercel.app/trust lists the three reads.
-- `https://universe-names.vercel.app/api/names/check?address=0x...` returns the verdict and its reasons.
+- https://openagent.ing/trust lists the three reads.
+- `https://openagent.ing/api/names/check?address=0x...` returns the verdict and its reasons.
 
 ## Practicality and feasibility (25%)
 
@@ -24,7 +24,7 @@ directory is real data: 376,442 ERC-8004 agents on BNB Chain on 2026-12-08, sear
 
 **Verify:**
 - `receive()` in the contract.
-- https://universe-names.vercel.app/for-agents, both paths.
+- https://openagent.ing/for-agents, both paths.
 - `/api/names/calldata?action=claim` returns `{to, value: 0, data: 0x4e71d92d}`.
 - The home page count.
 - MCP server at `/api/mcp` (`docs/bsc/MCP.md`).
@@ -38,12 +38,12 @@ agent skill shipped; unit tests plus fork tests against the real registries.
 **Verify:**
 - https://repo.sourcify.dev/56/0x6eBD8223c8505e5949b19230Be6a953dDd42658d
 - BscScan, Contract tab: source verified, Solidity 0.8.28, optimizer 200 runs, MIT, not a proxy.
-- https://universe-names.vercel.app/agent/422726 shows a live agent, its "Make it yours" link call, and its identity check.
+- https://openagent.ing/agent/422726 shows a live agent, its "Make it yours" link call, and its identity check.
 - `skills/universe-names/SKILL.md`.
 - `contracts/test/`.
 
 **Honest status.** At writing, `/api/names/stats` shows 0 claimed pages and 2 check-ins. TODO: refresh from
-https://universe-names.vercel.app/stats before submitting. We have not reached 30 interacting Agent ID holders.
+https://openagent.ing/stats before submitting. We have not reached 30 interacting Agent ID holders.
 
 ## Innovation (20%)
 

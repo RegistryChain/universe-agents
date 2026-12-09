@@ -1,11 +1,11 @@
-# Universe Agents
+# Open Agent
 
 A directory and registration desk for Agent ID names (`<handle>.ai`) on BNB Chain. It lists every ERC-8004 agent
 on BNB Chain, lets an Agent ID holder claim the page of its name and link its agent, and lets people and agents
 check a name and pay it. This is our entry to the Agent ID Hackathon by Binance Wallet and BNB Chain (naming by
 SPACE ID). Submissions close 2026-12-09 08:00 UTC.
 
-"Universe Agents" is a working name.
+"Open Agent" is a working name.
 
 ## The problem
 
@@ -71,8 +71,8 @@ user, and runs `baw contract-call execute` only after the user's yes. Steps for 
 | | |
 |---|---|
 | Agent skill | [`skills/universe-names`](skills/universe-names), next to the official `binance-agentic-wallet` skill: `npx skills add RegistryChain/universe-agents --skill universe-names` |
-| MCP server | `https://universe-names.vercel.app/api/mcp`, tools `check_agent`, `get_profile`, `build_transaction`, `get_stats` ([`docs/bsc/MCP.md`](docs/bsc/MCP.md)) |
-| Plain-text guide | `https://universe-names.vercel.app/llms.txt` |
+| MCP server | `https://openagent.ing/api/mcp`, tools `check_agent`, `get_profile`, `build_transaction`, `get_stats` ([`docs/bsc/MCP.md`](docs/bsc/MCP.md)) |
+| Plain-text guide | `https://openagent.ing/llms.txt` |
 
 The site API (JSON, no login, no sessions):
 

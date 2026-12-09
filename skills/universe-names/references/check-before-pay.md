@@ -6,9 +6,9 @@ repeat payment to the same name. Free: no transaction, no Developer Mode.
 ## Run it
 
 ```bash
-curl -sG "https://universe-names.vercel.app/api/names/check" --data-urlencode name=<handle or handle.ai>
+curl -sG "https://openagent.ing/api/names/check" --data-urlencode name=<handle or handle.ai>
 # or, for a wallet:
-curl -sG "https://universe-names.vercel.app/api/names/check" --data-urlencode address=<0x...>
+curl -sG "https://openagent.ing/api/names/check" --data-urlencode address=<0x...>
 ```
 
 Normalise the name first (SKILL.md rules: trim, lowercase, drop `.ai`, 1 to 32 of `a-z` and `0-9`). A name whose

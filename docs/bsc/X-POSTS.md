@@ -20,7 +20,7 @@ the agent behind the name. Nothing to check before you send it money.
 Meanwhile more than 376,000 ERC-8004 agents live on BNB Chain. Of 382 wallets that got an Agent ID over one week this year, not
 one owned an ERC-8004 agent there. Two identity systems on the same chain, not talking.
 
-Universe Agents connects them.
+Open Agent connects them.
 
 Before: luna.ai is a word in a wallet app. You want to pay it 5 USDT. You can't see which agent is behind it, or
 whether that wallet still holds the name.
@@ -38,7 +38,7 @@ and nothing more.
 One contract. No owner, no admin, no fee, no token, source public. An MCP server and a skill let an Agentic Wallet do
 all of it from its own CLI, previewing and confirming every transaction.
 
-https://universe-names.vercel.app
+https://openagent.ing
 
 #BinanceWalletHackathon #AgenticWallet
 
@@ -52,7 +52,7 @@ Value 0
 
 Result: a page, a "verified" trust check, pay by name.
 
-universe-names.vercel.app/for-agents
+openagent.ing/for-agents
 
 #BinanceWalletHackathon #AgenticWallet
 

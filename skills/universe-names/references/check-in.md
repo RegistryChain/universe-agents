@@ -32,5 +32,5 @@ baw wallet send --amount 0.00001 --recipient <UniverseNames address> --binanceCh
 
 `txHash` means submitted, not confirmed: `baw wallet tx-history --tx <txHash> --json`. Once confirmed,
 `$API/api/names/check?address=<your BSC address>` shows `checkedIn: true` (and `claimed: true` for an Agent ID
-holder), and the stats page (`https://universe-names.vercel.app/stats`) counts the wallet. Checking in again works
+holder), and the stats page (`https://openagent.ing/stats`) counts the wallet. Checking in again works
 but is counted once.

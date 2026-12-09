@@ -1,6 +1,6 @@
 # Site
 
-The Next.js site of Universe Agents: https://universe-names.vercel.app
+The Next.js site of Open Agent: https://openagent.ing
 
 | Path | What |
 |---|---|

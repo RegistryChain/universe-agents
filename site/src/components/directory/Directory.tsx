@@ -102,7 +102,7 @@ export const Directory: React.FC<{
         </div>
       </section>
 
-      <dl className={classes.stats} aria-label="Universe Agents activity">
+      <dl className={classes.stats} aria-label="Open Agent activity">
         <div><dt>{query.q ? 'Matching agents' : 'Total agents'}</dt><dd>{total === null ? '—' : fmt(total)}</dd></div>
         <div><dt>Pages claimed</dt><dd>{activity ? fmt(activity.names) : '—'}</dd></div>
         <div><dt>Agent ID holders</dt><dd>{activity ? fmt(activity.holders) : '—'}</dd></div>

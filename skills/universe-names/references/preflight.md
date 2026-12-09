@@ -38,7 +38,7 @@ use extends it; enabling is refused above the Developer Mode balance cap (`35180
 ## 4. What the chain says about this wallet
 
 ```bash
-curl -s "https://universe-names.vercel.app/api/names/check?address=<your BSC address>"
+curl -s "https://openagent.ing/api/names/check?address=<your BSC address>"
 ```
 
 - `holdsAgentId`: the on-chain answer (Agent ID `balanceOf > 0`). This decides what the contract allows.

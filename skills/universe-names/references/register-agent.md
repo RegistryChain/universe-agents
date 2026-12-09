@@ -29,7 +29,7 @@ The file names no Agent ID name: linking it ([link-agent.md](link-agent.md)) is 
 ## 3. Get the calldata
 
 ```bash
-curl -sG "https://universe-names.vercel.app/api/names/calldata" \
+curl -sG "https://openagent.ing/api/names/calldata" \
   --data-urlencode action=registerAgent --data-urlencode holder=<your BSC address> \
   --data-urlencode "name=<name>" --data-urlencode "description=<description>" \
   --data-urlencode "image=<https image, or leave this line out>" --data-urlencode "url=<https url, or leave this line out>"
@@ -70,7 +70,7 @@ Follow "Every transaction: the one flow" in [SKILL.md](../SKILL.md), with these 
 Once `baw wallet tx-history --tx <txHash> --json` shows the transaction confirmed:
 
 ```bash
-curl -s "https://universe-names.vercel.app/api/names/registered?tx=<txHash>"
+curl -s "https://openagent.ing/api/names/registered?tx=<txHash>"
 ```
 
 - `200 { "agentId": "123", "owner": "0x..." }`: `owner` must equal your BSC address; if not, stop and show it.

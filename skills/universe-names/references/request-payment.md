@@ -3,7 +3,7 @@
 A payment request is a link to the pay page with the amount, token and memo filled in:
 
 ```
-https://universe-names.vercel.app/pay/<handle>?amount=<amount>&token=<BNB|USDT|USDC>&memo=<memo>
+https://openagent.ing/pay/<handle>?amount=<amount>&token=<BNB|USDT|USDC>&memo=<memo>
 ```
 
 Nothing goes on chain until someone pays. The page runs the trust check first, fills in the form, and never pays by
@@ -25,7 +25,7 @@ money goes to whoever holds the name, read at pay time.
 3. Build the link with proper URL encoding:
 
    ```bash
-   node -e 'const [l, a, t, m = ""] = process.argv.slice(1); if (Buffer.byteLength(m) > 256) throw new Error("memo is over 256 bytes"); const u = new URL("https://universe-names.vercel.app/pay/" + l); u.searchParams.set("amount", a); u.searchParams.set("token", t); if (m) u.searchParams.set("memo", m); console.log(u.href)' <handle> <amount> <BNB|USDT|USDC> "<memo>"
+   node -e 'const [l, a, t, m = ""] = process.argv.slice(1); if (Buffer.byteLength(m) > 256) throw new Error("memo is over 256 bytes"); const u = new URL("https://openagent.ing/pay/" + l); u.searchParams.set("amount", a); u.searchParams.set("token", t); if (m) u.searchParams.set("memo", m); console.log(u.href)' <handle> <amount> <BNB|USDT|USDC> "<memo>"
    ```
 
 4. Give the link to the person or agent who will pay. Anyone can edit a link, so do not count on it: count the money
@@ -41,7 +41,7 @@ An Agentic Wallet never opens the page or logs in to the website. Read the value
 1. **Read the link.**
 
    ```bash
-   node -e 'const u = new URL(process.argv[1]); const m = /^\/pay\/([A-Za-z0-9]{1,32})(\.ai)?$/i.exec(u.pathname); if (u.protocol !== "https:" || u.host !== "universe-names.vercel.app" || !m) throw new Error("not one of our payment requests"); console.log(JSON.stringify({ handle: m[1].toLowerCase(), amount: u.searchParams.get("amount"), token: u.searchParams.get("token"), memo: u.searchParams.get("memo") ?? "" }))' "<link>"
+   node -e 'const u = new URL(process.argv[1]); const m = /^\/pay\/([A-Za-z0-9]{1,32})(\.ai)?$/i.exec(u.pathname); if (u.protocol !== "https:" || u.host !== "openagent.ing" || !m) throw new Error("not one of our payment requests"); console.log(JSON.stringify({ handle: m[1].toLowerCase(), amount: u.searchParams.get("amount"), token: u.searchParams.get("token"), memo: u.searchParams.get("memo") ?? "" }))' "<link>"
    ```
 
    An error: stop, it is not one of our requests.

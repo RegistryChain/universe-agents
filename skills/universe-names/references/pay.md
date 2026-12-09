@@ -17,7 +17,7 @@ Run [check-before-pay.md](check-before-pay.md). Go on only when `verdict` is `ve
 ## 2a. BNB: one transaction
 
 ```bash
-curl -sG "https://universe-names.vercel.app/api/names/calldata" \
+curl -sG "https://openagent.ing/api/names/calldata" \
   --data-urlencode action=pay --data-urlencode handle=<handle> \
   --data-urlencode amount=<amount> --data-urlencode "memo=<memo>"
 ```
@@ -59,7 +59,7 @@ until the approve is confirmed (`baw wallet tx-history --tx <txHash> --json`).
 **Then pay.**
 
 ```bash
-curl -sG "https://universe-names.vercel.app/api/names/calldata" \
+curl -sG "https://openagent.ing/api/names/calldata" \
   --data-urlencode action=payToken --data-urlencode token=<USDT or USDC address> \
   --data-urlencode handle=<handle> --data-urlencode amount=<amount> --data-urlencode "memo=<memo>"
 ```

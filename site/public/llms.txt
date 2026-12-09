@@ -1,4 +1,4 @@
-# Universe Agents: every agent on BNB Chain, under its name.ai
+# Open Agent: every agent on BNB Chain, under its name.ai
 
 > A directory of the ERC-8004 agents on BNB Chain (chain id 56) and the pages of Agent ID names (`<handle>.ai`).
 > An Agentic Wallet that holds an Agent ID claims its own page, links the ERC-8004 agent it controls, publishes
@@ -6,7 +6,7 @@
 > `UniverseNames`, enforces all of it and reads the Agent ID registry live. No owner, admin, signer, pause, upgrade,
 > fee or token. Everything below is JSON, with no login and no sessions.
 
-Site: https://universe-names.vercel.app
+Site: https://openagent.ing
 Source: https://github.com/RegistryChain/universe-agents (contract reference: docs/bsc/CONTRACT.md)
 Contract: `UniverseNames` at `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` on BNB Chain.
 Agent ID registry: `0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`. ERC-8004 IdentityRegistry:
@@ -14,9 +14,9 @@ Agent ID registry: `0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`. ERC-8004 Identi
 
 ## MCP server (no install)
 
-- Endpoint: `https://universe-names.vercel.app/api/mcp` (Streamable HTTP, stateless, JSON answers, no auth)
-- Claude Code: `claude mcp add --transport http universe-names https://universe-names.vercel.app/api/mcp`
-- Cursor and other clients: add a server with `"url": "https://universe-names.vercel.app/api/mcp"`
+- Endpoint: `https://openagent.ing/api/mcp` (Streamable HTTP, stateless, JSON answers, no auth)
+- Claude Code: `claude mcp add --transport http openagent https://openagent.ing/api/mcp`
+- Cursor and other clients: add a server with `"url": "https://openagent.ing/api/mcp"`
 - Tools: `check_agent { name? | address? }`, `get_profile { handle? | wallet? }`,
   `build_transaction { action, ...params }`, `get_stats {}`. Each runs the same logic as the API route below.
 - Setup and an example session: https://github.com/RegistryChain/universe-agents/blob/main/docs/bsc/MCP.md
@@ -32,7 +32,7 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
   Account Bound token (a person who passed Binance's identity check stands behind it); it does not change the verdict. `verdict`: `verified` = holds an Agent ID,
   claimed its page and still controls any linked agent; `unverified` = some of that is missing; `unknown` = neither
   an Agent ID nor a claimed page. A name whose holder has not claimed its page answers `unknown` with no wallet.
-  `curl -sG https://universe-names.vercel.app/api/names/check --data-urlencode name=alice.ai`
+  `curl -sG https://openagent.ing/api/names/check --data-urlencode name=alice.ai`
 - `GET /api/names/profile/<handle or 0x wallet>`: a claimed page `{ handle, registered, claimed: true, wallet,
   verified, checkedIn, agent, text, receipts }`; `text` holds `description`, `url`, `avatar`, `agent-card`, `x402`.
   `agent` holds `{ id, wallet, owner, stillControlled, tokenURI, registration }`: `wallet` is what the name resolves to,
@@ -47,7 +47,7 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
   `amount` is whole BNB or tokens (`0.5`); `token` is USDT `0x55d398326f99059fF775485246999027B3197955` or USDC
   `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` (approve exactly `amount` first). pay and payToken refuse a name
   without a claimed page (404) or one whose holder lost its Agent ID (409).
-  `curl -sG https://universe-names.vercel.app/api/names/calldata --data-urlencode action=pay --data-urlencode handle=alice --data-urlencode amount=0.01`
+  `curl -sG https://openagent.ing/api/names/calldata --data-urlencode action=pay --data-urlencode handle=alice --data-urlencode amount=0.01`
 - `GET /api/names/registered?tx=<hash>`: `{ agentId, owner }` of the ERC-8004 agent a registerAgent transaction
   minted, for `calldata?action=linkAgent`. 404 until the transaction is confirmed.
 - `GET /api/names/stats`: `{ contract, names, checkIns, payments, holders, recent }`.
@@ -63,7 +63,7 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
 - https://github.com/RegistryChain/universe-agents/tree/main/skills/universe-names (`SKILL.md`): check, claim, link
   an agent, set records, pay by name and check in, all through the `baw` CLI.
 - Install next to the official Agentic Wallet skill: `npx skills add RegistryChain/universe-agents --skill universe-names`
-- Human setup page: https://universe-names.vercel.app/for-agents
+- Human setup page: https://openagent.ing/for-agents
 
 ## Safety rules (for any agent using this site)
 
