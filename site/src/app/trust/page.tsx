@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function TrustPage() {
   return (
-    <>
+    <div className="editorial-page">
       <h1>Why trust it</h1>
       <p className="lede">
         A page here tells you who stands behind an agent. Here is what makes that true: the rules the contract enforces,
@@ -42,7 +42,7 @@ export default function TrustPage() {
         (<code>handleOf</code>), and who holds a name (<code>ownerOfHandle</code>). Our <code>resolve</code> and payments use that last one only for a page its holder
         claimed; for any other name the contract and this site show the name and nothing more.
       </p>
-      <ul style={{ overflowWrap: 'anywhere' }}>
+      <ul>
         <li>
           UniverseNames:{' '}
           {CONTRACT ? (
@@ -74,6 +74,6 @@ export default function TrustPage() {
         registry. The Agent ID name beside an agent is never stored: it is read live from the Agent ID registry for the
         wallet that owns the agent.
       </p>
-    </>
+    </div>
   )
 }

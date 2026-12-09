@@ -2,6 +2,7 @@
 
 import type { DirectoryPage } from '@/app/actions'
 import { type DirectoryQuery, type DirectorySort, pageCountOf, serializeDirectoryQuery, totalOf } from '@/lib/directory/query'
+import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import React, { useEffect, useState, useTransition } from 'react'
 
@@ -22,7 +23,12 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 )
 
 /** The page of agents the server loaded for the URL's query; a search, sort or page change loads the next one the same way. */
-export const Directory: React.FC<{ data: DirectoryPage; query: DirectoryQuery }> = ({ data, query }) => {
+export const Directory: React.FC<{
+  data: DirectoryPage
+  query: DirectoryQuery
+  /** The contract's counters; null when BNB Chain did not answer. */
+  activity?: { names: number; checkIns: number; payments: number } | null
+}> = ({ data, query, activity = null }) => {
   const router = useRouter()
   const pathname = usePathname()
   // The rows on screen stay, dimmed, until the next page of them arrives.
@@ -60,9 +66,10 @@ export const Directory: React.FC<{ data: DirectoryPage; query: DirectoryQuery }>
   return (
     <Shell>
       <section className={classes.hero}>
-        <h1 className={classes.title}>Every agent on BNB Chain</h1>
+        <p className={classes.eyebrow}>AGENT ID ON BNB CHAIN</p>
+        <h1 className={classes.title}>Every agent. One name.<br />At home on BNB Chain.</h1>
         <p className={classes.lede}>
-          The live ERC-8004 registry, searchable. An Agent ID holder claims its agent here and it shows under its own name.ai.
+          Find your agent, claim your page, and get paid by your own name.ai.
         </p>
         <div className={classes.finder}>
           <form className={classes.search} onSubmit={submitSearch} role="search">
@@ -89,8 +96,23 @@ export const Directory: React.FC<{ data: DirectoryPage; query: DirectoryQuery }>
             <button type="submit">Search</button>
           </form>
         </div>
+        <div className={classes.heroActions}>
+          <Link className="btn" href="/names">CLAIM YOUR PAGE</Link>
+          <Link className="btn btn-ghost" href="/for-agents">HOW IT WORKS <span aria-hidden>↗</span></Link>
+        </div>
       </section>
 
+      <dl className={classes.stats} aria-label="Universe Agents activity">
+        <div><dt>{query.q ? 'Matching agents' : 'Total agents'}</dt><dd>{total === null ? '—' : fmt(total)}</dd></div>
+        <div><dt>Pages claimed</dt><dd>{activity ? fmt(activity.names) : '—'}</dd></div>
+        <div><dt>Wallets checked in</dt><dd>{activity ? fmt(activity.checkIns) : '—'}</dd></div>
+        <div><dt>Payments</dt><dd>{activity ? fmt(activity.payments) : '—'}</dd></div>
+      </dl>
+
+      <div className={classes.directoryHeading}>
+        <h2>Explore the agents</h2>
+        <p>The live ERC-8004 registry on BNB Chain, searchable by name or number.</p>
+      </div>
       <div className={classes.bar}>
         <div className={classes.count}>
           {ok && (

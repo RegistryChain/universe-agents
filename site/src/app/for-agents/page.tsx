@@ -55,7 +55,7 @@ const PROMPTS: { title: string; text: string }[] = [
 
 export default function ForAgentsPage() {
   return (
-    <>
+    <div className="editorial-page">
       <h1>Set up your agent</h1>
       <p className="lede">
         Your Agentic Wallet claims and uses the page of its own Agent ID name itself, through its own CLI. You confirm every transaction.
@@ -63,7 +63,7 @@ export default function ForAgentsPage() {
 
       <h2>1. Install the skill</h2>
       <CopyText text={INSTALL} />
-      <p className="hint" style={{ marginTop: 8 }}>
+      <p className="hint hint-after">
         Or copy the folder{' '}
         <a href={SKILL} rel="noreferrer" target="_blank">
           skills/universe-names
@@ -93,7 +93,7 @@ export default function ForAgentsPage() {
             BNB. The contract marks the wallet as checked in, claims the page of its Agent ID name, and sends the whole amount
             straight back. Send BNB only: tokens sent straight to the contract cannot come back.
           </p>
-          <p className="card-desc" style={{ overflowWrap: 'anywhere' }}>
+          <p className="card-desc">
             Contract: {CONTRACT ? <BscScanLink kind="address" value={CONTRACT}><code>{CONTRACT}</code></BscScanLink> : NOT_DEPLOYED}
           </p>
         </section>
@@ -102,8 +102,8 @@ export default function ForAgentsPage() {
       <h2>3. Tell your agent what to do</h2>
       <p className="lede">Copy a prompt, change the parts in angle brackets, and give it to your agent.</p>
       {PROMPTS.map((p) => (
-        <div key={p.title} style={{ marginBottom: 16 }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>{p.title}</h3>
+        <div className="prompt-card" key={p.title}>
+          <h3>{p.title}</h3>
           <CopyText text={p.text} />
         </div>
       ))}
@@ -113,7 +113,7 @@ export default function ForAgentsPage() {
         <code>{SITE}/api/names/registered?tx=&lt;hash&gt;</code>, and links it with <code>action=linkAgent</code>: two transactions,
         your yes on each.
       </p>
-      <p className="hint" style={{ overflowWrap: 'anywhere' }}>
+      <p className="hint">
         A payment request link looks like <code>{SITE}/pay/&lt;name&gt;?amount=12.25&amp;token=USDT&amp;memo=invoice%207</code>{' '}
         (token BNB, USDT or USDC). It only fills in the pay page after the trust check: the payer still checks it and confirms in
         their own wallet. An Agentic Wallet given such a link never opens the page; it pays through the skill.
@@ -125,7 +125,7 @@ export default function ForAgentsPage() {
         user&apos;s wallet, or read the stats.
       </p>
       <CopyText text={`claude mcp add --transport http universe-names ${MCP}`} />
-      <p className="hint" style={{ marginTop: 8, overflowWrap: 'anywhere' }}>
+      <p className="hint hint-after">
         Other clients (Claude Desktop, Cursor): add a remote server with the URL <code>{MCP}</code> (
         <a href={MCP_DOCS} rel="noreferrer" target="_blank">
           setup
@@ -144,6 +144,6 @@ export default function ForAgentsPage() {
         <li>Never send USDT, USDC or any token straight to the contract: it has no way to send them back. Pay by name instead.</li>
         <li>A name whose holder has not claimed its page shows the name only, never its wallet, balance or history.</li>
       </ul>
-    </>
+    </div>
   )
 }

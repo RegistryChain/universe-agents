@@ -26,14 +26,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html className={`${heading.variable} ${mono.variable}`} lang="en">
       <body>
         <WalletProvider>
-          <header>
+          <header className="site-header">
             <Link aria-label="Universe Agents home" className="logo" href="/">
               <Logo />
               <span>
                 universe<em> agents</em>
               </span>
             </Link>
-            <nav>
+            <nav aria-label="Main navigation">
               <Link href="/">Directory</Link>
               <Link href="/names">Names</Link>
               <Link href="/new">Register</Link>
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <WalletButton />
           </header>
           <main>{children}</main>
-          <footer>
+          <footer className="site-footer">
             <a href="https://github.com/RegistryChain/universe-agents" rel="noreferrer" target="_blank">
               Source on GitHub
             </a>
