@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CopyText } from '@/components/CopyText'
 import { CONTRACT } from '@/lib/bsc/config'
-import { loadDirectory } from '@/app/actions'
+import { loadDirectory, loadMarket } from '@/app/actions'
 import { Directory } from '@/components/directory/Directory'
 import { parseDirectoryQuery } from '@/lib/directory/query'
 import { stats } from '@/lib/bsc/stats'
@@ -26,14 +26,15 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function Home({ searchParams }: Props) {
   const raw = Object.fromEntries(Object.entries(await searchParams).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]))
   // The contract's own counters, beside the directory count; a failed read shows dashes rather than failing the page.
-  const [data, counters] = await Promise.all([
+  const [data, counters, market] = await Promise.all([
     loadDirectory(raw).catch(() => ({ kyc: [], names: {}, status: 'unavailable' as const })),
     read(stats),
+    loadMarket().catch(() => null),
   ])
   const activity = counters.ok ? { holders: counters.data.holders, names: counters.data.names, payments: counters.data.payments } : null
   return (
     <>
-      <Directory activity={activity} data={data} query={parseDirectoryQuery(raw)} />
+      <Directory activity={activity} data={data} market={market} query={parseDirectoryQuery(raw)} />
       <section className="home-section" aria-labelledby="capabilities-heading">
         <div className="marketing-heading">
           <h2 id="capabilities-heading">What you can do here</h2>

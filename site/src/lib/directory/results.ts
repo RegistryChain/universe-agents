@@ -78,11 +78,20 @@ const RANKED_INDEX = { 'erc8004__reputation.ratings.walletAvg': -1 }
  * shortcut: profiles are scored at read time over the newest POOL agents plus the rated ones, so an older agent
  * with a full profile is not in the list; store the score in the index (8004-sync) to rank all of them.
  */
-const featuredIds = unstable_cache(
-  async (): Promise<string[]> => {
+export type MarketSample = {
+  /** Agents read for these counts: the newest ones plus the rated ones. */
+  sample: number
+  /** Distinct owner or agent wallets among them that hold a Binance KYC token. */
+  checkedOwners: number
+  /** Agents among them with a chosen name and a picture no other agent uses. */
+  fullProfiles: number
+}
+
+const featured = unstable_cache(
+  async (): Promise<{ ids: string[]; stats: MarketSample | null }> => {
     const db = await database()
     if (!db) {
-      return []
+      return { ids: [], stats: null }
     }
     const col = db.collection(COLLECTION)
     const projection = Object.fromEntries(FEATURE_FIELDS.map((f) => [f, 1]))
@@ -98,6 +107,7 @@ const featuredIds = unstable_cache(
     // Owners and agent wallets that hold a Binance KYC token; a failed read only leaves that part of the score out.
     const kyc = await kycHolders(pool.flatMap((record) => [String(record.owner ?? ''), String(record.erc8004__agentWallet ?? '')])).catch(() => new Set<string>())
     const seen = new Set<string>()
+    const ownPictures = new Set<string>()
     const candidates = pool.flatMap((record): Candidate[] => {
       const id = String(record._id)
       if (seen.has(id)) {
@@ -106,6 +116,9 @@ const featuredIds = unstable_cache(
       seen.add(id)
       const row = mapDirectoryRow(record)
       const checked = kyc.has(row.owner.toLowerCase()) || kyc.has(row.agentWallet.toLowerCase())
+      if (profileScore(record) > 0) {
+        ownPictures.add(row.image)
+      }
       return [
         {
           id,
@@ -116,15 +129,26 @@ const featuredIds = unstable_cache(
         },
       ]
     })
-    return pickFeatured(candidates, (MAX_PAGE_INDEX + 1) * Math.max(...PER_PAGE_OPTIONS))
+    return {
+      ids: pickFeatured(candidates, (MAX_PAGE_INDEX + 1) * Math.max(...PER_PAGE_OPTIONS)),
+      stats: { checkedOwners: kyc.size, fullProfiles: ownPictures.size, sample: seen.size },
+    }
   },
-  ['directory-featured-v3'],
+  ['directory-featured-v4'],
   { revalidate: 600 },
 )
 
+/** Counts over the sample the default list is built from; null when it could not be read. */
+export async function getMarketSample(): Promise<MarketSample | null> {
+  return featured().then(
+    (f) => f.stats,
+    () => null,
+  )
+}
+
 /** One page of the default list, in its order; [] past its end or when it could not be built (the newest agents follow). */
 async function featuredPage(db: Db, query: DirectoryQuery): Promise<Record<string, unknown>[]> {
-  const ids = (await featuredIds().catch(() => [])).slice(query.page * query.limit, (query.page + 1) * query.limit)
+  const ids = (await featured().then((f) => f.ids, () => [] as string[])).slice(query.page * query.limit, (query.page + 1) * query.limit)
   if (!ids.length) {
     return []
   }

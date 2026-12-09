@@ -3,7 +3,7 @@
 import { parseDirectoryQuery } from '@/lib/directory/query'
 import { kycHolders } from '@/lib/bsc/kyc'
 import { namesOf, type RowNames } from '@/lib/directory/names'
-import { type DirectoryResults, getDirectoryResults, getOwnedAgents } from '@/lib/directory/results'
+import { type DirectoryResults, getDirectoryResults, getMarketSample, getOwnedAgents, type MarketSample } from '@/lib/directory/results'
 
 /** `kyc`: the rows' owners and agent wallets (lowercase) that hold a Binance KYC token (BAB). */
 export type DirectoryPage = DirectoryResults & { names: RowNames; kyc: string[] }
@@ -26,4 +26,9 @@ async function withNames(results: DirectoryResults, more: string[] = []): Promis
   const wallets = results.rows.flatMap((r) => [r.owner, r.agentWallet])
   const [names, kyc] = await Promise.all([namesOf(wallets), kycHolders([...wallets, ...more]).catch(() => new Set<string>())])
   return { ...results, kyc: [...kyc], names }
+}
+
+/** What the marketplace's numbers are counted over: the newest corporations and the rated ones. */
+export async function loadMarket(): Promise<MarketSample | null> {
+  return getMarketSample()
 }
