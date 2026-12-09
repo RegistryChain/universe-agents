@@ -95,7 +95,8 @@ export const DirectoryTable: React.FC<{
                         <Link className={classes.nmName} href={href} prefetch={false}>
                           {row.name}
                         </Link>
-                        <span className={classes.mono}>#{row.agentId}</span>
+                        {/* The agent's own entity.id name is its ID; the bare number shows only when the index has no name for it. */}
+                        <span className={`${classes.mono} ${classes.entityId}`} title={row.entityId || undefined}>{row.entityId || `#${row.agentId}`}</span>
                       </div>
                     </div>
                   </td>

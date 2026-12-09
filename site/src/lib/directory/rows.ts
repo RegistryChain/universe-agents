@@ -9,10 +9,13 @@ export type DirectoryRow = {
   owner: string
   /** The agent's wallet when it differs from the owner, else ''. */
   agentWallet: string
+  /** The agent's own name under entity.id (resolves on ENS), or '' when the index has none. */
+  entityId: string
 }
 
 /** The fields the list pipeline projects; `mapDirectoryRow` reads nothing else. */
 export const DIRECTORY_ROW_FIELDS = [
+  'entityid',
   'name',
   'birthdate',
   'avatar',
@@ -74,6 +77,8 @@ export function mapDirectoryRow(record: Record<string, unknown>): DirectoryRow {
     image: rowImage(record),
     owner,
     agentWallet: agentWallet.toLowerCase() === owner.toLowerCase() ? '' : agentWallet,
+    // Database text shown as a name: only a plain lowercase host name passes.
+    entityId: /^[a-z0-9-]{1,80}(\.[a-z0-9-]{1,40}){1,4}$/.test(String(record.entityid ?? '')) ? String(record.entityid) : '',
   }
 }
 

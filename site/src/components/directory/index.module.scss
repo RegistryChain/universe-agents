@@ -815,3 +815,5 @@ a.kyc:hover { border-color: var(--d-primary); }
   .count { font-size: 12px; line-height: 1.8; }
   .count .muted { display: block; }
 }
+
+.entityId { display: block; max-width: min(46vw, 420px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

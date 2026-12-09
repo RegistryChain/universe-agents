@@ -51,12 +51,13 @@ describe('directory rows', () => {
       avatar: 'ipfs://bafy/cat.png',
       birthdate: '2026-12-08T17:30:36.000Z',
       erc8004__agentId: '422726',
+      entityid: 'neotrade-bsc-422726.ai.entity.id',
       erc8004__agentWallet: owner.toLowerCase(),
       name: ' NeoTrade ',
       owner,
     })
-    expect(row).toEqual({ agentId: '422726', agentWallet: '', formed: '2026-12-08', image: 'https://ipfs.filebase.io/ipfs/bafy/cat.png', name: 'NeoTrade', owner })
-    expect(mapDirectoryRow({ erc8004__agentId: 7, image: 'javascript:alert(1)', owner: 'not-an-address' })).toMatchObject({ image: '', name: 'Agent 7', owner: '' })
+    expect(row).toEqual({ agentId: '422726', agentWallet: '', entityId: 'neotrade-bsc-422726.ai.entity.id', formed: '2026-12-08', image: 'https://ipfs.filebase.io/ipfs/bafy/cat.png', name: 'NeoTrade', owner })
+    expect(mapDirectoryRow({ erc8004__agentId: 7, image: 'javascript:alert(1)', owner: 'not-an-address', entityid: '<b>x</b>.entity.id' })).toMatchObject({ entityId: '', image: '', name: 'Agent 7', owner: '' })
   })
 })
 

@@ -67,7 +67,7 @@ Researched 2026-12-09. Every quote below was copied from a source opened in this
 
 - Source: https://x.com/VitalikButerin/status/2020963864175657102 (long X post, 2026-02-09 20:51 UTC, section "Ethereum as an economic layer for AI-related interactions", which lists "ERC-8004, AI reputation ideas")
 - Check: opened the post on x.com in Chrome and read the post body from the page: "The goal here is to enable AIs to interact economically, which makes viable more decentralized AI architectures (as opposed to non-economic coordination between AIs that are all designed and run by one organization "in-house"). Economies not for the sake of economies, …". It matches the fxtwitter copy. The embed endpoint confirmed the author and date. Cut at both ends ("…"). This is the longest quote at 228 characters, under the 240 limit.
-- Photo: none. His X picture is an illustrated creature, not a photo.
+- Photo: `vitalik-buterin.jpg`, from Wikimedia Commons, "Vitalik Buterin TechCrunch London 2015 (cropped)" by John Phillips for TechCrunch, CC BY 2.0 (https://commons.wikimedia.org/wiki/File:Vitalik_Buterin_TechCrunch_London_2015_(cropped).jpg), cropped square to 400×400. The credit is shown under the section on the home page. His X picture is an illustrated creature, not a photo.
 
 ## 8. Brian Armstrong, Co-founder & CEO, Coinbase (2026-03-09)
 
