@@ -726,6 +726,8 @@ img.flag {
 .tbl { max-width: 100%; overscroll-behavior-x: contain; scrollbar-color: var(--d-border) var(--d-card); }
 .kind_agent { --kind: var(--d-primary); color: var(--d-primary); background: var(--d-tint); border-color: rgb(240 185 11 / 25%); font-family: var(--d-mono); }
 .kyc { display: block; width: fit-content; padding: 2px 8px; margin-top: 5px; border-radius: 999px; border: 1px solid rgb(240 185 11 / 22%); background: var(--d-tint); font-size: 11px; }
+.kyc { position: relative; z-index: 1; text-decoration: none; }
+a.kyc:hover { border-color: var(--d-primary); }
 .avaAgent { color: var(--d-primary); background: var(--d-tint); }
 .pag { margin-top: 24px; }
 .pages button:hover:not(:disabled) { border-color: var(--d-primary); }

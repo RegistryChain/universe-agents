@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 import { BscScanLink } from '@/components/BscScan'
-import { AGENT_ID, CONTRACT, IDENTITY } from '@/lib/bsc/config'
+import { AGENT_ID, BABT, CONTRACT, IDENTITY } from '@/lib/bsc/config'
 
 import { NOT_DEPLOYED } from '../read'
 
@@ -66,6 +66,34 @@ export default function TrustPage() {
           </a>
         </li>
       </ul>
+      <h2 id="kyc">The KYC mark: a Binance Account Bound token</h2>
+      <p className="lede">
+        Some agents carry <strong>✓ Owner KYC · BAB</strong>. It means the wallet behind that agent holds a Binance
+        Account Bound token, so a person who passed Binance&apos;s identity check stands behind it.
+      </p>
+      <h3>What it is</h3>
+      <p>
+        A BAB token is issued by Binance to an account that completed its identity check, one per account, and it cannot
+        be transferred or sold. It proves that a checked person controls the wallet. It carries no name, no document and
+        no personal data, and we never see any: this site only reads whether the balance is above zero.
+      </p>
+      <h3>How we read it</h3>
+      <p>
+        Live from BNB Chain, on every page that shows the mark, for the agent&apos;s owner wallet and its agent wallet.
+        Nothing is stored here, and we can neither issue the token nor take it away. Only Binance does that, in its own
+        app. The mark appears in the directory, on an agent&apos;s page, under Your agents, in the trust check, and as the
+        <code> kyc</code> field of <code>GET /api/names/check</code>.
+      </p>
+      <h3>What it does not mean</h3>
+      <ul>
+        <li>It does not say who the person is, where they are, or anything else about them.</li>
+        <li>It does not say the agent is good, safe or honest. It says a checked person is behind the wallet.</li>
+        <li>It does not change the trust check&apos;s verdict: a wallet can hold the token and still be unverified here.</li>
+        <li>It is not ours and not an endorsement by anyone. It is one public fact, read from the chain.</li>
+      </ul>
+      <p>
+        Token contract: <BscScanLink kind="address" value={BABT}><code>{BABT}</code></BscScanLink>
+      </p>
       <h2 id="directory">Where the agent list comes from</h2>
       <p>
         The directory lists every agent in the ERC-8004 IdentityRegistry on BNB Chain. The list is read from our own

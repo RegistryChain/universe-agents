@@ -26,9 +26,13 @@ export function CheckCard({ result, payable = false }: { result: CheckResult; pa
       <div className="name-row">
         <span className={v.className}>{v.text}</span>
         {result.kyc && (
-          <span className="pill pill-verified" title="This wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it.">
+          <Link
+            className="pill pill-verified"
+            href="/trust#kyc"
+            title="This wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it. No personal data is shown. Read live from BNB Chain. Click to read what the mark means."
+          >
             ✓ KYC · BAB token
-          </span>
+          </Link>
         )}
         <strong style={{ overflowWrap: 'anywhere' }}>{result.name ?? result.query}</strong>
       </div>

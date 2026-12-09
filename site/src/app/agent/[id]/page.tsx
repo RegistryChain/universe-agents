@@ -100,7 +100,15 @@ export default async function AgentPage({ params }: Params) {
                 <span aria-hidden>● </span>
                 {agent.active === null ? 'Registered' : agent.active ? 'Active' : 'Inactive'}
               </span>
-              {kycSource && <span className="record-badge record-active">✓ Owner KYC · BAB token</span>}
+              {kycSource && (
+                <Link
+                  className="record-badge record-active"
+                  href="/trust#kyc"
+                  title={`The ${kycSource}'s wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it. No personal data is shown. Read live from BNB Chain. Click to read what the mark means.`}
+                >
+                  ✓ Owner KYC · BAB token
+                </Link>
+              )}
               {handle && (
                 <>
                   <Link className="record-badge record-name" href={`/name/${encodeURIComponent(handle)}`}>
@@ -171,9 +179,14 @@ export default async function AgentPage({ params }: Params) {
             <dd>
               {kycSource ? `The ${kycSource} holds a Binance Account Bound token` : 'None found'}
               <small>
-                {kycSource
-                  ? "A person who passed Binance's identity check stands behind that wallet. Read live from BNB Chain."
-                  : 'Neither wallet holds a Binance Account Bound token.'}
+                {kycSource ? (
+                  <>
+                    A person who passed Binance&apos;s identity check stands behind that wallet, read live from BNB Chain.{' '}
+                    <Link href="/trust#kyc">What this means</Link>
+                  </>
+                ) : (
+                  'Neither wallet holds a Binance Account Bound token.'
+                )}
               </small>
             </dd>
           </div>

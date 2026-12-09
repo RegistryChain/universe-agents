@@ -39,7 +39,10 @@ export default function YourAgentsPage() {
       </p>
       {address && page?.kyc.includes(address.toLowerCase()) && (
         <p>
-          <span className="pill pill-verified">✓ KYC · BAB token</span> This wallet holds a Binance Account Bound token, so its agents show
+          <Link className="pill pill-verified" href="/trust#kyc" title="This wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it. Click to read what the mark means.">
+            ✓ KYC · BAB token
+          </Link>{' '}
+          This wallet holds a Binance Account Bound token, so its agents show
           the KYC mark and lead the directory.
         </p>
       )}

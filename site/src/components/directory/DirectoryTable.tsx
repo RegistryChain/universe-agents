@@ -122,13 +122,15 @@ export const DirectoryTable: React.FC<{
                       </div>
                     )}
                     {(kyc.includes(row.owner.toLowerCase()) || kyc.includes(row.agentWallet.toLowerCase())) && (
-                      <div
+                      <Link
                         className={classes.kyc}
-                        title="The owner's wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it."
+                        href="/trust#kyc"
+                        prefetch={false}
+                        title="This agent's wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it. No personal data is shown. Read live from BNB Chain. Click to read what the mark means."
                       >
                         <span aria-hidden>✓ </span>
                         Owner KYC · BAB
-                      </div>
+                      </Link>
                     )}
                   </td>
                   <td className={`${classes.right} ${classes.mono} ${classes.hideSm}`}>{row.formed || '—'}</td>
