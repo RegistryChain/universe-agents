@@ -10,6 +10,7 @@ export const FEATURE_FIELDS = [
   'image',
   'owner',
   'erc8004__agentId',
+  'erc8004__agentWallet',
   'erc8004__snapshot.metadata.image',
   'erc8004__snapshot.metadata.description',
   'erc8004__snapshot.metadata.services.endpoint',
@@ -21,7 +22,11 @@ export const FEATURE_FIELDS = [
   'erc8004__reputation.trust.ranked',
 ]
 
+/** `image` '' = not held to one agent per picture (an agent listed for its checked owner). */
 export type Candidate = { id: string; score: number; owner: string; image: string; platform: string }
+
+/** Points for an owner (or agent wallet) that holds a Binance KYC token; such an agent is listed even without a picture of its own. */
+export const KYC_POINTS = 4
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
@@ -82,10 +87,12 @@ export function pickFeatured(candidates: readonly Candidate[], max: number): str
     .sort((a, b) => b.score - a.score || a.newest - b.newest)
     .flatMap((c) => {
       const owned = owners.get(c.owner) ?? 0
-      if (images.has(c.image) || owned >= PER_OWNER) {
+      if ((c.image && images.has(c.image)) || owned >= PER_OWNER) {
         return []
       }
-      images.add(c.image)
+      if (c.image) {
+        images.add(c.image)
+      }
       owners.set(c.owner, owned + 1)
       const earlier = platforms.get(c.platform) ?? 0
       platforms.set(c.platform, earlier + 1)

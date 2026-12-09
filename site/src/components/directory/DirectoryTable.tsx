@@ -34,10 +34,12 @@ const RowAvatar: React.FC<{ row: DirectoryRow }> = ({ row }) => {
 export const DirectoryTable: React.FC<{
   rows: DirectoryRow[]
   names: RowNames
+  /** Lowercase wallets that hold a Binance KYC token (BAB). */
+  kyc: string[]
   /** Without `onSort` the Registered column is a plain header (a short list). */
   sort?: DirectorySort
   onSort?: (sort: DirectorySort) => void
-}> = ({ rows, names, sort = 'best', onSort }) => {
+}> = ({ rows, names, kyc, sort = 'best', onSort }) => {
   const dir = sort === 'old' ? 'ascending' : sort === 'new' ? 'descending' : 'none'
   // Newest, oldest, then back to the most complete profiles.
   const next: DirectorySort = sort === 'new' ? 'old' : sort === 'old' ? 'best' : 'new'
@@ -117,6 +119,15 @@ export const DirectoryTable: React.FC<{
                       <div className={classes.kyc}>
                         <span aria-hidden>✓ </span>
                         Page claimed
+                      </div>
+                    )}
+                    {(kyc.includes(row.owner.toLowerCase()) || kyc.includes(row.agentWallet.toLowerCase())) && (
+                      <div
+                        className={classes.kyc}
+                        title="The owner's wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it."
+                      >
+                        <span aria-hidden>✓ </span>
+                        Owner KYC · BAB
                       </div>
                     )}
                   </td>

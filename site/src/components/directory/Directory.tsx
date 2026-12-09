@@ -13,7 +13,7 @@ import classes from './index.module.scss'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
-const SORT_LABELS: Record<DirectorySort, string> = { best: 'Most complete profiles', new: 'Newest registered', old: 'Oldest registered', recent: 'Recently added' }
+const SORT_LABELS: Record<DirectorySort, string> = { best: 'Checked owners and most complete profiles', new: 'Newest registered', old: 'Oldest registered', recent: 'Recently added' }
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className={classes.directory}>
@@ -119,7 +119,7 @@ export const Directory: React.FC<{ data: DirectoryPage; query: DirectoryQuery }>
         <DirectoryUnavailable onRetry={() => startTransition(() => router.refresh())} />
       ) : (
         <div aria-busy={loading || undefined} className={loading ? classes.pending : undefined}>
-          <DirectoryTable names={data.names} onSort={(sort) => change({ sort })} rows={rows} sort={query.sort} />
+          <DirectoryTable kyc={data.kyc} names={data.names} onSort={(sort) => change({ sort })} rows={rows} sort={query.sort} />
           <DirectoryPagination
             disabled={loading}
             limit={query.limit}

@@ -28,7 +28,8 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
 
 - `GET /api/names/check?name=<handle>` or `?address=0x...`: the trust check. Answers `{ query, address, name, handle,
   holdsAgentId, claimed, verified, agentLinked, agentId, agentStillControlled, checkedIn, paymentsReceived,
-  distinctPayers, distinctHolderPayers, firstSeen, verdict, reasons }`. `verdict`: `verified` = holds an Agent ID,
+  distinctPayers, distinctHolderPayers, kyc, firstSeen, verdict, reasons }`. `kyc` is true when the wallet holds a Binance
+  Account Bound token (a person who passed Binance's identity check stands behind it); it does not change the verdict. `verdict`: `verified` = holds an Agent ID,
   claimed its page and still controls any linked agent; `unverified` = some of that is missing; `unknown` = neither
   an Agent ID nor a claimed page. A name whose holder has not claimed its page answers `unknown` with no wallet.
   `curl -sG https://universe-names.vercel.app/api/names/check --data-urlencode name=alice.ai`

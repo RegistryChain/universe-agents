@@ -18,6 +18,8 @@ export const AGENT_ID: Address = '0x60b9262456de011f7d15a54cdd8c48baaa8b022f'
 export const IDENTITY: Address = '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432'
 export const USDT: Address = '0x55d398326f99059fF775485246999027B3197955'
 export const USDC: Address = '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d'
+/** Binance Account Bound token (BAB): one non-transferable token per account that passed Binance's identity check. */
+export const BABT: Address = '0x2B09d47D550061f995A3b5C6F0Fd58005215D7c8'
 /** The only tokens payToken takes; both have 18 decimals on BNB Chain. */
 export const TOKENS: Record<Address, 'USDT' | 'USDC'> = { [USDT]: 'USDT', [USDC]: 'USDC' }
 

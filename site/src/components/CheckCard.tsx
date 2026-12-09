@@ -25,6 +25,11 @@ export function CheckCard({ result, payable = false }: { result: CheckResult; pa
     <section aria-label="Trust check result" className="card feature-card">
       <div className="name-row">
         <span className={v.className}>{v.text}</span>
+        {result.kyc && (
+          <span className="pill pill-verified" title="This wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it.">
+            ✓ KYC · BAB token
+          </span>
+        )}
         <strong style={{ overflowWrap: 'anywhere' }}>{result.name ?? result.query}</strong>
       </div>
       {/* A name with no claimed page may still be a registered Agent ID: the site does not say either way. */}

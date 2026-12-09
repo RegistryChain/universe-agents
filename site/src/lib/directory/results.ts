@@ -2,8 +2,10 @@ import { type Db, MongoClient, ObjectId } from 'mongodb'
 import { unstable_cache } from 'next/cache'
 import { getAddress } from 'viem'
 
+import { kycHolders } from '@/lib/bsc/kyc'
+
 import { recentOwnedOnChain } from './chain'
-import { type Candidate, FEATURE_FIELDS, pickFeatured, platformOf, profileScore } from './featured'
+import { type Candidate, FEATURE_FIELDS, KYC_POINTS, pickFeatured, platformOf, profileScore } from './featured'
 import { buildMatch, buildPipeline, CHAIN_ID, type DirectoryQuery, HINTS, LIST_MAX_MS, MAX_PAGE_INDEX, PER_PAGE_OPTIONS, SEARCH_MAX_MS, searchTerm, sortOf } from './query'
 import { DIRECTORY_ROW_FIELDS, type DirectoryRow, mapDirectoryRow } from './rows'
 
@@ -70,19 +72,31 @@ const featuredIds = unstable_cache(
         .catch(() => []),
       col.find(buildMatch('best'), { hint: HINTS._id, maxTimeMS: POOL_MAX_MS, projection }).sort({ _id: -1 }).limit(POOL).toArray(),
     ])
+    const pool = [...rated, ...newest]
+    // Owners and agent wallets that hold a Binance KYC token; a failed read only leaves that part of the score out.
+    const kyc = await kycHolders(pool.flatMap((record) => [String(record.owner ?? ''), String(record.erc8004__agentWallet ?? '')])).catch(() => new Set<string>())
     const seen = new Set<string>()
-    const candidates = [...rated, ...newest].flatMap((record): Candidate[] => {
+    const candidates = pool.flatMap((record): Candidate[] => {
       const id = String(record._id)
       if (seen.has(id)) {
         return []
       }
       seen.add(id)
       const row = mapDirectoryRow(record)
-      return [{ id, image: row.image, owner: row.owner.toLowerCase(), platform: platformOf(record), score: profileScore(record) }]
+      const checked = kyc.has(row.owner.toLowerCase()) || kyc.has(row.agentWallet.toLowerCase())
+      return [
+        {
+          id,
+          image: checked ? '' : row.image,
+          owner: row.owner.toLowerCase(),
+          platform: platformOf(record),
+          score: profileScore(record) + (checked ? KYC_POINTS : 0),
+        },
+      ]
     })
     return pickFeatured(candidates, (MAX_PAGE_INDEX + 1) * Math.max(...PER_PAGE_OPTIONS))
   },
-  ['directory-featured-v2'],
+  ['directory-featured-v3'],
   { revalidate: 600 },
 )
 

@@ -20,7 +20,7 @@ export default function YourAgentsPage() {
     }
     let live = true
     loadOwned(address)
-      .catch((): DirectoryPage => ({ names: {}, status: 'unavailable' }))
+      .catch((): DirectoryPage => ({ kyc: [], names: {}, status: 'unavailable' }))
       .then((p) => live && setPage(p))
     return () => {
       live = false
@@ -37,6 +37,12 @@ export default function YourAgentsPage() {
         An Agentic Wallet never connects to a website. To see what one owns, paste its address or name on{' '}
         <Link href={address ? `/check?q=${address}` : '/check'}>Check</Link>.
       </p>
+      {address && page?.kyc.includes(address.toLowerCase()) && (
+        <p>
+          <span className="pill pill-verified">✓ KYC · BAB token</span> This wallet holds a Binance Account Bound token, so its agents show
+          the KYC mark and lead the directory.
+        </p>
+      )}
       {!address ? (
         <p>
           <button className="btn" onClick={() => void connect()} type="button">
@@ -53,7 +59,7 @@ export default function YourAgentsPage() {
         </p>
       ) : (
         <div className={classes.root}>
-          <DirectoryTable names={page.names} rows={page.rows} />
+          <DirectoryTable kyc={page.kyc} names={page.names} rows={page.rows} />
         </div>
       )}
       {error && <p className="notice error">{error}</p>}

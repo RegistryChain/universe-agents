@@ -19,6 +19,7 @@ const base: Facts = {
   paymentsReceived: 0,
   distinctPayers: 0,
   distinctHolderPayers: 0,
+  kyc: false,
 }
 
 describe('verdictOf', () => {

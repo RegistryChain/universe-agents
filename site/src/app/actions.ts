@@ -1,10 +1,12 @@
 'use server'
 
 import { parseDirectoryQuery } from '@/lib/directory/query'
+import { kycHolders } from '@/lib/bsc/kyc'
 import { namesOf, type RowNames } from '@/lib/directory/names'
 import { type DirectoryResults, getDirectoryResults, getOwnedAgents } from '@/lib/directory/results'
 
-export type DirectoryPage = DirectoryResults & { names: RowNames }
+/** `kyc`: the rows' owners and agent wallets (lowercase) that hold a Binance KYC token (BAB). */
+export type DirectoryPage = DirectoryResults & { names: RowNames; kyc: string[] }
 
 /** One page of agents for the URL's query. */
 export async function loadDirectory(raw: Record<string, string | undefined>): Promise<DirectoryPage> {
@@ -13,10 +15,15 @@ export async function loadDirectory(raw: Record<string, string | undefined>): Pr
 
 /** The agents on BNB Chain a wallet owns. Ownership is public, so the address alone is enough. */
 export async function loadOwned(owner: string): Promise<DirectoryPage> {
-  return withNames(await getOwnedAgents(owner))
+  // The wallet itself is asked too, so its page can say so before it owns an agent.
+  return withNames(await getOwnedAgents(owner), [owner])
 }
 
-async function withNames(results: DirectoryResults): Promise<DirectoryPage> {
-  const names = results.status === 'ok' ? await namesOf(results.rows.flatMap((r) => [r.owner, r.agentWallet])) : {}
-  return { ...results, names }
+async function withNames(results: DirectoryResults, more: string[] = []): Promise<DirectoryPage> {
+  if (results.status !== 'ok') {
+    return { ...results, kyc: [], names: {} }
+  }
+  const wallets = results.rows.flatMap((r) => [r.owner, r.agentWallet])
+  const [names, kyc] = await Promise.all([namesOf(wallets), kycHolders([...wallets, ...more]).catch(() => new Set<string>())])
+  return { ...results, kyc: [...kyc], names }
 }

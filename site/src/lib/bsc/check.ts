@@ -3,6 +3,7 @@ import { zeroAddress, type Address } from 'viem'
 import { universeNamesAbi } from './abi'
 import type { Deps } from './config'
 import { nameOf, parseAddress, parseHandle, Refusal } from './input'
+import { holdsKyc } from './kyc'
 import { firstSeen, receipts, scanLogs } from './logs'
 
 /** Exports check (GET /api/names/check logic: the trust check an agent runs before paying a wallet), verdictOf, and the CheckResult / Facts types. Server only. */
@@ -19,6 +20,8 @@ export type Facts = {
   paymentsReceived: number
   distinctPayers: number
   distinctHolderPayers: number
+  /** The wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it. */
+  kyc: boolean
 }
 
 export type CheckResult = Facts & {
@@ -43,6 +46,7 @@ export function verdictOf(f: Facts): { verdict: CheckResult['verdict']; reasons:
       : 'no ERC-8004 agent linked',
     f.checkedIn ? 'checked in on chain' : 'never checked in',
     `received ${f.paymentsReceived} payments from ${f.distinctPayers} wallets (${f.distinctHolderPayers} holding an Agent ID)`,
+    f.kyc ? 'holds a Binance KYC token (BAB): a checked person stands behind this wallet' : 'holds no Binance KYC token (BAB)',
   ]
   if (!f.holdsAgentId && !f.claimed) return { verdict: 'unknown', reasons }
   const verified = f.holdsAgentId && f.claimed && (!f.agentLinked || f.agentStillControlled)
@@ -71,6 +75,7 @@ export async function check(params: { name?: string | null; address?: string | n
         paymentsReceived: 0,
         distinctPayers: 0,
         distinctHolderPayers: 0,
+        kyc: false,
         firstSeen: null,
         verdict: 'unknown',
         reasons: [`${nameOf(handle)} has no claimed page here, so it cannot be checked or paid by name`],
@@ -83,9 +88,10 @@ export async function check(params: { name?: string | null; address?: string | n
     throw new Refusal('give ?name=<name.ai> or ?address=0x…', 400)
   }
 
-  const [onChain, logs] = await Promise.all([
+  const [onChain, logs, kyc] = await Promise.all([
     deps.client.readContract({ address: deps.contract, abi: universeNamesAbi, functionName: 'check', args: [address] }),
     scanLogs(deps),
+    holdsKyc(address, deps.client),
   ])
   const [holdsAgentId, handle, claimed, agentLinked, agentId, agentStillControlled, checkedIn] = onChain
   const facts: Facts = {
@@ -97,6 +103,7 @@ export async function check(params: { name?: string | null; address?: string | n
     agentStillControlled,
     checkedIn,
     ...receipts(logs, address),
+    kyc,
   }
   return {
     query: (params.name || params.address || '').trim(),

@@ -22,6 +22,7 @@ const VERIFIED: CheckResult = {
   paymentsReceived: 2,
   distinctPayers: 1,
   distinctHolderPayers: 1,
+  kyc: false,
   firstSeen: 10,
   verdict: 'verified',
   reasons: ['holds an Agent ID (luna.ai)', 'claimed its page here'],
@@ -43,6 +44,11 @@ describe('trust check card', () => {
     expect(html).toContain('>Not verified<')
     expect(html).toContain('Do not pay this wallet by name')
     expect(html).not.toContain('/pay/')
+  })
+
+  it('a wallet with a Binance KYC token shows the mark', () => {
+    expect(renderToStaticMarkup(<CheckCard result={{ ...VERIFIED, kyc: true }} />)).toContain('KYC · BAB token')
+    expect(renderToStaticMarkup(<CheckCard result={VERIFIED} />)).not.toContain('KYC · BAB token')
   })
 
   it('an unclaimed name: unknown, no wallet, no links', () => {

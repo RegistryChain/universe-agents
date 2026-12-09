@@ -9,6 +9,7 @@ import { Avatar } from '@/components/Avatar'
 import { BscScanLink } from '@/components/BscScan'
 import { CopyText } from '@/components/CopyText'
 import { universeNamesAbi } from '@/lib/bsc/abi'
+import { kycHolders } from '@/lib/bsc/kyc'
 import { CONTRACT, IDENTITY } from '@/lib/bsc/config'
 import { getAgentOnChain } from '@/lib/directory/chain'
 import { namesOf } from '@/lib/directory/names'
@@ -68,7 +69,11 @@ export default async function AgentPage({ params }: Params) {
   const agent = await load((await params).id)
   if (!agent) notFound()
   const { row } = agent
-  const names = await namesOf([row.owner, row.agentWallet])
+  const [names, kyc] = await Promise.all([
+    namesOf([row.owner, row.agentWallet]),
+    kycHolders([row.owner, row.agentWallet]).catch(() => new Set<string>()),
+  ])
+  const kycSource = kyc.has(row.owner.toLowerCase()) ? 'owner' : kyc.has(row.agentWallet.toLowerCase()) ? 'agent wallet' : null
   const { holder, source } = preferredHolder(names, row.owner, row.agentWallet)
   // namesOf exposes a handle only after its wallet claimed the page.
   const handle = holder?.handle
@@ -95,6 +100,7 @@ export default async function AgentPage({ params }: Params) {
                 <span aria-hidden>● </span>
                 {agent.active === null ? 'Registered' : agent.active ? 'Active' : 'Inactive'}
               </span>
+              {kycSource && <span className="record-badge record-active">✓ Owner KYC · BAB token</span>}
               {handle && (
                 <>
                   <Link className="record-badge record-name" href={`/name/${encodeURIComponent(handle)}`}>
@@ -158,6 +164,17 @@ export default async function AgentPage({ params }: Params) {
               ) : (
                 'No claimed name'
               )}
+            </dd>
+          </div>
+          <div>
+            <dt>Identity check</dt>
+            <dd>
+              {kycSource ? `The ${kycSource} holds a Binance Account Bound token` : 'None found'}
+              <small>
+                {kycSource
+                  ? "A person who passed Binance's identity check stands behind that wallet. Read live from BNB Chain."
+                  : 'Neither wallet holds a Binance Account Bound token.'}
+              </small>
             </dd>
           </div>
           <div>
