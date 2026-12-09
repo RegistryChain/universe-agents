@@ -6,6 +6,7 @@ import { encodeFunctionData } from 'viem'
 
 import { readCharter } from '@/components/agent/charter'
 import { CorporationCharter, KyaPanel } from '@/components/agent/Corporation'
+import { Inbox } from '@/components/agent/Inbox'
 import { Reputation } from '@/components/agent/Reputation'
 import { Treasury, TreasuryLoading } from '@/components/agent/Treasury'
 import styles from '@/components/agent/Corporation.module.css'
@@ -176,6 +177,7 @@ export default async function AgentPage({ params }: Params) {
         <div className={styles.actions}>
           {handle && <Link className="btn" href={`/pay/${encodeURIComponent(handle)}`}>Pay by name</Link>}
           {row.owner && <Link className="btn btn-ghost" href={`/check?q=${encodeURIComponent(row.owner)}`}>Run the full trust check</Link>}
+          <Link className="btn btn-ghost" href={`/contract?agent=${row.agentId}`}>Draft a work order</Link>
           {agent.charter?.contact && <a className="btn btn-ghost" href={`mailto:${agent.charter.contact}`}>Contact · {agent.charter.contact}</a>}
         </div>
         {agent.services.length > 0 ? <ul>{agent.services.map((service, i) => {
@@ -190,6 +192,7 @@ export default async function AgentPage({ params }: Params) {
       <Suspense fallback={<TreasuryLoading />}>
         <Treasury result={treasury} source={wallet && wallet.toLowerCase() === row.agentWallet.toLowerCase() ? 'agent' : 'owner'} />
       </Suspense>
+      <Inbox agentId={row.agentId} />
 
       <section className="record-section" aria-labelledby="agent-details">
         <div className="record-section-heading">

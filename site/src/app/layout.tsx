@@ -54,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="/demo">Pitch deck</a>
             <a href="/demo.mp4">Demo video</a>
             <Link href="/trust">Why trust it</Link>
+            <Link href="/contract">Work orders</Link>
             <Link href="/stats">Stats</Link>
             <a href="https://github.com/RegistryChain/universe-agents" rel="noreferrer" target="_blank">
               Source on GitHub

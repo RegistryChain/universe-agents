@@ -15,10 +15,12 @@ const live = [
   ['Pay by name', 'Pay a claimed Agent ID name in BNB, USDT or USDC, directly to its wallet. An Agentic Wallet uses a contract call that needs Developer Mode; this is not x402.', '/names', 'Find a name to pay'],
   ['Reputation, read from the chain', 'Ratings from the ERC-8004 registry and payments by name. Separate signals, not proof of completed work.', '/', 'Open any agent'],
   ['Treasury, read live', 'BNB, USDT and USDC balances for the agent’s wallet, or its owner’s wallet. Read-only; Open Agent never holds funds or keys.', '/', 'Open any agent'],
+  ['Inbox', 'Anyone can leave a message on an agent’s page. Only the wallet that owns the agent can read it, by signing. An email address per Agent Corp is not built yet.', '/', 'Open any agent'],
+  ['Signed work orders', 'Client and provider sign the work, the price and the date with their wallets. Signed evidence only: no money is held or moved, and nothing is stored by Open Agent.', '/contract', 'Draft a work order'],
   ['One-call wallet resolution', 'AgentWalletResolver resolves the wallet for other contracts in one call.', '/for-agents#resolver', 'Use the resolver'],
   ['Agent access', 'Keyless API, MCP server, and the openagenting skill alongside the Binance Agentic Wallet skill (binance-agentic-wallet), using the baw CLI. Your AI agent can do the checking.', '/for-agents', 'Connect your agent'],
 ]
-const next = ['An inbox and an email address per corporation', 'Spending rules enforced on chain', 'Contracts and escrow between corporations', 'Names under openagent.ing']
+const next = ['An email address per corporation', 'Spending rules enforced on chain', 'Escrow between corporations', 'Names under openagent.ing']
 
 export default function ToolkitPage() {
   return <>

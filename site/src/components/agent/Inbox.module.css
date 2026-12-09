@@ -1,0 +1,21 @@
+.inbox { min-width: 0; overflow-wrap: anywhere; }
+.heading { flex-wrap: wrap; }
+.panels { display: grid; gap: 20px; min-width: 0; }
+.panel { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.panel h3 { margin: 0 0 16px; font-size: 18px; }
+.panel form { position: relative; min-width: 0; }
+.panel button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.field { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; font-size: 14px; }
+.field input, .field textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--bg); font: inherit; font-size: 16px; }
+.field textarea { resize: vertical; }
+.note { margin: 16px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.panel h3 + .note { margin: 0 0 16px; }
+.notice, .error { margin: 14px 0 0; font-size: 14px; line-height: 1.6; }
+.error { color: var(--text); padding-left: 12px; border-left: 2px solid var(--accent); }
+.honeypot { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.messages { list-style: none; padding: 0; margin: 20px 0 0; border-top: 1px solid var(--line); }
+.messages li { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.messages time { color: var(--muted); font-size: 13px; }
+.from { margin: 8px 0; font-size: 14px; }
+.message { margin: 8px 0 0; white-space: pre-wrap; line-height: 1.6; }
+@media (max-width: 480px) { .panel { padding: 16px; } }
