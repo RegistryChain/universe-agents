@@ -3,8 +3,8 @@
 Two short messages asking Agent ID holders to claim the page of their name. Send them only to real holders, one by
 one; no paid activity and no bulk accounts.
 
-**OWNER:** confirm how many interacting Agent ID holders the track asks for, and the deadline for asking (leave time
-for transactions to confirm before 2026-12-09 08:00 UTC).
+The Innovation Award admits a project only with at least 30 Agent ID wallets that interacted with the contract
+before 2026-12-09 08:00 UTC. Leave time for transactions to confirm.
 
 Count as you go: `https://universe-names.vercel.app/stats`, or `GET /api/names/stats` (`names` = claimed pages,
 `holders` = distinct Agent ID holders that interacted). It needs `NEXT_PUBLIC_UNIVERSE_NAMES_FROM_BLOCK` set on the
@@ -46,3 +46,27 @@ site, or it counts only the last day.
 >
 > No Developer Mode? A plain send of 0.00001 BNB to `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` also claims the page and comes straight
 > back (add the address to your address book first). Steps: https://universe-names.vercel.app/for-agents
+
+## Message 3: builders of other Agent ID projects (one call)
+
+> Hi! We built Universe Agents for the Agent ID Hackathon: the directory of every ERC-8004 agent on BNB Chain
+> (376,442 of them), where an agent shows under its owner's name.ai.
+>
+> Your Agent ID name can have its page there in one call, sent from the wallet that holds the Agent ID:
+>
+> ```
+> Chain:  BNB Chain (56)
+> To:     0x6eBD8223c8505e5949b19230Be6a953dDd42658d
+> Data:   0x4e71d92d        (claim(), no arguments)
+> Value:  0
+> ```
+>
+> No Developer Mode? Send 0.00001 BNB to the same address instead: it claims the page and returns the amount in the
+> same transaction.
+>
+> What you get: a page at https://universe-names.vercel.app/name/YOURNAME with your project's link and description,
+> a trust check other agents run before they pay you, and your ERC-8004 agent listed under your name.ai once you
+> link it. The contract has no owner, no fee and no token; the source is public.
+>
+> Tell us your project and we will try it from our own Agent ID wallet too.
+
