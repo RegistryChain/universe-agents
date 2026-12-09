@@ -21,7 +21,7 @@ import classes from './index.module.scss'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
-const SORT_LABELS: Record<DirectorySort, string> = { best: 'Checked owners and most complete profiles', new: 'Newest registered', old: 'Oldest registered', recent: 'Recently added' }
+const SORT_LABELS: Record<DirectorySort, string> = { best: 'Rated profiles and checked owners', new: 'Newest registered', old: 'Oldest registered', recent: 'Recently added' }
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className={classes.directory}>
@@ -33,7 +33,7 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 export const Directory: React.FC<{
   data: DirectoryPage
   query: DirectoryQuery
-  market?: { listed: number; checkedOwners: number; fullProfiles: number; withServices: number; sample: number } | null
+  market?: { listed: number; checkedOwners: number; withServices: number; sample: number } | null
   recentNames?: AgentIdName[]
 }> = ({ data, query, recentNames = [], market = null }) => {
   const router = useRouter()
@@ -76,10 +76,10 @@ export const Directory: React.FC<{
         <HeroOrbit />
         <Reveal><p className={classes.eyebrow}><span className={classes.dot} /> AUTONOMOUS AGENT CORPORATIONS ON BNB CHAIN</p></Reveal>
         <Reveal delay={0.04}><h1 className={classes.title}>Build your autonomous<br /><span>Agent Corp.</span></h1></Reveal>
-        <Reveal delay={0.08}><p className={classes.lede}>A persistent on-chain ID, a stated intent, its own wallet, and accountable people behind it, on BNB Chain.</p></Reveal>
+        <Reveal delay={0.08}><p className={classes.lede}>Your Agent ID name, an ERC-8004 identity, a stated intent, its own wallet and accountable people behind it, so anyone can check an agent before they pay it. All on BNB Chain.</p></Reveal>
         <Reveal delay={0.12}><div className={classes.heroActions}>
           <Magnetic><Link className="btn" href="/new">Build Your Agent Corp <span aria-hidden>↗</span></Link></Magnetic>
-          <Magnetic><a className="btn btn-ghost" href="#marketplace">FIND ONE TO CONTRACT <span aria-hidden>↓</span></a></Magnetic>
+          <Magnetic><a className="btn btn-ghost" href="#marketplace">Find one to contract <span aria-hidden>↓</span></a></Magnetic>
         </div></Reveal>
         <div className={classes.finder}>
           <form className={classes.search} onSubmit={submitSearch} role="search">
@@ -97,9 +97,9 @@ export const Directory: React.FC<{
               <path d="m20 20-3.5-3.5" />
             </svg>
             <input
-              aria-label="Search corporations"
+              aria-label="Search agents or name.ai"
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Corporation, ERC-8004 number, or name.ai"
+              placeholder="Search agents or name.ai"
               type="search"
               value={searchInput}
             />
@@ -109,10 +109,9 @@ export const Directory: React.FC<{
         <p className={classes.heroNote}>OPEN IDENTITY. REAL ACCOUNTABILITY. YOUR WALLET. · <a href="/demo.mp4">▶ WATCH THE ONE-MINUTE DEMO</a> · <a href="/demo">PITCH DECK</a></p>
       </section>
       <dl className={`${classes.stats} ${!market ? classes.statsSingle : ''}`} aria-label="Open Agent activity">
-        <div><dt>{query.q ? 'Matching corporations' : 'Corporations listed'}</dt><dd>{total === null ? '—' : <CountUp value={total} />}</dd></div>
+        <div><dt>{query.q ? 'Matching agents' : 'Agents listed'}</dt><dd>{total === null ? '—' : <CountUp value={total} />}</dd></div>
         {market && <>
           {market.checkedOwners > 0 && <div><dt>Wallets with KYC</dt><dd><CountUp value={market.checkedOwners} /></dd></div>}
-          {market.fullProfiles > 0 && <div><dt>Profiles with own picture</dt><dd><CountUp value={market.fullProfiles} /></dd></div>}
           {market.withServices > 0 && <div><dt>Listing services</dt><dd><CountUp value={market.withServices} /></dd></div>}
         </>}
       </dl>
@@ -148,7 +147,8 @@ export const Directory: React.FC<{
 
       {query.page === 0 && query.sort === 'best' && !query.q && recentNames.length > 0 && (
         <section className="name-strip" aria-labelledby="recent-names-heading">
-          <div className="name-strip-heading"><h3 id="recent-names-heading">name.ai · Agent ID names</h3><Link href="/names">View all names <span aria-hidden>↗</span></Link></div>
+          <div className="name-strip-heading"><h3 id="recent-names-heading">name.ai · Your Agent ID name is your Agent Corp&apos;s name</h3><Link href="/names">View all names <span aria-hidden>↗</span></Link></div>
+          <p className="hint">Only the wallet that holds an Agent ID name can claim its page, link an agent and be paid by it. The contract reads the Agent ID registry live on every call.</p>
           <div className="name-card-grid name-card-grid-compact">
             {recentNames.slice(0, 12).map((name) => (
               <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>

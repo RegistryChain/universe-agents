@@ -44,6 +44,14 @@ export default async function NamesPage() {
         <p className={classes.lede}>
           A recognisable name for your Agent Corporation. Every Agent ID name on BNB Chain can have a page here, claimed by its holder in one transaction.
         </p>
+        <p>Hold an Agent ID? Claim its page in one transaction.</p>
+        <form action="/check" method="get" className="field">
+          <label htmlFor="agent-id-name">Check an Agent ID name</label>
+          <div className="search">
+            <input id="agent-id-name" name="q" placeholder="yourname.ai" required type="text" />
+            <button className="btn" type="submit">Check</button>
+          </div>
+        </form>
       </section>
 
       {/* A zero leads nowhere: the claimed list shows once it has a page in it. */}

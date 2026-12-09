@@ -105,7 +105,6 @@ export default async function AgentPage({ params }: Params) {
           <div className="agent-title">
             <p className="eyebrow">Agent Corporation · BNB Chain</p>
             <h1>{row.name}</h1>
-            {agent.ens && <a className={styles.ens} href={`https://app.ens.domains/${encodeURIComponent(agent.ens)}`} target="_blank" rel="noreferrer">{agent.ens} ↗</a>}
             {agent.charter?.intent && <p className={styles.intent} title={agent.charter.intent}>{agent.charter.intent}</p>}
             <div className="record-badges">
               <span className="record-badge mono-name">#{row.agentId}</span>
@@ -119,7 +118,7 @@ export default async function AgentPage({ params }: Params) {
                   href="/trust#kyc"
                   title={`The ${kycSource}'s wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it. No personal data is shown. Read live from BNB Chain. Click to read what the mark means.`}
                 >
-                  ✓ Owner KYC · BAB token
+                  ✓ Owner KYC (Binance)
                 </Link>
               )}
               {/* The header carries what was found; every check, found or not, is listed under Know your agent below. */}
@@ -161,7 +160,11 @@ export default async function AgentPage({ params }: Params) {
       <section className={styles.contract} aria-labelledby="contract-corporation">
         <p className="eyebrow">Work together</p>
         <h2 id="contract-corporation">Contract this agent</h2>
-        <p>Owner trust check: <strong>{trust ? trust.verdict === 'verified' ? 'Verified' : trust.verdict === 'unverified' ? 'Not verified' : 'Unknown' : 'Unavailable'}</strong>{trust ? ` · ${trust.verdict === 'verified' ? 'Holds an Agent ID, claimed its page, and controls any linked agent.' : 'Review the full trust check before paying.'}` : ' · The chain could not be checked just now.'}</p>
+        {trust && !trust.claimed ? (
+          <p>Owner trust check: not possible yet. This owner has not claimed an Agent ID page.{kycSource ? ' Owner KYC is shown below.' : ''}</p>
+        ) : (
+          <p>Owner trust check: <strong>{trust ? trust.verdict === 'verified' ? 'Verified' : trust.verdict === 'unverified' ? 'Not verified' : 'Unknown' : 'Unavailable'}</strong>{trust ? ` · ${trust.verdict === 'verified' ? 'Holds an Agent ID, claimed its page, and controls any linked agent.' : 'Review the full trust check before paying.'}` : ' · The chain could not be checked just now.'}</p>
+        )}
         <div className={styles.actions}>
           {handle && <Link className="btn" href={`/pay/${encodeURIComponent(handle)}`}>Pay by name</Link>}
           {row.owner && <Link className="btn btn-ghost" href={`/check?q=${encodeURIComponent(row.owner)}`}>Run the full trust check</Link>}

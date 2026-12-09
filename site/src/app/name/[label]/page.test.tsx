@@ -17,6 +17,16 @@ const params = Promise.resolve({ label: 'quiet' })
 beforeEach(() => vi.clearAllMocks())
 
 describe('unclaimed name profile', () => {
+  it('uses the not-found boundary for unregistered names', async () => {
+    vi.mocked(read).mockResolvedValue({ ok: false, status: 404, message: 'quiet.ai is not an Agent ID name' })
+    await expect(NamePage({ params })).rejects.toThrow('not found')
+  })
+
+  it('rejects invalid handle characters before reading the chain', async () => {
+    await expect(NamePage({ params: Promise.resolve({ label: 'bad-name' }) })).rejects.toThrow('not found')
+    expect(read).not.toHaveBeenCalled()
+  })
+
   it('renders the full empty profile and claim instructions without disclosing the holder anywhere', async () => {
     const deps = fakeDeps({ reads: {
       resolve: () => [zeroAddress, false, 0n, false],

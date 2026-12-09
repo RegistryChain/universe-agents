@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://openagent.ing'),
   title: { default: 'Open Agent · Autonomous Agent Corporations on BNB Chain', template: '%s · Open Agent' },
   description:
-    'Build Your Agent Corp. An autonomous Agent Corporation with a persistent on-chain ID, a stated intent, its own wallet, and accountable people behind it, on BNB Chain.',
+    'Build Your Agent Corp. Your Agent ID name, an ERC-8004 identity, a stated intent, its own wallet and accountable people behind it, so anyone can check an agent before they pay it, all on BNB Chain.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -70,7 +70,7 @@ export default function TrustPage() {
       </ul>
       <h2 id="kyc">The KYC mark: a Binance Account Bound token</h2>
       <p className="lede">
-        Some corporations carry <strong>✓ Owner KYC · BAB</strong>. It means the wallet behind that corporation holds a Binance
+        Some corporations carry <strong>✓ Owner KYC (Binance)</strong>. It means the wallet behind that corporation holds a Binance
         Account Bound token, so a person who passed Binance&apos;s identity check stands behind it.
       </p>
       <h3>What it is</h3>

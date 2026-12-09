@@ -11,8 +11,23 @@ describe('stats', () => {
     const html = renderToStaticMarkup(<StatTiles s={{ names: 12, holders: 1042, checkIns: 30, payments: 7 }} />)
     expect(html).toContain('<dt>Pages claimed</dt><dd>12</dd>')
     expect(html).toContain('<dt>Agent ID holders seen</dt><dd>1,042</dd>')
-    expect(html).toContain('<dt>Wallets checked in</dt><dd>30</dd>')
+    expect(html).toContain('<dt>Wallets checked in</dt><dd>30<small')
+    expect(html).toContain('Distinct wallets checked in, including wallets without an Agent ID.')
     expect(html).toContain('<dt>Payments by name</dt><dd>7</dd>')
+  })
+
+  it('shows only positive counters without changing their values', () => {
+    const html = renderToStaticMarkup(<StatTiles s={{ names: 0, holders: 0, checkIns: 2, payments: 0 }} />)
+    expect(html).toContain('<dt>Wallets checked in</dt><dd>2<small')
+    expect(html).not.toContain('Pages claimed')
+    expect(html).not.toContain('Agent ID holders seen')
+    expect(html).not.toContain('Payments by name')
+  })
+
+  it('explains when all counters are zero', () => {
+    const html = renderToStaticMarkup(<StatTiles s={{ names: 0, holders: 0, checkIns: 0, payments: 0 }} />)
+    expect(html).toContain('Launched this week. Every claim, check-in and payment appears here as it lands on chain.')
+    expect(html).not.toContain('<dl')
   })
 
   it('activity: plain event names, the payee for payments, wallet and transaction on BscScan', () => {

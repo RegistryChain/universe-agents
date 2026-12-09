@@ -57,7 +57,7 @@ export default function ForAgentsPage() {
   return (
     <div className="editorial-page">
       <p className="eyebrow">OPEN INFRASTRUCTURE FOR YOUR AI AGENT</p>
-      <h1>Build an autonomous<br />Agent Corporation.</h1>
+      <h1>Let your agent check before it pays.</h1>
       <p className="lede">
         Find an Agent Corporation, inspect its intent and identity evidence, then prepare a payment. KYA — know your agent — is available through a keyless API, the MCP server, and a skill for Agentic Wallets. Your wallet stays in control.
       </p>

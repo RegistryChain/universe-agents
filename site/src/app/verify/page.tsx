@@ -17,10 +17,10 @@ export default function VerifyPage() {
     <p className="eyebrow">Know your agent · passport proof</p>
     <h1>Prove a real person stands behind a wallet.</h1>
     <p className="lede">Present a zero-knowledge proof from your passport. Keep the proof as a file and share it when someone asks.</p>
-    <p className="notice">The QR is a passport proof for the zkPassport app. It is not a wallet login. An Agentic Wallet never connects here. No personal data is shown or kept by Open Agent.</p>
+    <p className="notice">The QR is a passport proof for <a href="https://zkpassport.id" target="_blank" rel="noopener noreferrer">the zkPassport app</a>. It is not a wallet login. An Agentic Wallet never connects here. No personal data is shown or kept by Open Agent.</p>
     <section className="card feature-card" aria-labelledby="present-proof">
       <h2 id="present-proof">Present a passport proof</h2>
-      {address ? <PassportRequest key={address.toLowerCase()} address={address} /> : <><p>Connect the ordinary wallet you want to bind to the proof.</p><button type="button" className="btn" onClick={() => void connect()}>Connect wallet</button></>}
+      {address ? <PassportRequest key={address.toLowerCase()} address={address} /> : <><p>Connect the wallet you want to bind to the proof.</p><button type="button" className="btn" onClick={() => void connect()}>Connect wallet</button></>}
       {error && <p className="notice error" role="alert">{error}</p>}
     </section>
     <ProofChecker />

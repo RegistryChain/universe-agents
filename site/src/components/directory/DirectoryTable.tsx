@@ -12,14 +12,18 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
 
 /** The record's image; else initials. */
 const RowAvatar: React.FC<{ row: DirectoryRow }> = ({ row }) => {
-  const [broken, setBroken] = useState(false)
-  if (row.image && !broken) {
+  const [brokenImage, setBrokenImage] = useState<string | null>(null)
+  if (row.image && row.image !== brokenImage) {
     return (
       <img
         alt=""
         className={`${classes.ava} ${classes.avaImg}`}
         loading="lazy"
-        onError={() => setBroken(true)}
+        onError={() => setBrokenImage(row.image)}
+        // A cached failure can happen before React attaches the error handler.
+        ref={(el) => {
+          if (el?.complete && !el.naturalWidth) setBrokenImage(row.image)
+        }}
         referrerPolicy="no-referrer"
         src={row.image}
       />
@@ -96,7 +100,7 @@ export const DirectoryTable: React.FC<{
                     </div>
                   </td>
                   <td className={classes.nowrap}>
-                    {(kyc.includes(row.owner.toLowerCase()) || kyc.includes(row.agentWallet.toLowerCase())) && <Link className={classes.kyc} href="/trust#kyc" prefetch={false} title="Owner KYC evidence: this wallet holds a Binance Account Bound token, read live from BNB Chain.">✓ Owner KYC · BAB</Link>}
+                    {(kyc.includes(row.owner.toLowerCase()) || kyc.includes(row.agentWallet.toLowerCase())) && <Link className={classes.kyc} href="/trust#kyc" prefetch={false} title="Owner KYC evidence: this wallet holds a Binance Account Bound token, read live from BNB Chain.">✓ Owner KYC (Binance)</Link>}
                     {holder?.handle && <Link className={`${classes.badge} ${classes.kind_agent}`} href={`/name/${holder.handle}`} prefetch={false}>{holder.handle}.ai</Link>}
                   </td>
                   <td className={`${classes.mono} ${classes.hideSm}`}>

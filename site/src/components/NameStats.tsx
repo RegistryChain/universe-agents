@@ -14,12 +14,14 @@ export function StatTiles({ s }: { s: Pick<Stats, 'names' | 'holders' | 'checkIn
     ['Wallets checked in', s.checkIns],
     ['Payments by name', s.payments],
   ]
+  const visibleTiles = tiles.filter(([, value]) => value > 0)
+  if (!visibleTiles.length) return <p className="notice">Launched this week. Every claim, check-in and payment appears here as it lands on chain.</p>
   return (
     <dl className="stat-row">
-      {tiles.map(([k, v]) => (
+      {visibleTiles.map(([k, v]) => (
         <div className="card feature-card" key={k}>
           <dt>{k}</dt>
-          <dd>{v.toLocaleString('en-US')}</dd>
+          <dd>{v.toLocaleString('en-US')}{k === 'Wallets checked in' && <small className="hint" style={{ display: 'block' }}>Distinct wallets checked in, including wallets without an Agent ID.</small>}</dd>
         </div>
       ))}
     </dl>

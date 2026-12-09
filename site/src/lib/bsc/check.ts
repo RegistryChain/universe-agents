@@ -47,7 +47,7 @@ export function verdictOf(f: Facts): { verdict: CheckResult['verdict']; reasons:
     f.claimed ? 'claimed its page here' : 'has not claimed its page here',
     f.agentLinked
       ? `linked to ERC-8004 agent #${f.agentId}, ${f.agentStillControlled ? 'still controlled by this wallet' : 'no longer controlled by this wallet'}`
-      : 'no ERC-8004 agent linked',
+      : 'no ERC-8004 agent linked to an Agent ID page',
     f.checkedIn ? 'checked in on chain' : 'never checked in',
     `received ${f.paymentsReceived} payments from ${f.distinctPayers} wallets (${f.distinctHolderPayers} holding an Agent ID)`,
     f.verifiedHuman ? 'verified human according to xHuman on BNB Chain' : 'no verified human signal from xHuman',

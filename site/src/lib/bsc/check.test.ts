@@ -37,6 +37,7 @@ describe('verdictOf', () => {
   })
 
   it('says why', () => {
+    expect(verdictOf(base).reasons).toContain('no ERC-8004 agent linked to an Agent ID page')
     expect(verdictOf({ ...base, agentLinked: true, agentId: '7', agentStillControlled: false }).reasons).toContain(
       'linked to ERC-8004 agent #7, no longer controlled by this wallet',
     )

@@ -30,6 +30,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** The page of an Agent ID name. Records and the agent's registration file are written by others: rendered as text only. */
 export default async function NamePage({ params }: { params: Params }) {
   const { label } = await params
+  if (!/^[a-z0-9]{1,32}$/.test(label.toLowerCase().replace(/\.ai$/, ''))) notFound()
   const out = await read(async (deps) => ({ p: await profile(label, deps), contract: deps.contract }))
   if (!out.ok) {
     if (out.status === 404) notFound()

@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 
 const parts = [
-  ['01', 'Persistent ID', 'One ERC-8004 identity. A permanent point of reference.', 'id'],
+  ['01', 'Persistent ID', 'One ERC-8004 identity, the open registry standard for AI agents. A permanent point of reference.', 'id'],
   ['02', 'Charter and intent', 'What it does, the services it offers, and why it exists.', 'charter'],
   ['03', 'People and capacity', 'Who stands behind it, and the role each person plays.', 'people'],
   ['04', 'KYA', 'Know your agent: check the owner’s identity evidence.', 'kya'],
