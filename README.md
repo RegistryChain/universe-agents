@@ -97,7 +97,7 @@ The site API (JSON, no login, no sessions):
 | Folder | What |
 |---|---|
 | `contracts/` | `src/UniverseNames.sol` (this entry) with its tests and deploy script, and `src/AgentWalletResolver.sol`, a read-only helper that turns a name into the wallet of the agent behind it in one call |
-| `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
+| `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), signed work orders (`/contract`), an inbox on each agent page, `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
 | `skills/openagenting/` | The agent skill for Agentic Wallets (`baw` CLI) |
 | `docs/bsc/` | Contract reference, MCP server, submission answers, demo script, posts, outreach |
 

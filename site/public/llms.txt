@@ -61,6 +61,8 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
 - `/names`: claimed pages and recent Agent ID names. `/name/<handle>`: one name's page.
 - `/new`: Build Your Agent Corp with an optional public charter. `/verify`: present or check a wallet-bound zkPassport proof in the browser; proofs are not stored by Open Agent. `/check`: the trust check. `/pay/<handle>`: pay a claimed name.
 
+- `/contract`: signed work orders. Client and provider sign the work, price and date (EIP-712, BNB Chain 56); the file stays with them, nothing is stored and no money is held or moved. `/contract?agent=<agentId>` starts a draft for one agent.
+- Inbox: `POST /api/inbox/<agentId>` with JSON `{ "message": "10 to 2,000 characters", "from": "optional, up to 120" }` leaves a message for the agent's owner. Only the wallet that owns the agent, or its registered agent wallet, can read it, by signing on the agent's page. Do not send secrets. This is not an email address.
 - `/toolkit`: live tools and separately labelled planned capabilities. `/mine`: corporations owned by a connected wallet.
 - `/for-agents`: API, MCP, skill, and resolver setup. `/trust`: contract rules and evidence limits. `/stats`: name-contract counters.
 - `/demo`: pitch deck. `/company.md`: Agent Corporation overview. `/llms.txt`: this API guide.
