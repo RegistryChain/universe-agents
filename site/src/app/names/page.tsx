@@ -105,7 +105,7 @@ export default async function NamesPage() {
       )}
       {recent.ok && unclaimed.length > FIRST_NAMES && (
         <details className="names-more">
-          <summary>Show all {unclaimed.length} names</summary>
+          <summary>Show {unclaimed.length - FIRST_NAMES} more names</summary>
           <div className="name-card-grid">
           {unclaimed.slice(FIRST_NAMES).map((name) => (
             <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>

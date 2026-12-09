@@ -1,6 +1,7 @@
 .inbox { min-width: 0; overflow-wrap: anywhere; }
 .heading { flex-wrap: wrap; }
-.panels { display: grid; gap: 20px; min-width: 0; }
+.panels { display: grid; gap: 20px; min-width: 0; padding: 20px; }
+.inbox > .note, .inbox > :global(.record-empty) + .note { margin: 0; padding: 0 20px 20px; }
 .panel { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .panel h3 { margin: 0 0 16px; font-size: 18px; }
 .panel form { position: relative; min-width: 0; }
@@ -18,4 +19,4 @@
 .messages time { color: var(--muted); font-size: 13px; }
 .from { margin: 8px 0; font-size: 14px; }
 .message { margin: 8px 0 0; white-space: pre-wrap; line-height: 1.6; }
-@media (max-width: 480px) { .panel { padding: 16px; } }
+@media (max-width: 480px) { .panel { padding: 16px; } .panels { padding: 14px; } .inbox > .note { padding: 0 14px 16px; } }

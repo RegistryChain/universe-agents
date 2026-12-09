@@ -208,7 +208,7 @@ export default async function AgentPage({ params }: Params) {
             <dt>Agent wallet</dt>
             <dd>{row.agentWallet ? <BscScanLink kind="address" value={row.agentWallet} /> : 'No separate wallet listed'}</dd>
           </div>
-          {agent.ens && <div><dt>ENS name</dt><dd><a className="mono-name" href={`https://app.ens.domains/${encodeURIComponent(agent.ens)}`} target="_blank" rel="noreferrer">{agent.ens} ↗</a></dd></div>}
+          {agent.ens && <div><dt>Entity.ID name</dt><dd><a className="mono-name" href={`https://app.ens.domains/${encodeURIComponent(agent.ens)}`} target="_blank" rel="noreferrer">{agent.ens} ↗</a></dd></div>}
           <div>
             <dt>Agent ID name</dt>
             <dd>
