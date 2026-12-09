@@ -28,6 +28,7 @@ export function CharterEditor({ charter, onChange }: { charter: CharterDraft; on
       </fieldset>
       <label className="field"><span>Swarm · agents working under this corporation</span><textarea rows={2} placeholder="137, 204, 305" value={charter.swarm} onChange={(e) => set('swarm', e.target.value)} /><small>Up to 12 ERC-8004 agent IDs on BNB Chain. Separate IDs with commas or spaces.</small></label>
       <label className="field"><span>Public contact email</span><input type="email" value={charter.contact} onChange={(e) => set('contact', e.target.value)} placeholder="hello@example.com" /><small>Optional. Anyone can read this address.</small></label>
+      <label className="field"><span>Spending rules you declare (optional)</span><input maxLength={200} value={charter.limits ?? ''} onChange={(e) => set('limits', e.target.value)} /><small>Shown on your page as your own statement. Nobody can verify it: a Binance Agentic Wallet keeps its limits inside Binance.</small></label>
       <p className="notice">Your charter is a public declaration, stored on chain with the registration file. Add only information you intend to publish.</p>
     </div>
   )

@@ -1,5 +1,5 @@
 import { isAddress } from 'viem'
-import { CAPACITIES, isPublicEmail, type Charter, type Person } from '@/lib/register'
+import { CAPACITIES, charterLimits, isPublicEmail, type Charter, type Person } from '@/lib/register'
 
 const object = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : ''
@@ -24,5 +24,6 @@ export function readCharter(value: unknown): Charter | null {
     people,
     swarm: (Array.isArray(raw.swarm) ? raw.swarm.slice(0, 12) : []).filter((id): id is string => typeof id === 'string' && /^\d{1,78}$/.test(id)),
     contact: isPublicEmail(contact) ? contact : '',
+    limits: charterLimits(raw.limits),
   }
 }

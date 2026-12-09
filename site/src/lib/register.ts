@@ -55,9 +55,13 @@ export type AgentService = {
 
 export const CAPACITIES = ['owner', 'director', 'operator', 'signer', 'beneficiary'] as const
 export type Person = { name?: string; wallet: string; capacity: (typeof CAPACITIES)[number] }
-export type CharterDraft = { intent: string; people: Person[]; swarm: string; contact: string }
-export type Charter = { version: 1; intent: string; people: Person[]; swarm: string[]; contact: string }
-export const emptyCharter: CharterDraft = { intent: '', people: [], swarm: '', contact: '' }
+export type CharterDraft = { intent: string; people: Person[]; swarm: string; contact: string; limits?: string }
+export type Charter = { version: 1; intent: string; people: Person[]; swarm: string[]; contact: string; limits?: string }
+export const emptyCharter: CharterDraft = { intent: '', people: [], swarm: '', contact: '', limits: '' }
+/** One public line, without controls, bidi overrides or invisible characters. */
+export const charterLimits = (value: unknown): string => typeof value === 'string'
+  ? value.replace(/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu, '').trim().slice(0, 200)
+  : ''
 export const isPublicEmail = (value: string) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value)
 export const swarmIds = (value: string) => value.split(/[,\s]+/).filter(Boolean)
 
@@ -86,13 +90,15 @@ export function charterFile(draft?: CharterDraft): Charter | undefined {
   const intent = draft.intent.trim()
   const contact = draft.contact.trim()
   const swarm = swarmIds(draft.swarm)
-  if (!intent && !contact && !swarm.length && !draft.people.length) return undefined
+  const limits = charterLimits(draft.limits)
+  if (!intent && !contact && !limits && !swarm.length && !draft.people.length) return undefined
   return {
     version: 1,
     intent,
     people: draft.people.map((p) => ({ ...(p.name?.trim() ? { name: p.name.trim() } : {}), wallet: p.wallet.trim(), capacity: p.capacity })),
     swarm,
     contact,
+    ...(limits ? { limits } : {}),
   }
 }
 

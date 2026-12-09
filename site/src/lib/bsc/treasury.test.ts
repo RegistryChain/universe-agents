@@ -3,11 +3,13 @@ import { bsc } from 'viem/chains'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { USDC, USDT, type Reader } from './config'
+import { APEX } from './apex'
 import { formatTreasuryBalance, readTreasury, treasuryWallet } from './treasury'
 
 const OWNER: Address = '0x1111111111111111111111111111111111111111'
 const AGENT: Address = '0x2222222222222222222222222222222222222222'
-const fake = (multicall = vi.fn().mockResolvedValue([0n, 0n, 0n])) => ({ client: { multicall } as Pick<Reader, 'multicall'>, multicall })
+const PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3'
+const fake = (multicall = vi.fn().mockResolvedValue([0n, 0n, 0n, 0n, 0n, 0n, 0n])) => ({ client: { multicall } as Pick<Reader, 'multicall'>, multicall })
 
 afterEach(() => vi.useRealTimers())
 
@@ -37,12 +39,17 @@ describe('formatTreasuryBalance', () => {
 })
 
 describe('readTreasury', () => {
-  it('reads all three supported assets in one multicall and shapes exact and displayed balances', async () => {
-    const { client, multicall } = fake(vi.fn().mockResolvedValue([parseUnits('0.12345', 18), parseUnits('12.5', 18), 0n]))
+  it('reads balances and four allowances in one multicall and shapes their displayed values', async () => {
+    const { client, multicall } = fake(vi.fn().mockResolvedValue([parseUnits('0.12345', 18), parseUnits('12.5', 18), 0n, parseUnits('25', 18), 0n, 1n, 2n ** 255n]))
     expect(await readTreasury(AGENT, client)).toEqual({ status: 'ok', wallet: AGENT, balances: [
       { symbol: 'BNB', amount: '0.1235', exact: '0.12345' },
       { symbol: 'USDT', amount: '12.5', exact: '12.5' },
       { symbol: 'USDC', amount: '0', exact: '0' },
+    ], allowances: [
+      { token: 'USDT', spender: 'escrow', amount: '25', unlimited: false },
+      { token: 'USDT', spender: 'permit2', amount: '0', unlimited: false },
+      { token: 'USDC', spender: 'escrow', amount: '< 0.01', unlimited: false },
+      { token: 'USDC', spender: 'permit2', amount: formatTreasuryBalance(2n ** 255n, 'USDC'), unlimited: true },
     ] })
     expect(multicall).toHaveBeenCalledOnce()
     expect(multicall).toHaveBeenCalledWith({
@@ -51,8 +58,19 @@ describe('readTreasury', () => {
         expect.objectContaining({ address: bsc.contracts.multicall3.address, functionName: 'getEthBalance', args: [AGENT] }),
         { address: USDT, abi: erc20Abi, functionName: 'balanceOf', args: [AGENT] },
         { address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [AGENT] },
+        { address: USDT, abi: erc20Abi, functionName: 'allowance', args: [AGENT, APEX.commerce] },
+        { address: USDT, abi: erc20Abi, functionName: 'allowance', args: [AGENT, PERMIT2] },
+        { address: USDC, abi: erc20Abi, functionName: 'allowance', args: [AGENT, APEX.commerce] },
+        { address: USDC, abi: erc20Abi, functionName: 'allowance', args: [AGENT, PERMIT2] },
       ],
     })
+  })
+
+  it('marks only allowances at or above 2^255 as unlimited', async () => {
+    const { client } = fake(vi.fn().mockResolvedValue([0n, 0n, 0n, 2n ** 255n - 1n, 2n ** 255n, 2n ** 256n - 1n, 0n]))
+    const result = await readTreasury(AGENT, client)
+    expect(result.status).toBe('ok')
+    if (result.status === 'ok') expect(result.allowances.map((allowance) => allowance.unlimited)).toEqual([false, true, true, false])
   })
 
   it('deduplicates concurrent reads, refreshes after a minute and isolates wallets', async () => {
@@ -82,7 +100,7 @@ describe('readTreasury', () => {
     expect(await readTreasury(AGENT, client)).toEqual({ status: 'unavailable', wallet: AGENT })
   })
 
-  it.each([[0n], [0n, -1n, 0n], [0n, undefined, 0n], [0n, '0', 0n]])('rejects incomplete or malformed responses: %s', async (...values) => {
+  it.each([[0n], [0n, 0n, 0n], [0n, -1n, 0n, 0n, 0n, 0n, 0n], [0n, 0n, 0n, undefined, 0n, 0n, 0n], [0n, 0n, 0n, 0n, '0', 0n, 0n], [0n, 0n, 0n, 0n, 0n, -1n, 0n], [0n, 0n, 0n, 0n, 0n, 0n, { status: 'failure' }]])('rejects incomplete or malformed responses: %s', async (...values) => {
     const { client } = fake(vi.fn().mockResolvedValue(values))
     expect(await readTreasury(AGENT, client)).toEqual({ status: 'unavailable', wallet: AGENT })
   })

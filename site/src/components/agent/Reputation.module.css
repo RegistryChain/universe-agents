@@ -7,6 +7,8 @@
 .metrics > div { min-width: 0; }
 .metrics dt { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
 .metrics dd { margin: 0; font-size: 22px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.spendingRules { min-width: 0; margin: 20px 0; padding-top: 20px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.declaredTag { display: inline-block; margin: 4px 0; padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
 @media (max-width: 600px) {
   .body { padding: 18px 20px; }
   .metrics { grid-template-columns: minmax(0, 1fr); gap: 16px; }

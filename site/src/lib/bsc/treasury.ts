@@ -1,12 +1,24 @@
 import { erc20Abi, formatUnits, getAddress, isAddress, multicall3Abi, zeroAddress, type Address } from 'viem'
 import { bsc } from 'viem/chains'
 
+import { APEX } from '@/lib/bsc/apex'
 import { client as bscClient, TOKENS, USDC, USDT, type Reader } from './config'
 
 type Asset = 'BNB' | 'USDT' | 'USDC'
 type Balance = { symbol: Asset; amount: string; exact: string }
+export const TREASURY_SPENDERS = {
+  escrow: APEX.commerce,
+  permit2: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+} as const
+type Allowance = { token: 'USDT' | 'USDC'; spender: keyof typeof TREASURY_SPENDERS; amount: string; unlimited: boolean }
+const approvals = [
+  { address: USDT, spender: 'escrow' },
+  { address: USDT, spender: 'permit2' },
+  { address: USDC, spender: 'escrow' },
+  { address: USDC, spender: 'permit2' },
+] as const
 export type TreasuryResult =
-  | { status: 'ok'; wallet: Address; balances: Balance[] }
+  | { status: 'ok'; wallet: Address; balances: Balance[]; allowances: Allowance[] }
   | { status: 'unavailable'; wallet: Address }
   | { status: 'no-wallet' }
 
@@ -51,16 +63,21 @@ async function readBalances(wallet: Address, client: BalanceClient): Promise<Tre
           { address: bsc.contracts.multicall3.address, abi: multicall3Abi, functionName: 'getEthBalance', args: [wallet] },
           { address: USDT, abi: erc20Abi, functionName: 'balanceOf', args: [wallet] },
           { address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [wallet] },
+          { address: USDT, abi: erc20Abi, functionName: 'allowance', args: [wallet, TREASURY_SPENDERS.escrow] },
+          { address: USDT, abi: erc20Abi, functionName: 'allowance', args: [wallet, TREASURY_SPENDERS.permit2] },
+          { address: USDC, abi: erc20Abi, functionName: 'allowance', args: [wallet, TREASURY_SPENDERS.escrow] },
+          { address: USDC, abi: erc20Abi, functionName: 'allowance', args: [wallet, TREASURY_SPENDERS.permit2] },
         ],
       }),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Balance read timed out')), TIMEOUT_MS) }),
     ])
-    // A partial response is not a zero balance. Show one unavailable state for any failed asset.
-    if (values.length !== 3 || values.some((value) => typeof value !== 'bigint' || value < 0n)) return { status: 'unavailable', wallet }
+    // A partial response is not a zero balance or allowance. Any failed read makes the whole result unavailable.
+    if (values.length !== 7 || values.some((value) => typeof value !== 'bigint' || value < 0n)) return { status: 'unavailable', wallet }
     const symbols: Asset[] = ['BNB', TOKENS[USDT], TOKENS[USDC]]
     return {
       status: 'ok', wallet,
       balances: symbols.map((symbol, i) => ({ symbol, amount: formatTreasuryBalance(values[i] as bigint, symbol), exact: formatUnits(values[i] as bigint, DECIMALS) })),
+      allowances: approvals.map(({ address, spender }, i) => ({ token: TOKENS[address], spender, amount: formatTreasuryBalance(values[i + 3] as bigint, TOKENS[address]), unlimited: (values[i + 3] as bigint) >= 2n ** 255n })),
     }
   } catch {
     return { status: 'unavailable', wallet }

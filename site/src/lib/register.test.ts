@@ -178,6 +178,14 @@ describe('corporation charter', () => {
       expect(stepError(invalid, 0)).toBeNull()
     }
   })
+  it('writes spending rules only when nonempty, including a charter with only spending rules', () => {
+    const empty = { intent: '', people: [], swarm: '', contact: '' }
+    const limits = 'Daily limit 500 USD.'
+    expect(registrationFile({ ...form, charter: { ...empty, limits: `  ${limits}\u200b\r\n ` } }).openagent).toEqual({ version: 1, ...empty, swarm: [], limits })
+    expect(registrationFile({ ...form, charter: { ...empty, limits: ' \u202e\u200b\n ' } }).openagent).toBeUndefined()
+    expect(registrationFile({ ...form, charter: { ...charter, limits: ' ' } }).openagent).not.toHaveProperty('limits')
+    expect(registrationFile({ ...form, charter: { ...charter, limits: 'x'.repeat(201) } }).openagent?.limits).toBe('x'.repeat(200))
+  })
   it('accepts all capacities and inclusive length/count boundaries', () => {
     for (const capacity of ['owner', 'director', 'operator', 'signer', 'beneficiary'] as const) expect(formError({ ...form, charter: { ...charter, intent: '', people: [{ wallet, capacity }], swarm: '', contact: '' } })).toBeNull()
     for (const length of [20, 500]) expect(formError({ ...form, charter: { ...charter, intent: 'x'.repeat(length), swarm: Array(12).fill('137').join(',') } })).toBeNull()
