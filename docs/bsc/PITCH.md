@@ -52,7 +52,8 @@ BNB/USDT/USDC, stats; MCP server and agent skill shipped; unit tests plus fork t
 - `skills/openagenting/SKILL.md`.
 - `contracts/test/`.
 
-**Honest status.** We launched this week. On 2026-12-09 `/api/names/stats` showed 0 claimed pages; the live figure is
+**Honest status.** We launched this week. On 2026-12-09 `/api/names/stats` showed 1 claimed page, kutaibah.ai
+(https://openagent.ing/name/kutaibah, verdict verified), and 1 Agent ID holder that interacted; the live figure is
 at https://openagent.ing/stats. We have not reached 30 interacting Agent ID holders. The passport proof page is built
 on the zkPassport SDK and we have not yet run it with a real passport.
 

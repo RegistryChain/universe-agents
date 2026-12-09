@@ -11,7 +11,9 @@ import styles from './Leaders.module.css'
 export function Leaders() {
   const [open, setOpen] = useState(0)
   const track = useRef<HTMLDivElement>(null)
-  if (!leaders.length) return null
+  // Owner's rule: only people we have a picture of are shown; the others stay in the data file and the sources doc.
+  const shown = leaders.filter((leader) => leader.photo?.startsWith('/leaders/'))
+  if (!shown.length) return null
   const show = (index: number) => {
     setOpen(index)
     // After the card has grown, bring it to the middle of the row. Only the row scrolls, never the page.
@@ -27,7 +29,7 @@ export function Leaders() {
     <p className={styles.eyebrow}>THE CASE FOR AGENT IDENTITY</p>
     <h2 id="industry-leaders-heading">Agent ID, by industry leaders</h2>
     <div className={styles.track} ref={track}>
-      {leaders.map((leader, index) => {
+      {shown.map((leader, index) => {
         const isOpen = index === open
         return <article className={styles.card} data-open={isOpen} key={`${leader.name}-${leader.sourceUrl}`}>
           <div className={styles.face} aria-hidden>

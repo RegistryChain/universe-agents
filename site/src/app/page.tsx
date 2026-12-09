@@ -7,6 +7,7 @@ import { KycWall } from '@/components/wow/KycWall'
 import { Leaders } from '@/components/wow/Leaders'
 import { Activity, StatTiles } from '@/components/NameStats'
 import { recentAgentIds } from '@/lib/bsc/agentIds'
+import { claimedNames, scanLogs } from '@/lib/bsc/logs'
 import { stats } from '@/lib/bsc/stats'
 import { parseDirectoryQuery } from '@/lib/directory/query'
 
@@ -20,19 +21,22 @@ export default async function Home({ searchParams }: Props) {
   const query = parseDirectoryQuery(raw)
   // The contract's own counters and the marketplace sample, beside the list; a failed read leaves that number out
   // rather than failing the page.
-  const [data, counters, sample, recentNames] = await Promise.all([
+  const [data, counters, sample, recentNames, claimed] = await Promise.all([
     loadDirectory(raw).catch(() => ({ kyc: [], names: {}, status: 'unavailable' as const })),
     read(stats),
     loadMarket().catch(() => null),
     query.page === 0 && query.sort === 'best' && !query.q
       ? recentAgentIds().then((names) => names.slice(0, 12)).catch(() => [])
       : Promise.resolve([]),
+    // Pages their holders claimed: the live examples. The same cached log scan the counters use.
+    read(async (deps) => claimedNames(await scanLogs(deps))),
   ])
+  const claimedHandles = claimed.ok ? claimed.data.map((name) => name.handle) : []
   const listed = data.status === 'ok' ? data.totalCount : null
   const market = sample && listed !== null ? { ...sample, listed } : null
   return (
     <>
-      <Directory data={data} market={market} query={query} recentNames={recentNames} />
+      <Directory claimedNames={claimedHandles} data={data} market={market} query={query} recentNames={recentNames} />
       {/* The wall reads the chain; the page above must not wait for it. */}
       <Suspense fallback={null}><KycWall /></Suspense>
       <Leaders />

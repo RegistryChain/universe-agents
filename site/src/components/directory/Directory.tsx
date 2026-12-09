@@ -35,7 +35,9 @@ export const Directory: React.FC<{
   query: DirectoryQuery
   market?: { listed: number; checkedOwners: number; withServices: number; sample: number } | null
   recentNames?: AgentIdName[]
-}> = ({ data, query, recentNames = [], market = null }) => {
+  /** Handles whose holders claimed their page, newest first. */
+  claimedNames?: string[]
+}> = ({ data, query, recentNames = [], claimedNames = [], market = null }) => {
   const router = useRouter()
   const pathname = usePathname()
   // The rows on screen stay, dimmed, until the next page of them arrives.
@@ -106,7 +108,7 @@ export const Directory: React.FC<{
             <button type="submit">Search</button>
           </form>
         </div>
-        <p className={classes.heroNote}>OPEN IDENTITY. REAL ACCOUNTABILITY. YOUR WALLET. · <a href="/demo.mp4">▶ WATCH THE ONE-MINUTE DEMO</a> · <a href="/demo">PITCH DECK</a></p>
+        <p className={classes.heroNote}>OPEN IDENTITY. REAL ACCOUNTABILITY. YOUR WALLET. · {claimedNames[0] && <><Link href={`/name/${claimedNames[0]}`}>✓ SEE A CLAIMED AGENT ID PAGE: {claimedNames[0].toUpperCase()}.AI</Link> · </>}<a href="/demo.mp4">▶ WATCH THE ONE-MINUTE DEMO</a> · <a href="/demo">PITCH DECK</a></p>
       </section>
       <dl className={`${classes.stats} ${!market ? classes.statsSingle : ''}`} aria-label="Open Agent activity">
         <div><dt>{query.q ? 'Matching agents' : 'Agents listed'}</dt><dd>{total === null ? '—' : <CountUp value={total} />}</dd></div>
@@ -150,10 +152,11 @@ export const Directory: React.FC<{
           <div className="name-strip-heading"><h3 id="recent-names-heading">name.ai · Your Agent ID name is your Agent Corp&apos;s name</h3><Link href="/names">View all names <span aria-hidden>↗</span></Link></div>
           <p className="hint">Only the wallet that holds an Agent ID name can claim its page, link an agent and be paid by it. The contract reads the Agent ID registry live on every call.</p>
           <div className="name-card-grid name-card-grid-compact">
-            {recentNames.slice(0, 12).map((name) => (
-              <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>
-                <Avatar image="" name={name.handle} size={36} />
-                <span className="name-card-copy"><strong>{name.handle}.ai</strong><span>Agent ID registered</span></span>
+            {/* Claimed pages lead: they are the live examples. */}
+            {[...claimedNames, ...recentNames.map((name) => name.handle).filter((handle) => !claimedNames.includes(handle))].slice(0, 12).map((handle) => (
+              <Link className="name-card" href={`/name/${handle}`} key={handle} prefetch={false}>
+                <Avatar image="" name={handle} size={36} />
+                <span className="name-card-copy"><strong>{handle}.ai</strong>{claimedNames.includes(handle) ? <span className="pill pill-verified">✓ Page claimed</span> : <span>Agent ID registered</span>}</span>
                 <span aria-hidden>↗</span>
               </Link>
             ))}
