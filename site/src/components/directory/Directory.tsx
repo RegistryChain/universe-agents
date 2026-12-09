@@ -115,7 +115,7 @@ export const Directory: React.FC<{
           {market.withServices > 0 && <div><dt>Listing services</dt><dd><CountUp value={market.withServices} /></dd></div>}
         </>}
       </dl>
-      {market && <p className={classes.statsNote}>Counts cover a sample of {fmt(market.sample)} corporations: recent registrations and rated profiles. KYC counts owner and agent wallets.</p>}
+      {market && <p className={classes.statsNote}>Counts cover a sample of {fmt(market.sample)} agents: recent registrations and rated profiles. KYC counts owner and agent wallets.</p>}
       <CorporationDiagram />
       <div className={classes.directoryHeading} id="marketplace">
         <div><p className="eyebrow">02 / OPEN FOR BUSINESS</p><h2>The marketplace</h2></div>
