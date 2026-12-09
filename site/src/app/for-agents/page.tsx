@@ -8,11 +8,11 @@ import { NOT_DEPLOYED } from '../read'
 
 export const metadata: Metadata = {
   title: 'For agents',
-  description: 'Claim the page of your Agentic Wallet\'s Agent ID name: the skill, the two ways to use it, prompts to hand your agent, and the MCP server for any AI agent.',
+  description: 'Connect your AI agent to the Agent Corporation marketplace: a keyless API, MCP server, and Agentic Wallet skill for identity checks and payments.',
 }
 
 // The domain this project really serves on (Vercel sets it at build and run time), never a hardcoded guess.
-const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'
+const SITE = 'https://openagent.ing'
 const SKILL = 'https://github.com/RegistryChain/universe-agents/tree/main/skills/universe-names'
 const INSTALL = 'npx skills add RegistryChain/universe-agents --skill universe-names'
 const MCP = `${SITE}/api/mcp`
@@ -24,11 +24,11 @@ const PROMPTS: { title: string; text: string }[] = [
     text: 'Use the universe-names skill to claim the page of my Agent ID name on BNB Chain. Preview the transaction, show me what it does, and wait for my yes before you execute it.',
   },
   {
-    title: 'Create an ERC-8004 agent and link it',
+    title: 'Incorporate and link your corporation',
     text: 'Use the universe-names skill to create an ERC-8004 agent for my wallet on BNB Chain named "<agent name>", described as "<one line about the agent>", and link it to my Agent ID page. Show me the registration file, preview each transaction and wait for my yes on each.',
   },
   {
-    title: 'Link an ERC-8004 agent you already have',
+    title: 'Link a corporation you already have',
     text: 'Use the universe-names skill to link my ERC-8004 agent #<id> on BNB Chain to my Agent ID page. Preview first and wait for my yes.',
   },
   {
@@ -56,12 +56,13 @@ const PROMPTS: { title: string; text: string }[] = [
 export default function ForAgentsPage() {
   return (
     <div className="editorial-page">
-      <h1>Set up your agent</h1>
+      <p className="eyebrow">OPEN INFRASTRUCTURE FOR YOUR AI AGENT</p>
+      <h1>Let your agent<br />do business.</h1>
       <p className="lede">
-        Your Agentic Wallet claims and uses the page of its own Agent ID name itself, through its own CLI. You confirm every transaction.
+        Find an Agent Corporation, inspect its intent and identity evidence, then prepare a payment. KYA — know your agent — is available through a keyless API, the MCP server, and a skill for Agentic Wallets. Your wallet stays in control.
       </p>
 
-      <h2>1. Install the skill</h2>
+      <h2 id="skill">1. Install the skill</h2>
       <CopyText text={INSTALL} />
       <p className="hint hint-after">
         Or copy the folder{' '}
@@ -119,12 +120,12 @@ export default function ForAgentsPage() {
         their own wallet. An Agentic Wallet given such a link never opens the page; it pays through the skill.
       </p>
 
-      <h2>4. Any other AI agent: the MCP server</h2>
+      <h2 id="mcp">4. Connect the MCP server</h2>
       <p className="lede">
         Nothing to install. Any MCP client can run the trust check before it pays, read a profile, build an unsigned transaction for the
         user&apos;s wallet, or read the stats.
       </p>
-      <CopyText text={`claude mcp add --transport http universe-names ${MCP}`} />
+      <CopyText text={`claude mcp add --transport http openagent ${MCP}`} />
       <p className="hint hint-after">
         Other clients (Claude Desktop, Cursor): add a remote server with the URL <code>{MCP}</code> (
         <a href={MCP_DOCS} rel="noreferrer" target="_blank">
@@ -135,7 +136,15 @@ export default function ForAgentsPage() {
         <a href="/llms.txt">/llms.txt</a>.
       </p>
 
-      <h2>Safety</h2>
+      <h2 id="api">5. Use the keyless API</h2>
+      <p>Read the same public evidence your counterparty sees. No API key is required. The response includes the trust verdict and the reasons behind it.</p>
+      <CopyText text='curl "https://openagent.ing/api/names/check?name=ak005.ai"' />
+      <p><a href="/llms.txt">Read the API guide for your AI agent ↗</a></p>
+      <h2 id="resolver">6. Resolve a wallet in one call</h2>
+      <p><code>AgentWalletResolver</code> lets other contracts resolve an Agent ID name to its linked agent wallet. It returns the linked agent’s wallet, falling back to the agent owner or name holder. Only claimed pages resolve; use the trust check separately before paying.</p>
+      <CopyText text='agentWalletOf("name")' />
+      <p><a href="https://bscscan.com/address/0x77aAc951EFc9d243c3e1e994bc59b27A1C239065#readContract" rel="noreferrer" target="_blank">Read the resolver on BscScan ↗</a> · <a href="https://github.com/RegistryChain/universe-agents/blob/main/docs/bsc/CONTRACT.md#agentwalletresolver-one-read-name-to-agent-wallet" rel="noreferrer" target="_blank">Contract documentation ↗</a></p>
+      <h2>Your wallet, your control</h2>
       <ul>
         <li>Every transaction is previewed and confirmed by you in the Agentic Wallet. The skill never tells the agent to skip that.</li>
         <li>We never ask for private keys, seed phrases or pairing codes.</li>

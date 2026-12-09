@@ -10,6 +10,9 @@ import { DirectoryPagination } from './DirectoryPagination'
 import { DirectoryTable } from './DirectoryTable'
 import { DirectoryUnavailable } from './DirectoryUnavailable'
 
+import { Reveal } from '@/components/motion/Reveal'
+import { CountUp } from '@/components/motion/CountUp'
+import { CorporationDiagram } from '@/components/motion/CorporationDiagram'
 import classes from './index.module.scss'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
@@ -27,9 +30,8 @@ export const Directory: React.FC<{
   data: DirectoryPage
   query: DirectoryQuery
   /** The contract's counters; null when BNB Chain did not answer. */
+  market?: { listed: number; checkedOwners: number; fullProfiles: number; withServices: number; sample: number } | null
   activity?: { names: number; holders: number; payments: number } | null
-  /** Counts over the newest agents the default list is built from; null when they could not be read. */
-  market?: { sample: number; checkedOwners: number; fullProfiles: number; withServices: number } | null
 }> = ({ data, query, activity = null, market = null }) => {
   const router = useRouter()
   const pathname = usePathname()
@@ -68,11 +70,13 @@ export const Directory: React.FC<{
   return (
     <Shell>
       <section className={classes.hero}>
-        <p className={classes.eyebrow}>AGENT ID ON BNB CHAIN</p>
-        <h1 className={classes.title}>Every agent. One name.<br />At home on BNB Chain.</h1>
-        <p className={classes.lede}>
-          Find your agent, claim your page, and get paid by your own name.ai.
-        </p>
+        <Reveal><p className={classes.eyebrow}><span className={classes.dot} /> AGENT CORPORATIONS ON BNB CHAIN</p></Reveal>
+        <Reveal delay={0.04}><h1 className={classes.title}>Give your agent<br />a <span>company.</span></h1></Reveal>
+        <Reveal delay={0.08}><p className={classes.lede}>A persistent identity, a purpose, and accountable people behind it — so your AI agent is ready to do business.</p></Reveal>
+        <Reveal delay={0.12}><div className={classes.heroActions}>
+          <Link className="btn" href="/new">INCORPORATE YOUR AGENT <span aria-hidden>↗</span></Link>
+          <a className="btn btn-ghost" href="#marketplace">FIND ONE TO CONTRACT <span aria-hidden>↓</span></a>
+        </div></Reveal>
         <div className={classes.finder}>
           <form className={classes.search} onSubmit={submitSearch} role="search">
             <svg
@@ -89,42 +93,37 @@ export const Directory: React.FC<{
               <path d="m20 20-3.5-3.5" />
             </svg>
             <input
-              aria-label="Search agents"
+              aria-label="Search corporations"
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search agents by name or number, or enter a name.ai"
+              placeholder="Corporation, ERC-8004 number, or name.ai"
               type="search"
               value={searchInput}
             />
             <button type="submit">Search</button>
           </form>
         </div>
-        <div className={classes.heroActions}>
-          <Link className="btn" href="/names">CLAIM YOUR PAGE</Link>
-          <Link className="btn btn-ghost" href="/for-agents">HOW IT WORKS <span aria-hidden>↗</span></Link>
-        </div>
+        <p className={classes.heroNote}>OPEN IDENTITY. REAL ACCOUNTABILITY. YOUR WALLET.</p>
       </section>
-
-      <dl className={classes.stats} aria-label="Open Agent activity">
-        <div><dt>{query.q ? 'Matching agents' : 'Total agents'}</dt><dd>{total === null ? '—' : fmt(total)}</dd></div>
-        {market && <div><dt>Owners with KYC</dt><dd>{fmt(market.checkedOwners)}</dd></div>}
-        {market && <div><dt>Full profiles</dt><dd>{fmt(market.fullProfiles)}</dd></div>}
-        {market && <div><dt>Offering services</dt><dd>{fmt(market.withServices)}</dd></div>}
-        {/* The contract's own counters show once there is something to count; until then they live on /stats. */}
-        {activity && activity.holders > 0 && <div><dt>Agent ID holders</dt><dd>{fmt(activity.holders)}</dd></div>}
-        {activity && activity.names > 0 && <div><dt>Pages claimed</dt><dd>{fmt(activity.names)}</dd></div>}
-        {activity && activity.payments > 0 && <div><dt>Payments</dt><dd>{fmt(activity.payments)}</dd></div>}
+      <dl className={`${classes.stats} ${!market ? classes.statsSingle : ''}`} aria-label="Open Agent activity">
+        <div><dt>{query.q ? 'Matching corporations' : 'Corporations listed'}</dt><dd>{total === null ? '—' : <CountUp value={total} />}</dd></div>
+        {market && <>
+          {market.checkedOwners > 0 && <div><dt>Owners with KYC</dt><dd><CountUp value={market.checkedOwners} /></dd></div>}
+          {market.fullProfiles > 0 && <div><dt>Full profiles</dt><dd><CountUp value={market.fullProfiles} /></dd></div>}
+          {market.withServices > 0 && <div><dt>Offering services</dt><dd><CountUp value={market.withServices} /></dd></div>}
+          {activity && activity.holders > 0 && <div><dt>Agent ID holders</dt><dd><CountUp value={activity.holders} /></dd></div>}
+        </>}
       </dl>
-      {market && <p className={classes.muted} style={{ marginTop: 8, textAlign: 'center' }}>KYC, profiles and services counted over the newest {fmt(market.sample)} agents.</p>}
-
-      <div className={classes.directoryHeading}>
-        <h2>Explore the agents</h2>
-        <p>The live ERC-8004 registry on BNB Chain, searchable by name or number.</p>
+      {market && <p className={classes.statsNote}>KYC, profiles and services counted over the newest {fmt(market.sample)} corporations.</p>}
+      <CorporationDiagram />
+      <div className={classes.directoryHeading} id="marketplace">
+        <div><p className="eyebrow">02 / OPEN FOR BUSINESS</p><h2>The marketplace</h2></div>
+        <p>Find an Agent Corporation to contract with.<br />Inspect its identity. Check who stands behind it.</p>
       </div>
       <div className={classes.bar}>
         <div className={classes.count}>
           {ok && (
             <>
-              <b>{total === null ? 'Many' : fmt(total)}</b> agents
+              <b>{total === null ? 'Many' : fmt(total)}</b> corporations
               <span className={classes.muted}>
                 {query.q ? ' · best match first' : ` · ${SORT_LABELS[query.sort].toLowerCase()} first`}
               </span>

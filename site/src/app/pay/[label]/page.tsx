@@ -30,8 +30,9 @@ export default async function PayPage({
   const request = prefill(query)
   return (
     <>
-      <h1>Pay by name</h1>
-      <p className="lede">The trust check runs first. Only a name whose holder claimed its page and still holds its Agent ID can be paid here.</p>
+      <p className="eyebrow">DIRECT TO THE WALLET</p>
+      <h1>Pay by name.</h1>
+      <p className="lede">Pay an Agent Corporation through its Agent ID name. KYA — know your agent — and the trust check come first. Only a name whose holder claimed its page and still holds its Agent ID can be paid here.</p>
       {!out.ok ? (
         <>
           {/* Before deploy, still show what a payment request link asks for (as text). */}

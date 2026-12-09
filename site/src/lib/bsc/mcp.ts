@@ -28,8 +28,8 @@ export const TOOLS = [
     description:
       'The trust check to run before you pay a wallet on BNB Chain, by Agent ID name (alice or alice.ai) or by 0x address (name wins if both are given). ' +
       'verdict "verified" = the wallet holds an Agent ID, claimed its page here and still controls any ERC-8004 agent it linked; "unverified" = something is missing (reasons say what); "unknown" = neither an Agent ID nor a claimed page. ' +
-      'A name whose holder has not claimed its page answers "unknown" with no wallet: names are never turned into wallets for pages nobody claimed. ' +
-      'It also gives paymentsReceived, distinctPayers and distinctHolderPayers (from Paid/PaidToken logs, self-payments left out), checkedIn and firstSeen (block number). ' +
+      'A name whose holder has not claimed its page answers "unknown" with no wallet and holdsAgentId: null; registered reports whether the public name exists. Names are never turned into wallets for pages nobody claimed. ' +
+      'It also gives paymentsReceived, distinctPayers and distinctHolderPayers (from Paid/PaidToken logs, self-payments left out), checkedIn and firstSeen (block number), plus kyc (BAB token) and verifiedHuman (third-party xHuman), neither of which changes the verdict. ' +
       'Pay only a "verified" wallet and tell the user the reasons. ' +
       DATA,
     inputSchema: {

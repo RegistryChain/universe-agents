@@ -29,9 +29,10 @@ export default function YourAgentsPage() {
 
   return (
     <>
-      <h1>Your agents</h1>
+      <p className="eyebrow">YOUR OPEN AGENT WORKSPACE</p>
+      <h1>My corporations</h1>
       <p className="lede">
-        {address ? `Agents on BNB Chain owned by ${short(address)}.` : 'Connect a wallet to see the agents it owns on BNB Chain.'}
+        {address ? `Agent Corporations on BNB Chain owned by ${short(address)}.` : 'Connect a wallet to see the Agent Corporations it owns on BNB Chain.'}
       </p>
       <p className="hint">
         An Agentic Wallet never connects to a website. To see what one owns, paste its address or name on{' '}
@@ -42,8 +43,8 @@ export default function YourAgentsPage() {
           <Link className="pill pill-verified" href="/trust#kyc" title="This wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it. Click to read what the mark means.">
             ✓ KYC · BAB token
           </Link>{' '}
-          This wallet holds a Binance Account Bound token, so its agents show
-          the KYC mark and lead the directory.
+          This wallet holds a Binance Account Bound token, so its corporations show
+          owner KYC evidence in the marketplace.
         </p>
       )}
       {!address ? (
@@ -53,18 +54,19 @@ export default function YourAgentsPage() {
           </button>
         </p>
       ) : !page ? (
-        <p className="notice">Reading the directory…</p>
+        <p className="notice">Reading the marketplace…</p>
       ) : page.status === 'unavailable' ? (
-        <p className="notice">The directory is not answering right now. Try again in a moment.</p>
+        <p className="notice">The marketplace is not answering right now. Try again in a moment.</p>
       ) : page.rows.length === 0 ? (
         <p className="notice">
-          This wallet owns no agent on BNB Chain yet. <Link href="/new">Register one</Link>
+          This wallet owns no Agent Corporation on BNB Chain yet. <Link href="/new">Incorporate one</Link>
         </p>
       ) : (
         <div className={classes.root}>
           <DirectoryTable kyc={page.kyc} names={page.names} rows={page.rows} />
         </div>
       )}
+      <p className="hint" style={{ marginTop: 24 }}>KYA — know your agent — connects your corporations to identity evidence you can present.</p>
       {error && <p className="notice error">{error}</p>}
     </>
   )

@@ -1,5 +1,6 @@
 'use client'
 
+import { CharterSummary } from './CharterSummary'
 import { useState } from 'react'
 import { isHttps, registrationFile, TRUSTS, type AgentForm } from '@/lib/register'
 
@@ -59,6 +60,7 @@ export function AgentPreview({ form }: { form: AgentForm }) {
             <p>No services added yet</p>
           )}
         </div>
+        <div className="preview-section"><h3>Charter</h3><CharterSummary charter={file.openagent} /></div>
         <div className="preview-section">
           <h3>Trust &amp; payments</h3>
           <div className="record-badges">

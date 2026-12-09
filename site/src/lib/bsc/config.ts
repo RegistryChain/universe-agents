@@ -20,6 +20,8 @@ export const USDT: Address = '0x55d398326f99059fF775485246999027B3197955'
 export const USDC: Address = '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d'
 /** Binance Account Bound token (BAB): one non-transferable token per account that passed Binance's identity check. */
 export const BABT: Address = '0x2B09d47D550061f995A3b5C6F0Fd58005215D7c8'
+/** Third-party twin3/xHuman binder on BNB Chain. */
+export const XHUMAN: Address = '0x041EE45770F954419cd1040598ebb64A0a777fb0'
 /** The only tokens payToken takes; both have 18 decimals on BNB Chain. */
 export const TOKENS: Record<Address, 'USDT' | 'USDC'> = { [USDT]: 'USDT', [USDC]: 'USDC' }
 

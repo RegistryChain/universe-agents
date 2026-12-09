@@ -4,6 +4,7 @@ import type { DirectorySort } from '@/lib/directory/query'
 import { type DirectoryRow, initialsOf } from '@/lib/directory/rows'
 import Link from 'next/link'
 import React, { useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 
 import classes from './index.module.scss'
 
@@ -40,18 +41,19 @@ export const DirectoryTable: React.FC<{
   sort?: DirectorySort
   onSort?: (sort: DirectorySort) => void
 }> = ({ rows, names, kyc, sort = 'best', onSort }) => {
+  const reduced = useReducedMotion()
   const dir = sort === 'old' ? 'ascending' : sort === 'new' ? 'descending' : 'none'
   // Newest, oldest, then back to the most complete profiles.
   const next: DirectorySort = sort === 'new' ? 'old' : sort === 'old' ? 'best' : 'new'
   return (
-    <div className={classes.tbl}>
+    <div className={classes.tbl} tabIndex={0} role="region" aria-label="Corporations. Scroll horizontally to see all details.">
       <table className={classes.table}>
         <thead>
           <tr>
-            <th>Agent</th>
-            <th>Agent ID name</th>
+            <th>Agent Corporation</th>
+            <th>Identity</th>
             <th className={classes.hideSm}>Owner</th>
-            <th>Status</th>
+
             <th aria-sort={onSort ? dir : undefined} className={`${classes.right} ${classes.hideSm}`}>
               {onSort ? (
                 <button className={classes.sortBtn} onClick={() => onSort(next)} type="button">
@@ -64,13 +66,14 @@ export const DirectoryTable: React.FC<{
                 'Registered'
               )}
             </th>
+            <th className={classes.right}>Details</th>
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 ? (
             <tr>
               <td className={classes.empty} colSpan={5}>
-                No agents match this search.
+                No corporations match this search.
               </td>
             </tr>
           ) : (
@@ -80,7 +83,7 @@ export const DirectoryTable: React.FC<{
               // Prefer a claimed name even when the other wallet holds an unclaimed Agent ID.
               const { holder } = preferredHolder(names, row.owner, row.agentWallet)
               return (
-                <tr className={classes.rowLink} key={row.agentId}>
+                <motion.tr className={classes.rowLink} key={row.agentId} initial={false} whileHover={reduced ? undefined : { backgroundColor: '#272a32' }} whileTap={reduced ? undefined : { backgroundColor: '#30333b' }}>
                   <td>
                     <div className={classes.nm}>
                       <RowAvatar row={row} />
@@ -93,15 +96,8 @@ export const DirectoryTable: React.FC<{
                     </div>
                   </td>
                   <td className={classes.nowrap}>
-                    {holder?.handle ? (
-                      <Link className={`${classes.badge} ${classes.kind_agent}`} href={`/name/${holder.handle}`} prefetch={false}>
-                        {holder.handle}.ai
-                      </Link>
-                    ) : (
-                      <Link className={classes.muted} href={`${href}#claim`} prefetch={false}>
-                        {holder ? 'Holds an Agent ID · Claim' : 'Claim'}
-                      </Link>
-                    )}
+                    {(kyc.includes(row.owner.toLowerCase()) || kyc.includes(row.agentWallet.toLowerCase())) && <Link className={classes.kyc} href="/trust#kyc" prefetch={false} title="Owner KYC evidence: this wallet holds a Binance Account Bound token, read live from BNB Chain.">✓ Owner KYC · BAB</Link>}
+                    {holder?.handle && <Link className={`${classes.badge} ${classes.kind_agent}`} href={`/name/${holder.handle}`} prefetch={false}>{holder.handle}.ai</Link>}
                   </td>
                   <td className={`${classes.mono} ${classes.hideSm}`}>
                     {row.owner ? (
@@ -112,29 +108,9 @@ export const DirectoryTable: React.FC<{
                       '—'
                     )}
                   </td>
-                  <td className={classes.status}>
-                    <span aria-hidden className={`${classes.dot} ${classes.dotOk}`} />
-                    Registered
-                    {holder?.handle && (
-                      <div className={classes.kyc}>
-                        <span aria-hidden>✓ </span>
-                        Page claimed
-                      </div>
-                    )}
-                    {(kyc.includes(row.owner.toLowerCase()) || kyc.includes(row.agentWallet.toLowerCase())) && (
-                      <Link
-                        className={classes.kyc}
-                        href="/trust#kyc"
-                        prefetch={false}
-                        title="This agent's wallet holds a Binance Account Bound token: a person who passed Binance's identity check stands behind it. No personal data is shown. Read live from BNB Chain. Click to read what the mark means."
-                      >
-                        <span aria-hidden>✓ </span>
-                        Owner KYC · BAB
-                      </Link>
-                    )}
-                  </td>
                   <td className={`${classes.right} ${classes.mono} ${classes.hideSm}`}>{row.formed || '—'}</td>
-                </tr>
+                  <td className={classes.right}><Link className={classes.viewLink} href={href} prefetch={false} aria-label={`View ${row.name}`}>View <span aria-hidden>↗</span></Link></td>
+                </motion.tr>
               )
             })
           )}

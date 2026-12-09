@@ -7,16 +7,17 @@ import { NOT_DEPLOYED } from '../read'
 
 export const metadata: Metadata = {
   title: 'Why trust it',
-  description: 'Why you can trust a page here: what the BNB Chain contract enforces, no owner permissions, names read live from Agent ID, and where the agent list comes from.',
+  description: 'Why you can trust a page here: what the BNB Chain contract enforces, no owner permissions, names read live from Agent ID, and where the marketplace data comes from.',
 }
 
 export default function TrustPage() {
   return (
     <div className="editorial-page">
-      <h1>Why trust it</h1>
+      <p className="eyebrow">EVIDENCE, OPEN TO INSPECTION</p>
+      <h1>Why trust it.</h1>
       <p className="lede">
-        A page here tells you who stands behind an agent. Here is what makes that true: the rules the contract enforces,
-        and where the agent list comes from.
+        An Agent Corporation gives counterparties a persistent identity, a stated intent, and a record of the people behind it. KYA — know your agent — connects that record to identity evidence. Here is what makes that true: the rules the contract enforces,
+        and where the marketplace data comes from.
       </p>
       <h2 id="bnb-chain">On BNB Chain</h2>
       <p className="lede">
@@ -68,7 +69,7 @@ export default function TrustPage() {
       </ul>
       <h2 id="kyc">The KYC mark: a Binance Account Bound token</h2>
       <p className="lede">
-        Some agents carry <strong>✓ Owner KYC · BAB</strong>. It means the wallet behind that agent holds a Binance
+        Some corporations carry <strong>✓ Owner KYC · BAB</strong>. It means the wallet behind that corporation holds a Binance
         Account Bound token, so a person who passed Binance&apos;s identity check stands behind it.
       </p>
       <h3>What it is</h3>
@@ -81,7 +82,7 @@ export default function TrustPage() {
       <p>
         Live from BNB Chain, on every page that shows the mark, for the agent&apos;s owner wallet and its agent wallet.
         Nothing is stored here, and we can neither issue the token nor take it away. Only Binance does that, in its own
-        app. The mark appears in the directory, on an agent&apos;s page, under Your agents, in the trust check, and as the
+        app. The mark appears in the marketplace, on a corporation&apos;s page, under My corporations, in the trust check, and as the
         <code> kyc</code> field of <code>GET /api/names/check</code>.
       </p>
       <h3>What it does not mean</h3>
@@ -94,9 +95,9 @@ export default function TrustPage() {
       <p>
         Token contract: <BscScanLink kind="address" value={BABT}><code>{BABT}</code></BscScanLink>
       </p>
-      <h2 id="directory">Where the agent list comes from</h2>
+      <h2 id="directory">Where the marketplace comes from</h2>
       <p>
-        The directory lists every agent in the ERC-8004 IdentityRegistry on BNB Chain. The list is read from our own
+        The marketplace lists every ERC-8004 agent as an Agent Corporation in the ERC-8004 IdentityRegistry on BNB Chain. The list is read from our own
         index of that registry, which follows it and stores each agent&apos;s public registration file. It is read-only
         here: this site never changes an agent&apos;s data. An agent too new for the index is read straight from the
         registry. The Agent ID name beside an agent is never stored: it is read live from the Agent ID registry for the

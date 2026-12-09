@@ -1,0 +1,12 @@
+.page { max-width: 940px; margin: 40px auto 80px; }
+.page h1 { max-width: 800px; font-size: clamp(30px, 5vw, 52px); line-height: 1.1; letter-spacing: -.03em; }
+.page > section { margin: 28px 0; padding: clamp(18px, 4vw, 32px); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.flow { display: grid; gap: 16px; }
+.flow > p { margin: 0; overflow-wrap: anywhere; }
+.request { display: grid; justify-items: center; gap: 16px; padding: 20px 0; }
+.qr { width: 420px; max-width: 100%; aspect-ratio: 1; border-radius: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.details { overflow-wrap: anywhere; }
+.drop { border-style: dashed !important; }
+.page input[type=file] { padding: 14px; max-width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 8px; }
+@media (max-width: 600px) { .details { display: block; } .details dt { margin-top: 16px; } .details dd { margin: 6px 0 0; } }

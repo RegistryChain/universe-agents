@@ -723,7 +723,7 @@ img.flag {
 .directoryHeading p { margin: 0; font-size: 14px; color: var(--d-muted); }
 .bar { margin-bottom: 18px; }
 .table:has(th:nth-child(5)) { min-width: 850px; }
-.tbl { max-width: 100%; overscroll-behavior-x: contain; scrollbar-color: var(--d-border) var(--d-card); }
+.tbl { position: relative; max-width: 100%; overscroll-behavior-x: contain; scrollbar-color: var(--d-border) var(--d-card); }
 .kind_agent { --kind: var(--d-primary); color: var(--d-primary); background: var(--d-tint); border-color: rgb(240 185 11 / 25%); font-family: var(--d-mono); }
 .kyc { display: block; width: fit-content; padding: 2px 8px; margin-top: 5px; border-radius: 999px; border: 1px solid rgb(240 185 11 / 22%); background: var(--d-tint); font-size: 11px; }
 .kyc { position: relative; z-index: 1; text-decoration: none; }
@@ -749,4 +749,70 @@ a.kyc:hover { border-color: var(--d-primary); }
   thead {
     display: none;
   }
+}
+
+// Open Agent marketplace: spacious typography, quiet surfaces, buyer-first rows.
+.root { --d-border: #363940; --d-radius: 12px; font-size: 14px; }
+.hero { max-width: none; text-align: left; padding: 36px 0 64px; position: relative; }
+.hero::after { content: 'OA / 01'; position: absolute; right: 0; top: 45px; font: 11px var(--d-mono); color: var(--d-muted); letter-spacing: .08em; }
+.eyebrow { border: 0; background: transparent; padding: 0; border-radius: 0; font: 500 11px/1.5 var(--d-mono); letter-spacing: .12em; }
+.eyebrow .dot { background: var(--d-primary); margin-right: 8px; }
+.title { color: var(--d-fg); font-size: clamp(56px, 7.3vw, 100px); line-height: .99; letter-spacing: -.065em; font-weight: 850; margin: 26px 0 28px; }
+.title span { color: var(--d-primary); }
+.lede { max-width: 610px; margin: 0 !important; font-size: 17px; line-height: 1.8; }
+.heroActions { justify-content: flex-start; margin: 28px 0 0; gap: 12px; }
+.finder { margin: 32px 0 0; max-width: 610px; border-radius: 9px; box-shadow: none; }
+.search { padding: 5px 5px 5px 17px; }
+.search input { font-size: 13px; padding: 12px 5px; }
+.search button { background: var(--d-surface); color: var(--d-fg); border: 1px solid var(--d-border); font-size: 12px; padding: 0 20px; }
+.heroNote { font: 10px/1.6 var(--d-mono); color: var(--d-muted); letter-spacing: .06em; margin-top: 16px !important; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--d-border); border-bottom: 1px solid var(--d-border); margin: 0; }
+.stats:has(> div:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.statsSingle { grid-template-columns: 1fr; }
+.stats > div { border: 0; border-right: 1px solid var(--d-border); border-radius: 0; padding: 32px; align-items: flex-start; background: transparent; gap: 10px; text-align: left; }
+.stats > div:first-child { padding-left: 0; }
+.stats > div:last-child { border-right: 0; }
+.stats dt { color: var(--d-muted); font: 10px/1.4 var(--d-mono); letter-spacing: .07em; }
+.stats dd { color: var(--d-fg); font-size: clamp(30px, 3.8vw, 50px); letter-spacing: -.06em; font-weight: 650; }
+.statsNote { color: var(--d-muted); font-size: 11px; margin: 14px 0 0; }
+.directoryHeading { display: flex; align-items: end; justify-content: space-between; gap: 32px; text-align: left; margin: 0 0 30px; }
+.directoryHeading h2 { font-size: clamp(28px, 3.2vw, 42px); margin: 0; letter-spacing: -.045em; }
+.directoryHeading p { font-size: 14px; line-height: 1.7; }
+.directoryHeading :global(.eyebrow) { font-size: 11px; color: var(--d-primary); margin-bottom: 14px; }
+.table th { background: #24262d; padding: 18px 24px; font-size: 10px; }
+.table td { padding: 20px 24px; }
+.table:has(th:nth-child(5)) { min-width: 880px; }
+.ava { width: 44px; height: 44px; border-radius: 10px; font-size: 15px; }
+.nm { gap: 14px; }
+.nmName { max-width: 300px; font-size: 14px; font-weight: 650; }
+.nmText .mono { font-size: 10px; margin-top: 4px; }
+.kind_agent { margin-top: 6px; }
+.kyc { margin: 0; }
+.viewLink { display: inline-flex; gap: 16px; color: var(--d-primary); font-size: 12px; }
+.pag { gap: 18px; }
+.pages button { min-width: 35px; height: 35px; }
+@media (max-width: 640px) {
+  .hero { padding: 24px 0 36px; }
+  .hero::after { display: none; }
+  .eyebrow { font-size: 9px; letter-spacing: .06em; }
+  .title { font-size: clamp(43px, 11.7vw, 68px); margin: 24px 0; }
+  .lede { font-size: 15px; line-height: 1.75; }
+  .heroActions { display: grid; grid-template-columns: 1fr; }
+  .heroActions :global(.btn) { text-align: left; display: flex; justify-content: space-between; }
+  .finder { margin-top: 24px; }
+  .search input { font-size: 12px; }
+  .search button { padding: 0 12px; }
+  .heroNote { font-size: 8px; }
+  .stats, .stats:has(> div:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .statsSingle { grid-template-columns: 1fr; }
+  .stats > div, .stats > div:first-child { padding: 22px 15px; }
+  .stats > div:nth-child(2) { border-right: 0; }
+  .stats > div:nth-child(n+3) { border-top: 1px solid var(--d-border); }
+  .stats dd { font-size: 33px; }
+  .stats dt { font-size: 9px; }
+  .stats:not(:has(> div:nth-child(4))) > div:nth-child(3) { grid-column: 1 / -1; border-right: 0; }
+  .directoryHeading { display: block; }
+  .directoryHeading > p { margin-top: 16px; }
+  .count { font-size: 12px; line-height: 1.8; }
+  .count .muted { display: block; }
 }

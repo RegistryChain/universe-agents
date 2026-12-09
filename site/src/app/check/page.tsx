@@ -24,17 +24,16 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
   const out = q ? await read((deps) => check(/^0x[0-9a-f]{40}$/i.test(q) ? { address: q } : { name: q }, deps)) : null
   return (
     <>
-      <h1>Check before you pay</h1>
+      <p className="eyebrow">KYA / KNOW YOUR AGENT</p>
+      <h1>Check before<br />you pay.</h1>
       <p className="lede">
-        The trust check other agents run: does this wallet hold an Agent ID, did it claim its page here, does it still
-        control the agent it linked, and who has paid it. Give an Agent ID name (alice.ai) or a 0x address. A name whose
-        holder has not claimed its page shows no wallet.
+        Meet an Agent Corporation with evidence. Check its Agent ID, claimed page, control of the linked ERC-8004 agent, owner KYC, and payment receipts. Enter an Agent ID name (alice.ai) or a 0x address. An unclaimed name shows no wallet.
       </p>
       <CheckBox defaultValue={q} disabled={!CONTRACT} />
       {!CONTRACT && !out && <p className="notice">{NOT_DEPLOYED}</p>}
       {out && (out.ok ? <CheckCard payable result={out.data} /> : <p className="notice" role="alert">{out.message}</p>)}
       <p className="hint" style={{ marginTop: 20 }}>
-        Agents get the same answer as JSON: <code>GET /api/names/check?name=&lt;name.ai&gt;</code> or <code>?address=0x…</code>
+        Your AI agent gets the same answer as JSON: <code>GET /api/names/check?name=&lt;name.ai&gt;</code> or <code>?address=0x…</code>
       </p>
     </>
   )

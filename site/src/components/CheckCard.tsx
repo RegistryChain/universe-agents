@@ -34,11 +34,13 @@ export function CheckCard({ result, payable = false }: { result: CheckResult; pa
             ✓ KYC · BAB token
           </Link>
         )}
+        {result.verifiedHuman && <Link className="pill pill-verified" href="/trust#kyc" title="This wallet is marked as a verified human by the third-party xHuman binder on BNB Chain.">✓ Verified human · xHuman</Link>}
+        {result.registered && !result.address && <span className="pill">Registered Agent ID name</span>}
         <strong style={{ overflowWrap: 'anywhere' }}>{result.name ?? result.query}</strong>
       </div>
       {/* A name with no claimed page may still be a registered Agent ID: the site does not say either way. */}
       <p className="card-desc">
-        {result.verdict === 'unknown' && !result.address ? 'A name shows nothing here until its holder claims its page.' : v.note}
+        {result.verdict === 'unknown' && !result.address ? result.registered ? 'This Agent ID name is registered. Its holder has not claimed a page here, so the wallet and other facts stay private.' : 'This name is not registered in the Agent ID registry.' : v.note}
       </p>
       {result.address && (
         <p className="card-desc">

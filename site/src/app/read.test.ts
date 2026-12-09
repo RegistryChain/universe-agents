@@ -20,7 +20,7 @@ describe('read (server pages)', () => {
   })
 
   it('returns the data', async () => {
-    const deps = fakeDeps({ reads: { resolve: () => [zeroAddress, false, 0n, false] } })
+    const deps = fakeDeps({ reads: { ownerOfHandle: () => zeroAddress, resolve: () => [zeroAddress, false, 0n, false] } })
     const out = await read((d) => check({ name: 'nobody.ai' }, d), deps)
     expect(out).toMatchObject({ ok: true, data: { verdict: 'unknown', address: null } })
   })

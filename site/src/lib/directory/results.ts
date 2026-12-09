@@ -220,6 +220,7 @@ export async function getAgentRecord(agentId: string): Promise<null | Record<str
         image: 1,
         birthdate: 1,
         owner: 1,
+        entityid: 1,
         erc8004__agentId: 1,
         erc8004__agentWallet: 1,
         erc8004__tokenURI: 1,

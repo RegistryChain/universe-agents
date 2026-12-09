@@ -143,3 +143,43 @@ describe('wizard steps and service rows', () => {
     ])
   })
 })
+
+describe('corporation charter', () => {
+  const wallet = '0x1111111111111111111111111111111111111111'
+  const charter = { intent: 'Research public data, never trade client funds.', people: [{ name: ' Ada ', wallet, capacity: 'owner' as const }], swarm: '137, 204\n305', contact: ' hello@example.com ' }
+  it('leaves an empty charter byte-for-byte identical to the standard registration file', () => {
+    const expected = '{"type":"https://eips.ethereum.org/EIPS/eip-8004#registration-v1","name":"Luna Trader","description":"Trades for me","image":"","services":[{"name":"MCP","endpoint":"https://luna.example/mcp"}],"registrations":[],"supportedTrust":[],"active":true,"x402Support":false}'
+    expect(JSON.stringify(registrationFile(form))).toBe(expected)
+    expect(JSON.stringify(registrationFile({ ...form, charter: { intent: ' ', people: [], swarm: ' , ', contact: '' } }))).toBe(expected)
+  })
+  it('adds exactly one top-level key, with the versioned charter shape', () => {
+    const file = registrationFile({ ...form, charter })
+    expect(Object.keys(file).filter((key) => !(key in registrationFile(form)))).toEqual(['openagent'])
+    expect(file.openagent).toEqual({ version: 1, intent: charter.intent, people: [{ name: 'Ada', wallet, capacity: 'owner' }], swarm: ['137', '204', '305'], contact: 'hello@example.com' })
+    expect(registrationFile({ ...form, charter: { ...charter, people: [{ wallet, capacity: 'signer' }] } }).openagent?.people[0]).not.toHaveProperty('name')
+    expect(formError({ ...form, charter })).toBeNull()
+  })
+  it('validates the charter step and final transaction consistently', () => {
+    const cases = [
+      [{ intent: 'too short' }, /20 to 500/],
+      [{ intent: 'x'.repeat(501) }, /20 to 500/],
+      [{ people: Array(9).fill(charter.people[0]) }, /8 people/],
+      [{ people: [{ wallet: '0xBAD', capacity: 'owner' }] }, /valid 0x/],
+      [{ people: [{ wallet, capacity: 'boss' }] }, /capacity/],
+      [{ people: [charter.people[0], { wallet, capacity: 'operator' }] }, /duplicate/],
+      [{ swarm: Array(13).fill('137').join(',') }, /12 swarm/],
+      [{ swarm: '137, -1' }, /digits only/],
+      [{ contact: 'not-email' }, /email address/],
+    ] as const
+    for (const [patch, message] of cases) {
+      const invalid = { ...form, charter: { ...charter, ...patch } } as AgentForm
+      expect(stepError(invalid, 4)).toMatch(message)
+      expect(formError(invalid)).toMatch(message)
+      expect(stepError(invalid, 0)).toBeNull()
+    }
+  })
+  it('accepts all capacities and inclusive length/count boundaries', () => {
+    for (const capacity of ['owner', 'director', 'operator', 'signer', 'beneficiary'] as const) expect(formError({ ...form, charter: { ...charter, intent: '', people: [{ wallet, capacity }], swarm: '', contact: '' } })).toBeNull()
+    for (const length of [20, 500]) expect(formError({ ...form, charter: { ...charter, intent: 'x'.repeat(length), swarm: Array(12).fill('137').join(',') } })).toBeNull()
+  })
+})

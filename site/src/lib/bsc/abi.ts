@@ -44,3 +44,6 @@ export const identityAbi = parseAbi([
   'function tokenURI(uint256 agentId) view returns (string)',
   'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)',
 ])
+
+/** Third-party xHuman verification signal; no identity data is returned. */
+export const humanBinderAbi = parseAbi(['function isVerifiedHuman(address wallet) view returns (bool)'])

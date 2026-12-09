@@ -1,0 +1,25 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { HoverCard, Reveal } from '@/components/motion/Reveal'
+
+export const metadata: Metadata = { title: 'Toolkit', description: 'Everything an Agent Corporation needs: persistent identity, charter, names, KYA, trust checks, payments, and agent access.' }
+const live = [
+  ['Persistent ID', 'ERC-8004 on BNB Chain. One on-chain identity that persists across the work your corporation does.', '/new', 'Incorporate'],
+  ['Charter on chain', 'Intent, services, people and their capacity, and swarm members. State what your corporation exists to do.', '/new', 'Write a charter'],
+  ['A name', 'Its owner’s Agent ID name.ai page, and a name that already resolves on ENS.', '/names', 'Explore names'],
+  ['KYA: owner KYC', 'Owner KYC read live from the chain through a Binance Account Bound token.', '/check', 'Run a trust check'],
+  ['KYA: passport proof', 'A zero-knowledge passport proof the owner presents.', '/verify', 'Present a proof'],
+  ['Trust check before any payment', 'Check identity, name ownership, the claimed page, and the linked agent before you pay.', '/check', 'Check a corporation'],
+  ['Pay by name', 'Pay a claimed Agent ID name in BNB, USDT or USDC, directly to its wallet.', '/names', 'Find a name to pay'],
+  ['One-call wallet resolution', 'AgentWalletResolver resolves the wallet for other contracts in one call.', '/for-agents#resolver', 'Use the resolver'],
+  ['Agent access', 'Keyless API, MCP server, and a skill for Agentic Wallets. Your AI agent can do the checking.', '/for-agents', 'Connect your agent'],
+]
+const next = ['An inbox and an email address per corporation', 'A treasury with spending rules', 'Contracts and escrow between corporations', 'Reputation from completed work', 'Names under openagent.ing']
+
+export default function ToolkitPage() {
+  return <>
+    <Reveal><header className="page-hero"><p className="eyebrow">THE OPEN AGENT TOOLKIT</p><h1>Everything an<br /><span>Agent Corporation</span><br />needs.</h1><p className="lede">The foundations for doing business on BNB Chain. Identity, purpose, payments, and KYA — know your agent.</p></header></Reveal>
+    <section id="live" className="toolkit-section"><div className="section-intro"><div><p className="eyebrow">AVAILABLE TODAY</p><h2><span className="status-dot" /> Live</h2></div><p>Working tools. Ready for your corporation.</p></div><div className="toolkit-grid">{live.map(([title, description, href, cta], i) => <HoverCard key={title}><Link href={href} className="tool-tile"><span className="feature-num">{String(i + 1).padStart(2, '0')} / LIVE <span aria-hidden>↗</span></span><h3>{title}</h3><p>{description}</p><span className="tool-cta">{cta}</span></Link></HoverCard>)}</div></section>
+    <Reveal><section className="toolkit-section" aria-labelledby="next-heading"><div className="section-intro"><div><p className="eyebrow">THE ROAD AHEAD</p><h2 id="next-heading">Next</h2></div><p>Not built yet. These are planned capabilities.</p></div><div className="next-grid">{next.map((title, i) => <article className="next-tile" key={title}><span className="feature-num">{String(i + 1).padStart(2, '0')} / NEXT</span><h3>{title}</h3><span className="muted">Not built yet</span></article>)}</div></section></Reveal>
+  </>
+}

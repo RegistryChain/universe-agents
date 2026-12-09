@@ -10,6 +10,7 @@ const P2 = '0x2222222222222222222222222222222222222222'
 
 const base: Facts = {
   holdsAgentId: true,
+  registered: true,
   handle: 'luna',
   claimed: true,
   agentLinked: false,
@@ -20,6 +21,7 @@ const base: Facts = {
   distinctPayers: 0,
   distinctHolderPayers: 0,
   kyc: false,
+  verifiedHuman: false,
 }
 
 describe('verdictOf', () => {
@@ -53,6 +55,7 @@ describe('check', () => {
     log('PaidToken', { from: W, to: W, labelhash: '0xaa', token: P2, amount: 1n, memo: '', fromHolder: true }, 170n),
   ]
   const reads = {
+    ownerOfHandle: ([handle]: readonly unknown[]) => handle === 'unclaimed' ? W : zeroAddress,
     resolve: ([handle]: readonly unknown[]) => (handle === 'luna' ? [W, true, 7n, true] : [zeroAddress, false, 0n, false]),
     check: () => [true, 'luna', true, true, 7n, true, true],
   }
@@ -85,8 +88,27 @@ describe('check', () => {
   })
 
   it('a name whose page is unclaimed is unknown, with no wallet and no check read', async () => {
-    const r = await check({ name: 'nobody' }, fakeDeps({ reads: { resolve: reads.resolve } }))
-    expect([r.address, r.handle, r.verdict, r.reasons]).toEqual([null, null, 'unknown', ['nobody.ai has no claimed page here, so it cannot be checked or paid by name']])
+    const r = await check({ name: 'nobody' }, fakeDeps({ reads: { resolve: reads.resolve, ownerOfHandle: reads.ownerOfHandle } }))
+    expect([r.address, r.handle, r.verdict, r.reasons]).toEqual([null, null, 'unknown', ['nobody.ai is not a registered Agent ID name']])
+  })
+
+  it('reports an unclaimed registered name without disclosing its wallet', async () => {
+    const r = await check({ name: 'unclaimed.ai' }, fakeDeps({ reads }))
+    expect(r).toMatchObject({ registered: true, holdsAgentId: null, address: null, handle: null, name: null, verdict: 'unknown' })
+    expect(r.reasons).toEqual(['unclaimed.ai is a registered Agent ID name; its holder has not claimed a page here, so nothing else is shown'])
+    expect(JSON.stringify(r)).not.toContain(W)
+    const unknown = await check({ name: 'nobody' }, fakeDeps({ reads }))
+    expect(unknown.registered).toBe(false)
+    expect(unknown.holdsAgentId).toBeNull()
+  })
+
+  it('adds the xHuman signal and reason without changing the verdict', async () => {
+    const r = await check({ address: W }, fakeDeps({ reads: { ...reads, isVerifiedHuman: () => true } }))
+    expect(r.verifiedHuman).toBe(true)
+    expect(r.reasons).toContain('verified human according to xHuman on BNB Chain')
+    expect(r.verdict).toBe('verified')
+    expect(verdictOf({ ...base, verifiedHuman: true, holdsAgentId: false, claimed: false }).verdict).toBe('unknown')
+    expect((await check({ address: W }, fakeDeps({ reads }))).verifiedHuman).toBe(false)
   })
 
   it('a holder that has not claimed its page, by address: its handle, unverified', async () => {

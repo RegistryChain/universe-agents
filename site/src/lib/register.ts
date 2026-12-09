@@ -1,5 +1,5 @@
 import { bsc } from 'viem/chains'
-import { decodeEventLog, isAddressEqual, type Address, type Log } from 'viem'
+import { decodeEventLog, isAddress, isAddressEqual, type Address, type Log } from 'viem'
 
 /**
  * Register an ERC-8004 agent: the registration file goes on chain as a `data:` URI (no host to run), minted with
@@ -53,8 +53,52 @@ export type AgentService = {
   capabilities: string
 }
 
-/** The form's steps: Basics, Services, Capabilities, Profile. */
+export const CAPACITIES = ['owner', 'director', 'operator', 'signer', 'beneficiary'] as const
+export type Person = { name?: string; wallet: string; capacity: (typeof CAPACITIES)[number] }
+export type CharterDraft = { intent: string; people: Person[]; swarm: string; contact: string }
+export type Charter = { version: 1; intent: string; people: Person[]; swarm: string[]; contact: string }
+export const emptyCharter: CharterDraft = { intent: '', people: [], swarm: '', contact: '' }
+export const isPublicEmail = (value: string) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value)
+export const swarmIds = (value: string) => value.split(/[,\s]+/).filter(Boolean)
+
+export function charterError(charter?: CharterDraft): string | null {
+  if (!charter) return null
+  const intent = charter.intent.trim()
+  if (intent && (intent.length < 20 || intent.length > 500)) return 'Intent must be 20 to 500 characters when given.'
+  if (charter.people.length > 8) return 'Add at most 8 people.'
+  const seen = new Set<string>()
+  for (const person of charter.people) {
+    if (!isAddress(person.wallet.trim(), { strict: false })) return 'Each person needs a valid 0x wallet address.'
+    if (!CAPACITIES.includes(person.capacity)) return 'Choose a capacity for each person.'
+    const wallet = person.wallet.trim().toLowerCase()
+    if (seen.has(wallet)) return 'Each person needs a different wallet; duplicate wallets are not allowed.'
+    seen.add(wallet)
+  }
+  const swarm = swarmIds(charter.swarm)
+  if (swarm.length > 12) return 'Add at most 12 swarm agent IDs.'
+  if (swarm.some((id) => !/^\d+$/.test(id))) return 'Swarm agent IDs must contain digits only.'
+  if (charter.contact.trim() && !isPublicEmail(charter.contact.trim())) return 'Public contact must be an email address.'
+  return null
+}
+
+export function charterFile(draft?: CharterDraft): Charter | undefined {
+  if (!draft) return undefined
+  const intent = draft.intent.trim()
+  const contact = draft.contact.trim()
+  const swarm = swarmIds(draft.swarm)
+  if (!intent && !contact && !swarm.length && !draft.people.length) return undefined
+  return {
+    version: 1,
+    intent,
+    people: draft.people.map((p) => ({ ...(p.name?.trim() ? { name: p.name.trim() } : {}), wallet: p.wallet.trim(), capacity: p.capacity })),
+    swarm,
+    contact,
+  }
+}
+
+/** Basics, Services, Capabilities, Profile, Charter, Review. */
 export type AgentForm = {
+  charter?: CharterDraft
   services?: AgentService[]
   name: string
   description: string
@@ -139,12 +183,13 @@ export function stepError(form: AgentForm, step: number): string | null {
     if (form.x.trim() && !/^@?[A-Za-z0-9_]{1,15}$/.test(form.x.trim())) return 'X handle can hold letters, digits and _ only.'
     if (form.github.trim() && !/^[A-Za-z0-9-]{1,39}$/.test(form.github.trim())) return 'GitHub name can hold letters, digits and - only.'
   }
+  if (step === 4) return charterError(form.charter)
   return null
 }
 
 /** The same checks gate each step and the final transaction. */
 export function formError(form: AgentForm): string | null {
-  for (let step = 0; step < 4; step++) {
+  for (let step = 0; step < 5; step++) {
     const problem = stepError(form, step)
     if (problem) return problem
   }
@@ -180,6 +225,7 @@ export function registrationFile(form: AgentForm) {
       ...(service.type === 'A2A' && capabilities.length ? { a2aSkills: capabilities } : {}),
     })
   }
+  const charter = charterFile(form.charter)
   return {
     type: REGISTRATION_TYPE,
     name: t(form.name),
@@ -190,6 +236,7 @@ export function registrationFile(form: AgentForm) {
     supportedTrust: TRUSTS.map((x) => x.type).filter((x) => form.trusts.includes(x)),
     active: true,
     x402Support: form.x402,
+    ...(charter ? { openagent: charter } : {}),
   }
 }
 

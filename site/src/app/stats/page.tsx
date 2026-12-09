@@ -18,9 +18,10 @@ export default async function StatsPage() {
   const out = await read(stats)
   return (
     <>
-      <h1>Live on BNB Chain</h1>
+      <p className="eyebrow">OPEN DATA / ON-CHAIN ACTIVITY</p>
+      <h1>Live on BNB Chain.</h1>
       <p className="lede">
-        Counters read from the UniverseNames contract, and its latest events. Claimed pages and recent Agent ID names are listed on <Link href="/names">Names</Link>.
+        Agent Corporation name-page activity, read directly from the UniverseNames contract. These counters record claims and payments, not a measure of reputation. Claimed pages and recent Agent ID names are listed on <Link href="/names">Names</Link>.
       </p>
       {!out.ok ? (
         <p className="notice">{out.message}</p>

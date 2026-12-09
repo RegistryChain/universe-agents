@@ -13,6 +13,7 @@ const VERIFIED: CheckResult = {
   handle: 'luna',
   name: 'luna.ai',
   holdsAgentId: true,
+  registered: true,
   claimed: true,
   verified: true,
   agentLinked: false,
@@ -23,6 +24,7 @@ const VERIFIED: CheckResult = {
   distinctPayers: 1,
   distinctHolderPayers: 1,
   kyc: false,
+  verifiedHuman: false,
   firstSeen: 10,
   verdict: 'verified',
   reasons: ['holds an Agent ID (luna.ai)', 'claimed its page here'],
@@ -51,11 +53,20 @@ describe('trust check card', () => {
     expect(renderToStaticMarkup(<CheckCard result={VERIFIED} />)).not.toContain('KYC · BAB token')
   })
 
+  it('shows the independent xHuman mark and the registered-name privacy explanation', () => {
+    expect(renderToStaticMarkup(<CheckCard result={{ ...VERIFIED, verifiedHuman: true }} />)).toContain('Verified human · xHuman')
+    expect(renderToStaticMarkup(<CheckCard result={VERIFIED} />)).not.toContain('Verified human · xHuman')
+    const html = renderToStaticMarkup(<CheckCard result={{ ...VERIFIED, holdsAgentId: null, address: null, handle: null, name: null, verdict: 'unknown' }} />)
+    expect(html).toContain('Registered Agent ID name')
+    expect(html).toContain('wallet and other facts stay private')
+    expect(html).not.toContain(W)
+  })
+
   it('an unclaimed name: unknown, no wallet, no links', () => {
     const html = renderToStaticMarkup(
       <CheckCard
         payable
-        result={{ ...VERIFIED, address: null, handle: null, name: null, query: 'nobody.ai', verdict: 'unknown', reasons: ['nobody.ai has no claimed page here, so it cannot be checked or paid by name'] }}
+        result={{ ...VERIFIED, registered: false, holdsAgentId: null, address: null, handle: null, name: null, query: 'nobody.ai', verdict: 'unknown', reasons: ['nobody.ai has no claimed page here, so it cannot be checked or paid by name'] }}
       />,
     )
     expect(html).toContain('>Unknown<')

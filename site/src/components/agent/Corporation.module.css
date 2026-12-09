@@ -1,0 +1,16 @@
+.charter { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow-wrap: anywhere; }
+.charter p { white-space: pre-wrap; }
+.charter ul { padding-left: 20px; }
+.charter li { margin: 16px 0; }
+.checklist { list-style: none; padding: 0; margin: 0 0 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.checklist li { display: flex; align-items: flex-start; gap: 16px; padding: 20px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.checklist li:last-child { border: 0; }
+.checklist li > span { flex-shrink: 0; min-width: 44px; text-align: center; }
+.checklist p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.contract { padding: 24px; border: 1px solid var(--accent); border-radius: 14px; background: var(--panel); margin: 24px 0; }
+.contract h2 { margin: 0 0 14px; }
+.contract ul { padding-left: 20px; }
+.contract li { padding: 7px 0; overflow-wrap: anywhere; }
+.intent { margin: 12px 0 0; max-width: 80ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ens { display: block; margin: 10px 0; font-family: monospace; overflow-wrap: anywhere; }

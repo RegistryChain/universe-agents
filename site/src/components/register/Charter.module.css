@@ -1,0 +1,9 @@
+.editor { display: grid; gap: 24px; }
+.people { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
+.people legend { padding: 0 8px; font-weight: 600; }
+.person { display: grid; gap: 14px; margin: 18px 0; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.person button { justify-self: start; }
+.summary { overflow-wrap: anywhere; }
+.summary ul { padding-left: 18px; }
+.summary li { margin: 12px 0; }
+.summary code { display: block; color: var(--muted); font-size: 12px; }

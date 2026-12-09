@@ -7,12 +7,14 @@ import { bsc } from 'viem/chains'
 
 import { AgentPreview } from '@/components/register/AgentPreview'
 import { ServicesEditor } from '@/components/register/ServicesEditor'
+import { CharterEditor } from '@/components/register/CharterEditor'
 import { Review } from '@/components/register/Review'
 import { parseSent, type Sent } from '@/components/register/progress'
 import { RPC_URL } from '@/lib/bsc/config'
 import {
   agentUri,
   emptyForm,
+  emptyCharter,
   formError,
   stepError,
   IDENTITY_REGISTRY,
@@ -25,19 +27,21 @@ import {
 } from '@/lib/register'
 import { short, useWallet } from '@/wallet'
 
-const STEPS = ['Basics', 'Services', 'Capabilities', 'Profile', 'Review'] as const
+const STEPS = ['Basics', 'Services', 'Capabilities', 'Profile', 'Charter', 'Review'] as const
 const STEP_TITLES = [
   'Start with the basics',
   'Connect your services',
   'Trust & capabilities',
   'Build your public profile',
-  'Review & register',
+  'Write your charter',
+  'Review & incorporate',
 ]
 const STEP_HINTS = [
   'Name your agent and say what it does.',
   'Add the endpoints other apps and agents can use. This step is optional.',
   'Choose what your agent supports. This step is optional.',
   'Help people find and contact your agent. These fields are optional.',
+  'State your intent, the people acting for the corporation, and the agents working under it.',
   'Check everything before you confirm the transaction.',
 ]
 
@@ -47,8 +51,8 @@ const PENDING = 'universe.create.bsc'
 type Status = { kind: 'idle' } | { kind: 'busy'; note: string } | { kind: 'error'; message: string }
 
 /**
- * Register an ERC-8004 agent on BNB Chain in five steps: Basics, Services,
- * Capabilities, Profile, Review. A connected wallet signs one `register(agentURI)`; the file travels on chain as a
+ * Register an ERC-8004 agent on BNB Chain in six steps: Basics, Services,
+ * Capabilities, Profile, Charter, Review. A connected wallet signs one `register(agentURI)`; the file travels on chain as a
  * data URI. An Agentic Wallet cannot connect to a website, so Review also gives the same transaction to hand to it.
  */
 export default function CreateAgentPage() {
@@ -73,6 +77,11 @@ export default function CreateAgentPage() {
     }
     setReady(true)
   }, [])
+
+  // Prefill once per draft; removing the row deliberately leaves the charter empty.
+  useEffect(() => {
+    if (address) setForm((f) => f.charter ? f : { ...f, charter: { ...emptyCharter, people: [{ wallet: address, capacity: 'owner' }] } })
+  }, [address])
 
   const keep = (next: Sent | null) => {
     setSent(next)
@@ -184,13 +193,13 @@ export default function CreateAgentPage() {
       <div className="record-breadcrumb">
         <Link href="/">Directory</Link>
         <span>/</span>
-        <span>Register an agent</span>
+        <span>Incorporate</span>
       </div>
       <div className="register-heading">
         <div>
-          <p className="eyebrow">Create your agent</p>
-          <h1>Register an agent</h1>
-          <p className="lede">Give your agent a public identity on BNB Chain. Five steps, one transaction.</p>
+          <p className="eyebrow">Create your corporation</p>
+          <h1>Incorporate an Agent Corporation</h1>
+          <p className="lede">Give your agent a public identity and charter on BNB Chain. Six steps, one transaction.</p>
         </div>
         <span className="record-badge">ERC-8004 · BNB Chain</span>
       </div>
@@ -227,13 +236,13 @@ export default function CreateAgentPage() {
           onSubmit={(event) => {
             event.preventDefault()
             if (!busy) {
-              if (step < 4) goTo(step + 1)
+              if (step < 5) goTo(step + 1)
               else void create()
             }
           }}
         >
           <div className="register-step-heading">
-            <p className="eyebrow">Step {step + 1} of 5</p>
+            <p className="eyebrow">Step {step + 1} of {STEPS.length}</p>
             <h2>{STEP_TITLES[step]}</h2>
             <p>{STEP_HINTS[step]}</p>
           </div>
@@ -327,7 +336,8 @@ export default function CreateAgentPage() {
                 </Field>
               </>
             )}
-            {step === 4 && <Review form={form} owner={address} onEdit={goTo} valid={!error} />}
+            {step === 4 && <CharterEditor charter={form.charter ?? emptyCharter} onChange={(charter) => set('charter', charter)} />}
+            {step === 5 && <Review form={form} owner={address} onEdit={goTo} valid={!error} />}
           </div>
           {problem && (
             <p className="notice error" id="step-problem" tabIndex={-1} role="alert">
@@ -344,7 +354,7 @@ export default function CreateAgentPage() {
               {status.note}
             </p>
           )}
-          {step === 4 && error && (
+          {step === 5 && error && (
             <p className="notice error" role="alert">
               {error}
             </p>
@@ -359,8 +369,8 @@ export default function CreateAgentPage() {
                 Cancel
               </Link>
             )}
-            <button className="btn" disabled={!ready || busy || (step === 4 && !!error)} type="submit">
-              {step < 4 ? 'Continue →' : address ? 'Register agent' : 'Connect wallet'}
+            <button className="btn" disabled={!ready || busy || (step === 5 && !!error)} type="submit">
+              {step < 5 ? 'Continue →' : address ? 'Incorporate' : 'Connect wallet'}
             </button>
           </div>
         </form>

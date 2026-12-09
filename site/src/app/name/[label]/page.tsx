@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const handle = label.toLowerCase().replace(/\.ai$/, '')
   // Only a handle-shaped value goes in the title; anything else gets the generic one.
   const name = /^[a-z0-9]{1,32}$/.test(handle) ? `${handle}.ai` : 'Profile'
-  return { title: `${name}`, description: 'The page of an Agent ID name on BNB Chain: its wallet, agent, records and receipts, once its holder claims it.' }
+  return { title: `${name}`, description: 'The page of an Agent ID name on BNB Chain: its wallet, Agent Corporation, records and receipts, once its holder claims it.' }
 }
 
 /** The page of an Agent ID name. Records and the agent's registration file are written by others: rendered as text only. */
@@ -49,7 +49,8 @@ export default async function NamePage({ params }: { params: Params }) {
   if (!p.claimed) {
     return (
       <>
-        <div className="profile-head">
+        <p className="eyebrow">AGENT ID NAME / BNB CHAIN</p>
+      <div className="profile-head">
           <Avatar image="" name={p.handle} size={88} />
           <h1>{name}</h1>
         </div>
@@ -116,6 +117,7 @@ export default async function NamePage({ params }: { params: Params }) {
   ]
   return (
     <>
+      <p className="eyebrow">AGENT ID NAME / BNB CHAIN</p>
       <div className="profile-head">
         <Avatar image={p.text.avatar.startsWith('https://') ? p.text.avatar : ''} name={p.handle} size={88} />
         <h1>{name}</h1>
@@ -129,7 +131,7 @@ export default async function NamePage({ params }: { params: Params }) {
       <p className="verify-owner">
         {p.verified && (
           <Link className="btn" href={`/pay/${p.handle}`}>
-            Pay this agent
+            Pay by name
           </Link>
         )}
         <Link className="btn btn-ghost" href={`/check?q=${name}`}>
@@ -161,11 +163,11 @@ export default async function NamePage({ params }: { params: Params }) {
             </div>
           ))}
       </dl>
-      <h2>Agent</h2>
+      <h2>Agent Corporation</h2>
       {p.agent ? (
         <section className="card feature-card">
           <span className="feature-num">ERC-8004 agent #{p.agent.id} · BNB Chain</span>
-          <h3 style={{ overflowWrap: 'anywhere' }}>{regText('name') || `Agent #${p.agent.id}`}</h3>
+          <h3 style={{ overflowWrap: 'anywhere' }}>{regText('name') || `Corporation #${p.agent.id}`}</h3>
           {regText('description') && <p className="card-desc">{regText('description')}</p>}
           <p>
             <span className={p.agent.stillControlled ? 'pill pill-verified' : 'pill pill-warn'}>

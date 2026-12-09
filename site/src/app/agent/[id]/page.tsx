@@ -4,17 +4,23 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { encodeFunctionData } from 'viem'
 
+import { readCharter } from '@/components/agent/charter'
+import { CorporationCharter, KyaPanel } from '@/components/agent/Corporation'
+import styles from '@/components/agent/Corporation.module.css'
+import { check } from '@/lib/bsc/check'
 import { agentNumber, httpsUrl, preferredHolder } from '@/components/agent/presentation'
 import { Avatar } from '@/components/Avatar'
 import { BscScanLink } from '@/components/BscScan'
 import { CopyText } from '@/components/CopyText'
 import { universeNamesAbi } from '@/lib/bsc/abi'
-import { kycHolders } from '@/lib/bsc/kyc'
-import { CONTRACT, IDENTITY } from '@/lib/bsc/config'
+import { humanVerified, kycHolders } from '@/lib/bsc/kyc'
+import { CONTRACT, IDENTITY, serverDeps } from '@/lib/bsc/config'
 import { getAgentOnChain } from '@/lib/directory/chain'
 import { namesOf } from '@/lib/directory/names'
 import { getAgentRecord } from '@/lib/directory/results'
 import { formedDay, ipfsGatewayUrl, mapDirectoryRow } from '@/lib/directory/rows'
+
+import { LinkOnline } from './LinkOnline'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,6 +48,8 @@ const load = cache(async (id: string) => {
     .filter((service) => service.name || service.endpoint)
     .slice(0, 12)
   return {
+    charter: readCharter(file.openagent),
+    ens: text(record.entityid).slice(0, 255),
     description: text(record.description) || text(file.description),
     registeredAt: formedDay(record.birthdate),
     row,
@@ -61,7 +69,7 @@ const load = cache(async (id: string) => {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const agent = await load((await params).id)
   return agent
-    ? { description: agent.description.slice(0, 200) || undefined, title: `${agent.row.name} · agent #${agent.row.agentId} on BNB Chain` }
+    ? { description: agent.description.slice(0, 200) || undefined, title: `${agent.row.name} · Agent Corporation #${agent.row.agentId} on BNB Chain` }
     : { title: 'Agent not found', description: 'This ERC-8004 agent could not be found on BNB Chain. Return to the directory to search for another agent.' }
 }
 
@@ -69,9 +77,12 @@ export default async function AgentPage({ params }: Params) {
   const agent = await load((await params).id)
   if (!agent) notFound()
   const { row } = agent
-  const [names, kyc] = await Promise.all([
+  const deps = serverDeps()
+  const [names, kyc, humans, trust] = await Promise.all([
     namesOf([row.owner, row.agentWallet]),
-    kycHolders([row.owner, row.agentWallet]).catch(() => new Set<string>()),
+    kycHolders([row.owner, row.agentWallet, ...(agent.charter?.people.map((p) => p.wallet) ?? [])]).catch(() => new Set<string>()),
+    humanVerified([row.owner, row.agentWallet]),
+    deps && row.owner ? check({ address: row.owner }, deps).catch(() => null) : null,
   ])
   const kycSource = kyc.has(row.owner.toLowerCase()) ? 'owner' : kyc.has(row.agentWallet.toLowerCase()) ? 'agent wallet' : null
   const { holder, source } = preferredHolder(names, row.owner, row.agentWallet)
@@ -92,8 +103,10 @@ export default async function AgentPage({ params }: Params) {
         <div className="agent-header-top">
           <Avatar image={row.image} name={row.name} size={88} />
           <div className="agent-title">
-            <p className="eyebrow">ERC-8004 agent · BNB Chain</p>
+            <p className="eyebrow">Agent Corporation · BNB Chain</p>
             <h1>{row.name}</h1>
+            {agent.ens && <a className={styles.ens} href={`https://app.ens.domains/${encodeURIComponent(agent.ens)}`} target="_blank" rel="noreferrer">{agent.ens} ↗</a>}
+            {agent.charter?.intent && <p className={styles.intent} title={agent.charter.intent}>{agent.charter.intent}</p>}
             <div className="record-badges">
               <span className="record-badge mono-name">#{row.agentId}</span>
               <span className={`record-badge ${agent.active === true ? 'record-active' : ''}`}>
@@ -109,12 +122,15 @@ export default async function AgentPage({ params }: Params) {
                   ✓ Owner KYC · BAB token
                 </Link>
               )}
+              {!kycSource && <span className="record-badge">Owner KYC: No</span>}
+              <Link className={`record-badge ${humans.size ? 'record-active' : ''}`} href="/trust#kyc">Verified human: {humans.size ? 'Yes · xHuman' : 'No'}</Link>
+              {!handle && <span className="record-badge">Agent ID name claimed: No</span>}
               {handle && (
                 <>
                   <Link className="record-badge record-name" href={`/name/${encodeURIComponent(handle)}`}>
                     {handle}.ai
                   </Link>
-                  <span className="record-badge record-active">✓ Page claimed</span>
+                  <span className="record-badge record-active">✓ Agent ID name claimed</span>
                 </>
               )}
             </div>
@@ -143,6 +159,24 @@ export default async function AgentPage({ params }: Params) {
         </div>
       </section>
 
+      <section className={styles.contract} aria-labelledby="contract-corporation">
+        <p className="eyebrow">Work together</p>
+        <h2 id="contract-corporation">Contract this corporation</h2>
+        <p>Owner trust check: <strong>{trust ? trust.verdict === 'verified' ? 'Verified' : trust.verdict === 'unverified' ? 'Not verified' : 'Unknown' : 'Unavailable'}</strong>{trust ? ` · ${trust.verdict === 'verified' ? 'Holds an Agent ID, claimed its page, and controls any linked agent.' : 'Review the full trust check before paying.'}` : ' · The chain could not be checked just now.'}</p>
+        <div className={styles.actions}>
+          {handle && <Link className="btn" href={`/pay/${encodeURIComponent(handle)}`}>Pay by name</Link>}
+          {row.owner && <Link className="btn btn-ghost" href={`/check?q=${encodeURIComponent(row.owner)}`}>Run the full trust check</Link>}
+          {agent.charter?.contact && <a className="btn btn-ghost" href={`mailto:${agent.charter.contact}`}>Contact · {agent.charter.contact}</a>}
+        </div>
+        {agent.services.length > 0 ? <ul>{agent.services.map((service, i) => {
+          const url = httpsUrl(service.endpoint)
+          return <li key={i}><strong>{service.name || 'Service'}: </strong>{url ? <a href={url.href} target="_blank" rel="noreferrer nofollow">{service.endpoint} ↗</a> : <code>{service.endpoint || 'Not stated'}</code>}</li>
+        })}</ul> : <p className="hint">No service endpoints have been published yet.</p>}
+      </section>
+
+      <CorporationCharter charter={agent.charter} />
+      <KyaPanel owner={row.owner} agentWallet={row.agentWallet} charter={agent.charter} kyc={kyc} humans={humans} claimed={!!handle} />
+
       <section className="record-section" aria-labelledby="agent-details">
         <div className="record-section-heading">
           <h2 id="agent-details">Agent details</h2>
@@ -157,6 +191,7 @@ export default async function AgentPage({ params }: Params) {
             <dt>Agent wallet</dt>
             <dd>{row.agentWallet ? <BscScanLink kind="address" value={row.agentWallet} /> : 'No separate wallet listed'}</dd>
           </div>
+          {agent.ens && <div><dt>ENS name</dt><dd><a className="mono-name" href={`https://app.ens.domains/${encodeURIComponent(agent.ens)}`} target="_blank" rel="noreferrer">{agent.ens} ↗</a></dd></div>}
           <div>
             <dt>Agent ID name</dt>
             <dd>
@@ -283,13 +318,15 @@ export default async function AgentPage({ params }: Params) {
 
       <section className="agent-claim" id="claim">
         <p className="eyebrow">Make it yours</p>
-        <h2>Is this your agent?</h2>
+        <h2>Is this your corporation?</h2>
         <p>
-          The owner or the agent wallet can link this agent to its own Agent ID. The first link also claims that wallet&apos;s page, making
-          its name and wallet public together. An Agentic Wallet sends a transaction; it never signs in here.
+          One transaction links this agent to your Agent ID and claims your page. You pay only the network fee.
         </p>
         {link && CONTRACT ? (
           <>
+            <LinkOnline agentId={row.agentId} contract={CONTRACT} owner={row.owner} agentWallet={row.agentWallet} />
+            <details className="record-disclosure">
+              <summary>Using an Agentic Wallet instead?</summary>
             <div className="agent-claim-prompt">
               <span>Tell your agent</span>
               <CopyText text={`Link my ERC-8004 agent ${row.agentId} to my Agent ID on Open Agent`} />
@@ -315,6 +352,7 @@ export default async function AgentPage({ params }: Params) {
             <p className="agent-claim-note">
               On BNB Chain. Preview the transaction and confirm it with your agent before it sends. You pay the network fee.
             </p>
+            </details>
           </>
         ) : (
           <p className="notice">Linking is not available for this record yet.</p>

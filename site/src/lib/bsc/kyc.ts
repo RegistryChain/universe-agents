@@ -1,6 +1,7 @@
 import { type Address, erc20Abi } from 'viem'
 
-import { BABT, client as bscClient, type Reader } from './config'
+import { humanBinderAbi } from './abi'
+import { BABT, XHUMAN, client as bscClient, type Reader } from './config'
 
 /** Exports kycHolders and holdsKyc: who holds a Binance Account Bound token (BAB), read live from BNB Chain. Server only. */
 
@@ -30,3 +31,18 @@ export const holdsKyc = (wallet: string, client?: Pick<Reader, 'multicall'>) =>
     (holders) => holders.size > 0,
     () => false,
   )
+
+/** Wallets the third-party xHuman binder marks as human. Failed reads mean no signal. */
+export async function humanVerified(wallets: readonly string[], client: Pick<Reader, 'multicall'> = bscClient): Promise<Set<string>> {
+  const unique = [...new Set(wallets.map((w) => w.toLowerCase()).filter((w) => WALLET.test(w)))] as Address[]
+  if (!unique.length) return new Set()
+  try {
+    const results = await client.multicall({
+      batchSize: 20_000,
+      contracts: unique.map((wallet) => ({ abi: humanBinderAbi, address: XHUMAN, args: [wallet] as const, functionName: 'isVerifiedHuman' as const })),
+    })
+    return new Set(unique.filter((_, i) => results[i]?.status === 'success' && results[i].result === true))
+  } catch {
+    return new Set()
+  }
+}

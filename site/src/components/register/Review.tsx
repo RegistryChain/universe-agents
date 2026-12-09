@@ -1,5 +1,6 @@
 'use client'
 
+import { CharterSummary } from './CharterSummary'
 import type { ReactNode } from 'react'
 import { encodeFunctionData } from 'viem'
 import { CopyText } from '@/components/CopyText'
@@ -84,6 +85,7 @@ export function Review({
           ))}
         </dl>
       </Section>
+      <Section title="Charter" onEdit={() => onEdit(4)}><CharterSummary charter={file.openagent} /></Section>
       <Section title="Registration">
         <dl className="review-facts">
           <div>

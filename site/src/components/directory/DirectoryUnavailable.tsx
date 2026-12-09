@@ -3,7 +3,7 @@ import React from 'react'
 import classes from './index.module.scss'
 
 export const DIRECTORY_UNAVAILABLE_MESSAGE =
-  'The directory is temporarily unavailable. Please try again.'
+  'The marketplace is temporarily unavailable. Please try again.'
 
 export type DirectoryUnavailableProps = {
   message?: string
