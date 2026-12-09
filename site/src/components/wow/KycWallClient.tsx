@@ -24,8 +24,8 @@ function PortraitRow({ agents, index, paused, onBroken }: { agents: KycWallAgent
           onFocus={copy ? undefined : (event) => { const link = event.currentTarget; requestAnimationFrame(() => link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })) }}>
           {/* Remote agent pictures are intentionally not routed through Next's image optimizer. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={agent.image} alt={agent.name} width={56} height={56} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => onBroken(agent.image)} />
-          <span className={styles.name} aria-hidden>{agent.name}</span>
+          <img src={agent.image} alt={`${agent.name}, human behind: Binance KYC`} width={56} height={56} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => onBroken(agent.image)} />
+          <span className={styles.name} aria-hidden>{agent.name} · Binance KYC</span>
         </a>)}
       </div>)}
     </div>
@@ -51,12 +51,12 @@ export function KycWallClient({ wallets, agents }: { wallets: number; agents: Ky
       })
     }} onPointerLeave={() => wall.current?.querySelectorAll<HTMLElement>(`.${styles.track}`).forEach((track) => track.getAnimations().forEach((animation) => animation.updatePlaybackRate(1)))}>
     <div className={styles.heading}>
-      <div><p className={styles.eyebrow}><span aria-hidden /> PEOPLE BEHIND THE AGENTS</p><h2 id={title}>Agents with a KYC&apos;d owner</h2></div>
-      <div className={styles.meta}><p><strong>{wallets.toLocaleString('en-US')}</strong> holding wallets in the indexed sample</p><span>{remaining.length.toLocaleString('en-US')} distinct agent pictures</span></div>
+      <div><p className={styles.eyebrow}><span aria-hidden /> PEOPLE BEHIND THE AGENTS</p><h2 id={title}>Agents with a Human Behind</h2></div>
+      <div className={styles.meta}><p title="Human behind: Binance KYC (the wallet holds a Binance Account Bound token) or a zkPassport proof. The wallets counted here are by Binance KYC; a passport proof is never stored, so it cannot be counted."><strong>{wallets.toLocaleString('en-US')}</strong> wallets with a person behind them</p><span>{remaining.length.toLocaleString('en-US')} distinct agent pictures</span></div>
     </div>
     <div className={styles.rows}>
       {Array.from({ length: rows }, (_, index) => <PortraitRow key={index} agents={remaining.filter((_, i) => i % rows === index)} index={index} paused={paused} onBroken={remove} />)}
     </div>
-    <div className={styles.foot}><p>Owner or agent wallet holds a Binance Account Bound token. Identity evidence, not an endorsement.</p><button type="button" onClick={() => setPaused(!paused)} aria-pressed={paused}>{paused ? 'Resume motion' : 'Pause motion'}</button></div>
+    <div className={styles.foot}><p>Human behind: the owner or agent wallet passed Binance KYC (it holds a Binance Account Bound token), or its owner presents a <a href="/verify">zkPassport proof</a>. Every agent shown here is by Binance KYC, read live from the chain; a passport proof is never stored, so it cannot be listed. Identity evidence, not an endorsement.</p><button type="button" onClick={() => setPaused(!paused)} aria-pressed={paused}>{paused ? 'Resume motion' : 'Pause motion'}</button></div>
   </section>
 }
