@@ -64,6 +64,7 @@ export default function YourAgentsPage() {
       ) : (
         <div className={classes.root}>
           <DirectoryTable kyc={page.kyc} names={page.names} rows={page.rows} />
+          <ul aria-label="Agent consoles">{page.rows.map((row) => <li key={row.agentId}><Link href={`/console/${row.agentId}`}>Open console · {row.name} · #{row.agentId}</Link></li>)}</ul>
         </div>
       )}
       <p className="hint" style={{ marginTop: 24 }}>KYA — know your agent — connects your corporations to identity evidence you can present.</p>

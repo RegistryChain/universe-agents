@@ -89,7 +89,7 @@ describe('email webhook', () => {
     mocks.fetch.mockResolvedValueOnce(Response.json({ from: 'ada@example.com', subject: 'Verification', html: '<p>Your code: <b>123456</b></p><a href="https://example.com">Visit</a><script>bad()</script>', attachments: [{ filename: 'bad.html' }] }))
     expect((await POST(request(event(['42@openagent.ing'])))).status).toBe(200)
     const stored = JSON.parse(mocks.put.mock.calls[0][1]); expect(stored.otp.code).toBe('123456'); expect(stored.links).toEqual(['https://example.com'])
-    expect(stored.text).not.toMatch(/<|bad/); expect(stored).not.toHaveProperty('html'); expect(stored).not.toHaveProperty('attachments')
+    expect(stored.text).not.toMatch(/<|bad/); expect(stored).toHaveProperty('html'); expect(stored).not.toHaveProperty('attachments')
   })
   it('drops missing agents, unclaimed names and unrelated events without fetching mail', async () => {
     expect(await (await POST(request(event(['unclaimed@openagent.ing'])))).json()).toEqual({ ok: true, stored: 0 })

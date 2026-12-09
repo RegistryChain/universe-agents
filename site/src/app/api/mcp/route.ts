@@ -1,9 +1,16 @@
 import { serverDeps } from '@/lib/bsc/config'
-import { mcpResponse } from '@/lib/bsc/mcp'
+import { boundedText, mailResponse } from '@/lib/inboxStore'
+import { mailMcpResponse } from './mail'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
 /** POST /api/mcp: the MCP server (Streamable HTTP, stateless, JSON answers): check_agent, get_profile, build_transaction, get_stats (docs/bsc/MCP.md). */
 export async function POST(req: Request) {
-  return mcpResponse(await req.text(), serverDeps())
+  let raw: string | null
+  try { raw = await boundedText(req.body, 65_536) } catch { raw = null }
+  if (raw === null) return mailResponse({ error: 'Keep the MCP request under 64 KB.' }, 413)
+  return mailMcpResponse(raw, serverDeps())
 }
 
 /** No SSE stream: the server never sends anything unasked. */

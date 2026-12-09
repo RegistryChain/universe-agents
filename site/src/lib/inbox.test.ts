@@ -18,11 +18,11 @@ describe('v2 mail helpers', () => {
     expect(parseStored({ v: 1, at, from: 'Ada', message: 'legacy' })).toBeNull()
     for (const value of [null, [], { ...message(), at: 'invalid' }, { ...message(), dir: 'sideways' }, { ...message(), from: null }]) expect(parseStored(value)).toBeNull()
   })
-  it('derives HTML-only text without storing formatting or attachments and retains only bounded HTTP links', () => {
+  it('derives HTML-only text with bounded formatting and no attachments and retains only bounded HTTP links', () => {
     const mail = emailToMessage({ from: '"Ada" <ada@example.com>', html: '<style>bad</style><script>bad()</script><p>Your code: <b>123456</b></p><a href="https://example.com/a?x=1&amp;y=2">Visit</a>', to: '42@openagent.ing' })
     expect(mail.text).toContain('Your code: 123456'); expect(mail.text).not.toMatch(/bad|<|>/)
     expect(mail.otp?.code).toBe('123456'); expect(mail.from).toEqual({ name: 'Ada', address: 'ada@example.com' })
-    expect(mail).not.toHaveProperty('html'); expect(mail).not.toHaveProperty('attachments')
+    expect(mail).toHaveProperty('html'); expect(mail).not.toHaveProperty('attachments')
     const parsed = parseStored({ ...message(), links: ['javascript:alert(1)', 'data:text/html,bad', 'https://example.com', 'http://example.com', `https://example.com/${'x'.repeat(500)}`, ...Array.from({ length: 60 }, (_, i) => `https://example.com/${i}`)] })!
     expect(parsed.links).toHaveLength(50); expect(parsed.links.every((link) => /^https?:/.test(link) && link.length <= 500)).toBe(true)
     expect(emailToMessage({ from: 'ada\u200b@example.com' }).from.address).toBe('')
@@ -83,9 +83,9 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
 describe('signed mailbox reads', () => {
-  it('removes public delivery and refuses every verb except GET', () => {
-    for (const method of [POST, PUT, PATCH, DELETE, HEAD, OPTIONS]) {
-      const response = method(); expect(response.status).toBe(405); expect(response.headers.get('allow')).toBe('GET'); expect(response.headers.get('cache-control')).toBe('no-store')
+  it('removes public delivery and allows only GET and signed DELETE', () => {
+    for (const method of [POST, PUT, PATCH, HEAD, OPTIONS]) {
+      const response = method(); expect(response.status).toBe(405); expect(response.headers.get('allow')).toBe('GET, DELETE'); expect(response.headers.get('cache-control')).toBe('no-store')
     }
   })
   it('refuses missing, stale, malformed and duplicate auth before storage', async () => {
@@ -173,9 +173,9 @@ describe('reply-only outbound email', () => {
     expect(mocks.verifyMessage).not.toHaveBeenCalled()
   })
   it('enforces agent and global rolling 24h limits using filenames without opening sent copies', async () => {
-    mocks.list.mockResolvedValue({ blobs: Array(5).fill(metadata('42', at, 'out')), hasMore: false })
+    mocks.list.mockResolvedValue({ blobs: Array.from({ length: 5 }, (_, i) => ({ ...metadata('42', at, 'out'), pathname: metadata('42', at, 'out').pathname.replace('-12345678.', `-${i.toString(16).padStart(8, '0')}.`) })), hasMore: false })
     expect((await REPLY(requestReply(), context())).status).toBe(429)
-    mocks.list.mockResolvedValue({ blobs: Array(50).fill(metadata('7', at, 'out')), hasMore: false })
+    mocks.list.mockResolvedValue({ blobs: Array.from({ length: 50 }, (_, i) => ({ ...metadata('7', at, 'out'), pathname: metadata('7', at, 'out').pathname.replace('-12345678.', `-${i.toString(16).padStart(8, '0')}.`) })), hasMore: false })
     expect((await REPLY(requestReply(), context())).status).toBe(429)
     expect(mocks.fetch).not.toHaveBeenCalled()
     mocks.list.mockResolvedValue({ blobs: Array(50).fill(metadata('7', new Date(now - 86_400_001).toISOString(), 'out')), hasMore: false })

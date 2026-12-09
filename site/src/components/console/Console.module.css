@@ -1,0 +1,42 @@
+.console { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.console h1 { margin: 0 0 10px; font-size: clamp(24px, 3vw, 36px); }
+.console h2 { margin: 0; font-size: 22px; }
+.console h3 { margin-top: 0; font-size: 19px; }
+.console button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.console button:focus-visible, .console input:focus-visible, .console textarea:focus-visible, .console a:focus-visible { outline: 2px solid #F0B90B; outline-offset: 3px; }
+.header { margin-top: 24px; }
+.identity { display: flex; align-items: center; gap: 20px; padding: 24px; }
+.identity > div { min-width: 0; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.facts > div { min-width: 0; padding: 16px; }
+.facts > div + div { border-left: 1px solid var(--line); }
+.console :global(.copy-block) { max-width: 100%; min-width: 0; flex-wrap: wrap; }
+.console :global(.copy-block) pre { min-width: 0; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.workspace { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; margin-top: 24px; }
+.nav { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.nav [aria-current], .console [aria-pressed='true'] { color: #F0B90B; border-color: #F0B90B; background: rgb(240 185 11 / 8%); }
+.tabContent { min-width: 0; }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.toolbar h2 { margin-right: auto; }
+.muted, .console time { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.mailPanes { display: grid; grid-template-columns: 130px minmax(180px, .8fr) minmax(240px, 1.3fr); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); min-width: 0; overflow: hidden; }
+.folders { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.messageList { padding: 16px; border-inline: 1px solid var(--line); min-width: 0; }
+.messageList ul { list-style: none; padding: 0; margin: 0; max-height: 700px; overflow-y: auto; }
+.messageList li + li { border-top: 1px solid var(--line); }
+.messageRow { display: flex; align-items: flex-start; gap: 10px; text-align: left; background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 6px; padding: 14px 6px; width: 100%; cursor: pointer; font: inherit; font-size: 14px; }
+.initial { display: grid; place-items: center; flex: 0 0 28px; height: 28px; border-radius: 50%; background: rgb(240 185 11 / 12%); color: #F0B90B; }
+.rowText { display: grid; gap: 5px; min-width: 0; }
+.rowText time { font-size: 11px; }
+.snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.reader { min-width: 0; padding: 20px; }
+.bodyText { white-space: pre-wrap; line-height: 1.7; font-size: 14px; overflow-wrap: anywhere; }
+.mailFrame { display: block; width: 100%; min-height: 440px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; font-size: 14px; }
+.field input, .field textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--bg); font: inherit; font-size: 16px; }
+.field textarea { resize: vertical; }
+.compose { margin-top: 20px; }
+.connect { min-width: 0; }
+.connect section { padding: 20px; margin: 16px 0; border: 1px solid var(--line); border-radius: 12px; }
+@media (max-width: 1150px) { .workspace { grid-template-columns: 120px minmax(0, 1fr); gap: 16px; } .mailPanes { grid-template-columns: minmax(180px, .8fr) minmax(220px, 1.2fr); } .folders { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; border-bottom: 1px solid var(--line); } .messageList { border-left: 0; } }
+@media (max-width: 760px) { .facts { grid-template-columns: minmax(0, 1fr); } .facts > div + div { border-left: 0; border-top: 1px solid var(--line); } .workspace { display: block; } .nav { flex-direction: row; overflow-x: auto; margin-bottom: 20px; padding: 4px; } .nav a { flex-shrink: 0; } .mailPanes { grid-template-columns: minmax(0, 1fr); } .messageList { border: 0; border-bottom: 1px solid var(--line); } .messageList ul { max-height: 320px; } .reader { padding: 16px; } .identity { padding: 16px; } }
