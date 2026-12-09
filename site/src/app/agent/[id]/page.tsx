@@ -122,9 +122,8 @@ export default async function AgentPage({ params }: Params) {
                   ✓ Owner KYC · BAB token
                 </Link>
               )}
-              {!kycSource && <span className="record-badge">Owner KYC: No</span>}
-              <Link className={`record-badge ${humans.size ? 'record-active' : ''}`} href="/trust#kyc">Verified human: {humans.size ? 'Yes · xHuman' : 'No'}</Link>
-              {!handle && <span className="record-badge">Agent ID name claimed: No</span>}
+              {/* The header carries what was found; every check, found or not, is listed under Know your agent below. */}
+              {humans.size > 0 && <Link className="record-badge record-active" href="/trust#kyc">Verified human · xHuman</Link>}
               {handle && (
                 <>
                   <Link className="record-badge record-name" href={`/name/${encodeURIComponent(handle)}`}>
