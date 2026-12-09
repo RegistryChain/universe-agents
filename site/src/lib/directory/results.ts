@@ -85,6 +85,8 @@ export type MarketSample = {
   checkedOwners: number
   /** Agents among them with a chosen name and a picture no other agent uses. */
   fullProfiles: number
+  /** Agents among them that publish at least one service endpoint. */
+  withServices: number
 }
 
 const featured = unstable_cache(
@@ -108,6 +110,7 @@ const featured = unstable_cache(
     const kyc = await kycHolders(pool.flatMap((record) => [String(record.owner ?? ''), String(record.erc8004__agentWallet ?? '')])).catch(() => new Set<string>())
     const seen = new Set<string>()
     const ownPictures = new Set<string>()
+    let withServices = 0
     const candidates = pool.flatMap((record): Candidate[] => {
       const id = String(record._id)
       if (seen.has(id)) {
@@ -118,6 +121,10 @@ const featured = unstable_cache(
       const checked = kyc.has(row.owner.toLowerCase()) || kyc.has(row.agentWallet.toLowerCase())
       if (profileScore(record) > 0) {
         ownPictures.add(row.image)
+      }
+      const services: unknown = (record.erc8004__snapshot as { metadata?: { services?: unknown } } | undefined)?.metadata?.services
+      if (Array.isArray(services) && services.some((s) => typeof (s as { endpoint?: unknown })?.endpoint === 'string' && (s as { endpoint: string }).endpoint.trim())) {
+        withServices++
       }
       return [
         {
@@ -131,10 +138,10 @@ const featured = unstable_cache(
     })
     return {
       ids: pickFeatured(candidates, (MAX_PAGE_INDEX + 1) * Math.max(...PER_PAGE_OPTIONS)),
-      stats: { checkedOwners: kyc.size, fullProfiles: ownPictures.size, sample: seen.size },
+      stats: { checkedOwners: kyc.size, fullProfiles: ownPictures.size, sample: seen.size, withServices },
     }
   },
-  ['directory-featured-v4'],
+  ['directory-featured-v5'],
   { revalidate: 600 },
 )
 

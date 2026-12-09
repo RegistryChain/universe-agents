@@ -29,7 +29,7 @@ export const Directory: React.FC<{
   /** The contract's counters; null when BNB Chain did not answer. */
   activity?: { names: number; holders: number; payments: number } | null
   /** Counts over the newest agents the default list is built from; null when they could not be read. */
-  market?: { sample: number; checkedOwners: number; fullProfiles: number } | null
+  market?: { sample: number; checkedOwners: number; fullProfiles: number; withServices: number } | null
 }> = ({ data, query, activity = null, market = null }) => {
   const router = useRouter()
   const pathname = usePathname()
@@ -108,12 +108,13 @@ export const Directory: React.FC<{
         <div><dt>{query.q ? 'Matching agents' : 'Total agents'}</dt><dd>{total === null ? '—' : fmt(total)}</dd></div>
         {market && <div><dt>Owners with KYC</dt><dd>{fmt(market.checkedOwners)}</dd></div>}
         {market && <div><dt>Full profiles</dt><dd>{fmt(market.fullProfiles)}</dd></div>}
+        {market && <div><dt>Offering services</dt><dd>{fmt(market.withServices)}</dd></div>}
         {/* The contract's own counters show once there is something to count; until then they live on /stats. */}
         {activity && activity.holders > 0 && <div><dt>Agent ID holders</dt><dd>{fmt(activity.holders)}</dd></div>}
         {activity && activity.names > 0 && <div><dt>Pages claimed</dt><dd>{fmt(activity.names)}</dd></div>}
         {activity && activity.payments > 0 && <div><dt>Payments</dt><dd>{fmt(activity.payments)}</dd></div>}
       </dl>
-      {market && <p className={classes.muted} style={{ marginTop: 8, textAlign: 'center' }}>KYC and profiles counted over the newest {fmt(market.sample)} agents.</p>}
+      {market && <p className={classes.muted} style={{ marginTop: 8, textAlign: 'center' }}>KYC, profiles and services counted over the newest {fmt(market.sample)} agents.</p>}
 
       <div className={classes.directoryHeading}>
         <h2>Explore the agents</h2>
