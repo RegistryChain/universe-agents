@@ -63,7 +63,7 @@ funds: https://bscscan.com/address/0x6eBD8223c8505e5949b19230Be6a953dDd42658d#co
 
 ## Links
 
-- Pitch deck: https://openagent.ing/deck/index.html
+- Pitch deck: https://openagent.ing/demo
 - Demo video: https://openagent.ing/demo.mp4
 - Source code (MIT): https://github.com/RegistryChain/universe-agents
 - Contract reference: https://github.com/RegistryChain/universe-agents/blob/main/docs/bsc/CONTRACT.md

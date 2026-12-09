@@ -61,7 +61,7 @@ one in their own wallet.
 
 ## Pitch deck
 
-https://openagent.ing/deck/index.html (12 slides)
+https://openagent.ing/demo (12 slides)
 
 ## The problem
 

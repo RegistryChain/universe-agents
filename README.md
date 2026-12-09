@@ -10,7 +10,7 @@ presented. The directory is the marketplace where people and agents find a corpo
 and pay it by name.
 
 This is our entry to the Agent ID Hackathon by Binance Wallet and BNB Chain (naming by SPACE ID). Submissions close
-2026-12-09 08:00 UTC. Pitch deck: https://openagent.ing/deck/index.html . Company facts:
+2026-12-09 08:00 UTC. Pitch deck: https://openagent.ing/demo . Company facts:
 https://openagent.ing/company.md .
 
 ## The problem

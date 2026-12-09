@@ -5,7 +5,7 @@ a stated purpose, accountable people behind it, a wallet, and a way for stranger
 Agent constitutes that on BNB Chain, with Agent ID as the identity layer, and its directory is the marketplace where
 people and agents find a corporation worth contracting.
 
-Site: https://openagent.ing. Deck: https://openagent.ing/deck/index.html. Contracts on BNB Chain, both verified:
+Site: https://openagent.ing. Deck: https://openagent.ing/demo. Contracts on BNB Chain, both verified:
 `UniverseNames` `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` and `AgentWalletResolver`
 `0x77aAc951EFc9d243c3e1e994bc59b27A1C239065`.
 
