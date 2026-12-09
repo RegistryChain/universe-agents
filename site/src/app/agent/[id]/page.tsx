@@ -18,6 +18,7 @@ import { CopyText } from '@/components/CopyText'
 import { universeNamesAbi } from '@/lib/bsc/abi'
 import { humanVerified, kycHolders } from '@/lib/bsc/kyc'
 import { CONTRACT, IDENTITY, serverDeps } from '@/lib/bsc/config'
+import { readEnforced } from '@/lib/bsc/safe'
 import { readTreasury, treasuryWallet } from '@/lib/bsc/treasury'
 import { getAgentOnChain } from '@/lib/directory/chain'
 import { agentIdOk, emailAgentId, EMAIL_DOMAIN } from '@/lib/inbox'
@@ -87,6 +88,7 @@ export default async function AgentPage({ params }: Params) {
   const { row } = agent
   const wallet = treasuryWallet(row.agentWallet, row.owner)
   const treasury = readTreasury(wallet ?? '')
+  const enforced = readEnforced(row.owner, BigInt(row.agentId), row.agentWallet)
   const deps = serverDeps()
   const namesRead = namesOf([row.owner, row.agentWallet])
   const trustRead = deps && row.owner ? check({ address: row.owner }, deps).catch(() => null) : Promise.resolve(null)
@@ -215,7 +217,7 @@ export default async function AgentPage({ params }: Params) {
       <KyaPanel owner={row.owner} agentWallet={row.agentWallet} charter={agent.charter} kyc={kyc} humans={humans} claimed={!!handle} />
       <Reputation reputation={agent.reputation} trust={trust} />
       <Suspense fallback={<TreasuryLoading limits={agent.charter?.limits} />}>
-        <Treasury result={treasury} source={wallet && wallet.toLowerCase() === row.agentWallet.toLowerCase() ? 'agent' : 'owner'} limits={agent.charter?.limits} />
+        <Treasury result={treasury} enforced={enforced} source={wallet && wallet.toLowerCase() === row.agentWallet.toLowerCase() ? 'agent' : 'owner'} limits={agent.charter?.limits} />
       </Suspense>
       <Inbox agentId={row.agentId} alias={alias} email={process.env.RESEND_WEBHOOK_SECRET ? `${row.agentId}@${EMAIL_DOMAIN}` : undefined} />
 

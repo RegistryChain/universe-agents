@@ -13,3 +13,6 @@
   .body { padding: 18px 20px; }
   .metrics { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
+
+.delegateLimits { min-width: 0; margin-bottom: 20px; overflow-wrap: anywhere; }
+.delegateLimits p { margin-bottom: 8px; }
