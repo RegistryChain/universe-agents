@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CopyText } from '@/components/CopyText'
 import { CONTRACT } from '@/lib/bsc/config'
@@ -10,6 +11,17 @@ import { read } from './read'
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const raw = Object.fromEntries(Object.entries(await searchParams).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]))
+  const query = parseDirectoryQuery(raw)
+  if (!query.q && !query.page && query.sort === 'best') return {}
+  const sort = { best: 'Featured', new: 'Newest registered', old: 'Oldest registered', recent: 'Recently added' }[query.sort]
+  return {
+    title: `${query.q ? `Search: ${query.q}` : `${sort} agents`} · page ${query.page + 1}`,
+    description: `${query.q ? `Search ERC-8004 agents for “${query.q}”` : `Browse ${sort.toLowerCase()} ERC-8004 agents`} on BNB Chain. Directory results, page ${query.page + 1}.`,
+  }
+}
+
 // The page of agents comes with the HTML, so the rows do not wait for the scripts to load and run.
 export default async function Home({ searchParams }: Props) {
   const raw = Object.fromEntries(Object.entries(await searchParams).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]))
@@ -18,7 +30,7 @@ export default async function Home({ searchParams }: Props) {
     loadDirectory(raw).catch(() => ({ kyc: [], names: {}, status: 'unavailable' as const })),
     read(stats),
   ])
-  const activity = counters.ok ? { checkIns: counters.data.checkIns, names: counters.data.names, payments: counters.data.payments } : null
+  const activity = counters.ok ? { holders: counters.data.holders, names: counters.data.names, payments: counters.data.payments } : null
   return (
     <>
       <Directory activity={activity} data={data} query={parseDirectoryQuery(raw)} />

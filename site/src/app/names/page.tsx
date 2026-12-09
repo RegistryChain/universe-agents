@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { recentAgentIds, LOOKBACK } from '@/lib/bsc/agentIds'
+import { recentAgentIds, LOOKBACK, MAX_NAMES } from '@/lib/bsc/agentIds'
 import { claimedNames, scanLogs } from '@/lib/bsc/logs'
 import classes from '@/components/directory/index.module.scss'
 
@@ -94,7 +94,7 @@ export default async function NamesPage() {
           <b>{unclaimed.length}</b> recent Agent IDs, not yet claimed
           <span className={classes.muted}>
             {' '}
-            · registered in about the last {days} days (public BNB Chain nodes keep logs that long). Only the name is shown until its
+            · showing up to {MAX_NAMES} newest registrations from about the last {days} days; registration times are estimates. Only the name is shown until its
             holder claims the page.
           </span>
         </div>

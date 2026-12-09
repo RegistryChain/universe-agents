@@ -741,3 +741,12 @@ a.kyc:hover { border-color: var(--d-primary); }
   .title { font-size: 37px; }
   .lede { font-size: 14px; }
 }
+
+// An empty result has no columns to scroll; keep its message visible on phones.
+.table:has(th:nth-child(5)):has(.empty) {
+  min-width: 0;
+
+  thead {
+    display: none;
+  }
+}

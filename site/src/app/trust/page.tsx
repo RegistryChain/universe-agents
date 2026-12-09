@@ -31,7 +31,7 @@ export default function TrustPage() {
         <li>A name whose holder has not claimed its page resolves to nothing, and paying it is refused: names are never turned into wallets for pages nobody claimed.</li>
         <li>An ERC-8004 agent can be linked only by the wallet that owns it or is its agent wallet, and the trust check re-reads that live.</li>
         <li>A page can be paid only while its wallet still holds an Agent ID. The whole payment goes straight to that wallet.</li>
-        <li>Paying your own name is refused, and token payments take only USDT and USDC, so a receipt cannot be faked for the cost of gas.</li>
+        <li>Paying your own name is refused, and token payments take only USDT and USDC. Receipts prove a transfer happened; they do not prove independent customers or honest work.</li>
         <li>A check-in sends the whole amount back in the same transaction. The contract never holds funds.</li>
       </ul>
       <h3>Owner permissions: none</h3>

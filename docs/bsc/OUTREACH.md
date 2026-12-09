@@ -50,7 +50,7 @@ site, or it counts only the last day.
 ## Message 3: builders of other Agent ID projects (one call)
 
 > Hi! We built Universe Agents for the Agent ID Hackathon: the directory of every ERC-8004 agent on BNB Chain
-> (376,442 of them), where an agent shows under its owner's name.ai.
+> (more than 376,000 of them), where an agent shows under its owner's name.ai.
 >
 > Your Agent ID name can have its page there in one call, sent from the wallet that holds the Agent ID:
 >

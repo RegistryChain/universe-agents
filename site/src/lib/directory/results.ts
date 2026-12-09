@@ -38,11 +38,33 @@ function database(): Promise<Db> | null {
   return client.then((c) => c.db())
 }
 
-/** Agents on BNB Chain from the nightly directory counts; null when the count is missing. */
-async function chainTotal(db: Db): Promise<null | number> {
+/** The nightly directory count for this chain; null when it is missing. */
+async function facetTotal(db: Db): Promise<null | number> {
   const doc = await db.collection(FACETS_COLLECTION).findOne({ _id: 'v1' } as never, { maxTimeMS: 2000, projection: { chain: 1 } })
   const row = (Array.isArray(doc?.chain) ? doc.chain : []).find((r: { v?: unknown }) => String(r?.v) === String(CHAIN_ID))
   return typeof row?.n === 'number' ? row.n : null
+}
+
+/**
+ * How many agents the list holds, counted for real and kept for ten minutes: the nightly count ran behind the
+ * live one by 44 agents on 2026-12-09, and the number is on the page beside the rows. The count takes about
+ * 1.5 s, so it is never in the path of a page that does not already have it.
+ */
+const liveTotal = unstable_cache(
+  async (): Promise<null | number> => {
+    const db = await database()
+    if (!db) {
+      return null
+    }
+    return db.collection(COLLECTION).countDocuments(buildMatch('best'), { maxTimeMS: 10_000 })
+  },
+  ['directory-total-v1'],
+  { revalidate: 600 },
+)
+
+/** Agents on BNB Chain: the live count, falling back to the nightly one. */
+async function chainTotal(db: Db): Promise<null | number> {
+  return (await liveTotal().catch(() => null)) ?? (await facetTotal(db).catch(() => null))
 }
 
 // Most agents carry their platform's stock picture: of the newest 20,000, about 580 have a picture of their own

@@ -1776,3 +1776,14 @@ header.site-header nav a:hover { color: var(--accent); }
 .avatar { background: var(--accent-soft); border: 1px solid rgb(240 185 11 / 25%); color: var(--accent); text-shadow: none; }
 .profile-head h1 { text-transform: none; }
 main > .card + .card { margin-top: 20px; }
+
+/* Keep linked section headings below the sticky desktop navigation. */
+main [id] {
+  scroll-margin-top: 110px;
+}
+
+@media (max-width: 640px) {
+  main [id] {
+    scroll-margin-top: 24px;
+  }
+}

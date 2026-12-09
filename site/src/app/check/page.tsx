@@ -7,9 +7,15 @@ import { CONTRACT } from '@/lib/bsc/config'
 
 import { NOT_DEPLOYED, read } from '../read'
 
-export const metadata: Metadata = {
-  title: 'Trust check',
-  description: 'Check an Agent ID name or wallet on BNB Chain before you pay it: Agent ID, claimed page, linked agent, receipts.',
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }): Promise<Metadata> {
+  const raw = (await searchParams).q
+  const q = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? ''
+  return {
+    title: q ? `Trust check: ${q}` : 'Trust check',
+    description: q
+      ? `Check ${q} on BNB Chain: Agent ID ownership, claimed page, linked agent and payment receipts.`
+      : 'Check an Agent ID name or wallet on BNB Chain before you pay it: Agent ID, claimed page, linked agent, receipts.',
+  }
 }
 
 export default async function CheckPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {

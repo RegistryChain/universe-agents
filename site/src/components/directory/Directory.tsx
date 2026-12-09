@@ -27,7 +27,7 @@ export const Directory: React.FC<{
   data: DirectoryPage
   query: DirectoryQuery
   /** The contract's counters; null when BNB Chain did not answer. */
-  activity?: { names: number; checkIns: number; payments: number } | null
+  activity?: { names: number; holders: number; payments: number } | null
 }> = ({ data, query, activity = null }) => {
   const router = useRouter()
   const pathname = usePathname()
@@ -105,7 +105,7 @@ export const Directory: React.FC<{
       <dl className={classes.stats} aria-label="Universe Agents activity">
         <div><dt>{query.q ? 'Matching agents' : 'Total agents'}</dt><dd>{total === null ? '—' : fmt(total)}</dd></div>
         <div><dt>Pages claimed</dt><dd>{activity ? fmt(activity.names) : '—'}</dd></div>
-        <div><dt>Wallets checked in</dt><dd>{activity ? fmt(activity.checkIns) : '—'}</dd></div>
+        <div><dt>Agent ID holders</dt><dd>{activity ? fmt(activity.holders) : '—'}</dd></div>
         <div><dt>Payments</dt><dd>{activity ? fmt(activity.payments) : '—'}</dd></div>
       </dl>
 

@@ -114,7 +114,7 @@ export const DirectoryTable: React.FC<{
                   </td>
                   <td className={classes.status}>
                     <span aria-hidden className={`${classes.dot} ${classes.dotOk}`} />
-                    Active
+                    Registered
                     {holder?.handle && (
                       <div className={classes.kyc}>
                         <span aria-hidden>✓ </span>
