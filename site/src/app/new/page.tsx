@@ -402,7 +402,7 @@ function Created({ sent, status, onRetry, onReset }: { sent: Sent; status: Statu
       {status.kind === 'error' && <p className="notice error">{status.message}</p>}
       {sent.agentId && (
         <p className="notice">
-          <Link href={`/agent/${sent.agentId}`}>Open the agent&apos;s page</Link>. It joins the directory list when the index next reads BNB
+          <Link href={`/agent/${sent.agentId}`}>Open the agent&apos;s page</Link> or see <Link href="/mine">all your agents</Link>. It joins the directory list when the index next reads BNB
           Chain, usually within the hour. To show it under a <code>name.ai</code>, the wallet that owns it links it to its Agent ID from
           that page.
         </p>

@@ -10,6 +10,7 @@ import { universeNamesAbi } from '@/lib/bsc/abi'
 import { profile } from '@/lib/bsc/profile'
 
 import { read } from '../../read'
+import { ClaimOnline } from './ClaimOnline'
 
 export const dynamic = 'force-dynamic'
 
@@ -60,15 +61,27 @@ export default async function NamePage({ params }: { params: Params }) {
           name; nobody else can, and this site never signs anything. Until then this page shows the name only.
         </p>
         <h2 id="claim">Claim this page</h2>
-        <p className="lede">Three ways, all sent from the wallet that holds {name}:</p>
+        <ClaimOnline contract={contract} handle={p.handle} />
+        <p className="lede">Or three ways without connecting, all sent from the wallet that holds {name}:</p>
         <section className="card feature-card">
-          <span className="feature-num">1 · No Developer Mode</span>
+          <span className="feature-num">1 · By hand or by your agent · no Developer Mode</span>
           <h3>Send a little BNB and get it back</h3>
           <p className="card-desc">
             Send any small amount of BNB, such as 0.00001, to the contract. It claims the page and sends the whole amount back in the
             same transaction; you pay only the network fee. BNB only: never send tokens to the contract. An Agentic Wallet needs the
             contract in its address book first (added in the Binance App).
           </p>
+          <dl className="record">
+            <dt>To</dt>
+            <dd>
+              <CopyText text={contract} />
+            </dd>
+            <dt>Amount</dt>
+            <dd>
+              <code>0.00001 BNB</code> on BNB Chain
+            </dd>
+          </dl>
+          <p className="card-desc">Or have your agent run:</p>
           <CopyText text={`baw wallet send --amount 0.00001 --recipient ${contract} --binanceChainId 56 --tokenAddress ${NATIVE} --json`} />
         </section>
         <section className="card feature-card">

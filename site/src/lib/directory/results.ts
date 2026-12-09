@@ -1,6 +1,7 @@
 import { type Db, MongoClient } from 'mongodb'
 import { getAddress } from 'viem'
 
+import { recentOwnedOnChain } from './chain'
 import { buildPipeline, CHAIN_ID, type DirectoryQuery, HINTS, LIST_MAX_MS, SEARCH_MAX_MS, searchTerm, sortOf } from './query'
 import { DIRECTORY_ROW_FIELDS, type DirectoryRow, mapDirectoryRow } from './rows'
 
@@ -118,7 +119,11 @@ export async function getOwnedAgents(owner: string): Promise<DirectoryResults> {
       .sort({ _id: -1 })
       .limit(100)
       .toArray()
-    return { status: 'ok', rows: records.map(mapDirectoryRow), totalCount: records.length }
+    const indexed = records.map(mapDirectoryRow)
+    // An agent registered in the last hours may not be in the index yet: it comes from the registry itself.
+    const fresh = await recentOwnedOnChain(getAddress(owner), new Set(indexed.map((r) => r.agentId))).catch(() => [])
+    const rows = [...fresh.map(mapDirectoryRow), ...indexed]
+    return { status: 'ok', rows, totalCount: rows.length }
   } catch (err) {
     console.error('[directory] owned list failed:', err instanceof Error ? err.name : 'unknown')
     return { status: 'unavailable' }

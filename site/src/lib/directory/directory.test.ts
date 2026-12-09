@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dataUriJson } from './chain'
+import { dataUriJson, freshIds } from './chain'
 import { buildMatch, buildPipeline, pageCountOf, pageWindow, parseDirectoryQuery, serializeDirectoryQuery, totalOf } from './query'
 import { mapDirectoryRow } from './rows'
 
@@ -57,6 +57,13 @@ describe('directory rows', () => {
     })
     expect(row).toEqual({ agentId: '422726', agentWallet: '', formed: '2026-12-08', image: 'https://ipfs.filebase.io/ipfs/bafy/cat.png', name: 'NeoTrade', owner })
     expect(mapDirectoryRow({ erc8004__agentId: 7, image: 'javascript:alert(1)', owner: 'not-an-address' })).toMatchObject({ image: '', name: 'Agent 7', owner: '' })
+  })
+})
+
+describe('freshIds', () => {
+  it('keeps each agent the index does not hold once, newest first', () => {
+    expect(freshIds([7n, 9n, 7n, 8n], new Set(['8']))).toEqual(['9', '7'])
+    expect(freshIds(Array.from({ length: 30 }, (_, i) => BigInt(i)), new Set())).toHaveLength(20)
   })
 })
 

@@ -1,3 +1,5 @@
+import { type Address, getAbiItem } from 'viem'
+
 import { identityAbi } from '@/lib/bsc/abi'
 import { client, IDENTITY } from '@/lib/bsc/config'
 
@@ -51,4 +53,40 @@ export async function getAgentOnChain(agentId: string): Promise<null | Record<st
     name: file.name,
     owner: owner.result,
   }
+}
+
+/** publicnode caps a log read at 10k blocks; two reads are about four hours of BNB Chain. */
+const RANGE = 10_000n
+const RANGES = 2n
+
+/** Agent ids from a wallet's transfers that the index does not hold: each once, newest first, at most 20. */
+export function freshIds(tokenIds: readonly bigint[], known: ReadonlySet<string>): string[] {
+  return [...new Set(tokenIds.map(String))]
+    .filter((id) => !known.has(id))
+    .sort((a, b) => Number(b) - Number(a))
+    .slice(0, 20)
+}
+
+/**
+ * Agents a wallet received in the last hours and still owns, for the hour or so before the index reads them.
+ * shortcut: the registry cannot list a wallet's agents, so only the last RANGE * RANGES blocks of its log are read;
+ * read a longer log (an RPC without the cap) if the index ever lags for more than a few hours.
+ */
+export async function recentOwnedOnChain(owner: Address, known: ReadonlySet<string>): Promise<Record<string, unknown>[]> {
+  const head = await client.getBlockNumber()
+  const logs = await Promise.all(
+    Array.from({ length: Number(RANGES) }, (_, i) =>
+      client.getLogs({
+        address: IDENTITY,
+        args: { to: owner },
+        event: getAbiItem({ abi: identityAbi, name: 'Transfer' }),
+        fromBlock: head - RANGE * BigInt(i + 1) + 1n,
+        toBlock: head - RANGE * BigInt(i),
+      }),
+    ),
+  )
+  const ids = freshIds(logs.flat().flatMap((log) => (log.args.tokenId === undefined ? [] : [log.args.tokenId])), known)
+  const records = await Promise.all(ids.map((id) => getAgentOnChain(id)))
+  // A transfer in is not ownership now.
+  return records.filter((r): r is Record<string, unknown> => !!r && String(r.owner).toLowerCase() === owner.toLowerCase())
 }

@@ -42,4 +42,5 @@ export const identityAbi = parseAbi([
   'function ownerOf(uint256 agentId) view returns (address)',
   'function getAgentWallet(uint256 agentId) view returns (address)',
   'function tokenURI(uint256 agentId) view returns (string)',
+  'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)',
 ])

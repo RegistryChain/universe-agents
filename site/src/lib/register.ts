@@ -256,5 +256,5 @@ export async function ensureBscChain(wallet: {
     await wallet.addChain({ chain: bsc })
     if ((await wallet.getChainId()) !== bsc.id) await wallet.switchChain({ id: bsc.id })
   }
-  if ((await wallet.getChainId()) !== bsc.id) throw new Error('Your wallet stayed on another network. Switch it to BNB Chain to register.')
+  if ((await wallet.getChainId()) !== bsc.id) throw new Error('Your wallet stayed on another network. Switch it to BNB Chain and try again.')
 }
