@@ -32,7 +32,7 @@
 @media (max-width: 700px) {
   .card { flex-basis: 170px; padding: 14px; }
   .face { width: 140px; }
-  .card[data-open='true'] { flex-basis: 86vw; flex-direction: column; gap: 16px; }
+  .card[data-open='true'] { flex-basis: 74vw; flex-direction: column; gap: 16px; }
   .card[data-open='true'] .face { width: 150px; }
   .body h3 { font-size: 22px; }
   .foot { flex-wrap: wrap; }
