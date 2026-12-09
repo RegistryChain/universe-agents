@@ -43,8 +43,10 @@ contract: it stores only whether a wallet claimed its page, its records and its 
 - Payments go straight from payer to payee in the same transaction. The contract never holds funds.
 - No owner, admin, signer, pause, upgrade, fee or token.
 
-The contract address is `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` (BNB Chain, chain id 56). Full reference:
-[`docs/bsc/CONTRACT.md`](docs/bsc/CONTRACT.md).
+The contract address is `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` (BNB Chain, chain id 56). Beside it,
+`AgentWalletResolver` at `0x77aAc951EFc9d243c3e1e994bc59b27A1C239065` turns a name into the wallet of the agent
+behind it in one read, for contracts and agents that want a single call. Both are verified on BscScan. Full
+reference: [`docs/bsc/CONTRACT.md`](docs/bsc/CONTRACT.md).
 
 The holder always acts by sending a transaction from its own wallet. The site, the MCP server and the skill only
 prepare transactions. There is no login and nothing is kept on our servers: the hackathon rules forbid logging in an
@@ -88,7 +90,7 @@ The site API (JSON, no login, no sessions):
 
 | Folder | What |
 |---|---|
-| `contracts/` | `src/UniverseNames.sol` (this entry) with its tests `test/UniverseNames.t.sol` and `test/UniverseNames.fork.t.sol`, and the deploy script `script/DeployUniverseNames.s.sol`. |
+| `contracts/` | `src/UniverseNames.sol` (this entry) with its tests and deploy script, and `src/AgentWalletResolver.sol`, a read-only helper that turns a name into the wallet of the agent behind it in one call |
 | `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
 | `skills/universe-names/` | The agent skill for Agentic Wallets (`baw` CLI) |
 | `docs/bsc/` | Contract reference, MCP server, submission answers, demo script, posts, outreach |
