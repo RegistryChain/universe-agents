@@ -44,3 +44,31 @@ export function suggestedDeposit(state: EnforcedResult, symbol: Symbol): string 
   const limit = state.status === 'ok' ? (state.delegates.find((key) => key.isAgentWallet) ?? state.delegates[0])?.limits.find((limit) => same(limit.tokenAddress, LIMIT_TOKENS[symbol])) : undefined
   return limit ? formatUnits(parseUnits(limit.amountExact, 18) * 3n, 18) : ''
 }
+
+export const connectSpendingKey = "Connect a spending key to pay from the treasury. The owner's wallet is not a spending key: owners move funds with Withdraw."
+export function paymentWarning(recipient: string, safe: string, account: string | null): string | null {
+  return same(recipient, safe) ? 'The recipient is the treasury itself. This still uses this key’s allowance.' : same(recipient, account) ? 'The recipient is this spending key itself.' : null
+}
+export type PaymentInput = { token: Address; recipient: string; amount: string }
+export type PaymentDecision = { allowed: false; message: string } | { allowed: true; amount: bigint; recipient: Address; warning: string | null }
+export function paymentDecision(state: EnforcedResult, account: string | null, payment: PaymentInput, balance: bigint | null, gasBalance: bigint | null): PaymentDecision {
+  const refuse = (message: string): PaymentDecision => ({ allowed: false, message })
+  if (state.status !== 'ok') return refuse('The treasury could not be read. Refresh before paying.')
+  if (!state.moduleEnabled) return refuse('Spending is off. Ask the owner to turn it on.')
+  const key = state.delegates.find((entry) => same(entry.delegate, account))
+  if (!key) return refuse(connectSpendingKey)
+  const limit = key.limits.find((entry) => same(entry.tokenAddress, payment.token))
+  if (!limit) return refuse('This key has no limit for this token.')
+  if (limit.paused) return refuse('This key is paused for this token. Ask the owner to change its limit.')
+  if (limit.decimals !== 18) return refuse('This form only supports tokens with 18 decimals.')
+  if (!isAddress(payment.recipient, { strict: false }) || same(payment.recipient, NATIVE)) return refuse('Enter a valid non-zero recipient address.')
+  let amount: bigint
+  try { amount = amountInput(payment.amount) } catch (e) { return refuse(errorText(e)) }
+  if (amount === 0n) return refuse('Enter a positive amount.')
+  if (amount > parseUnits(limit.leftExact, 18)) return refuse('This amount is above what this key has left this period.')
+  if (balance === null) return refuse('The treasury balance could not be read. Try again.')
+  if (amount > balance) return refuse('The treasury does not have enough of this token.')
+  if (gasBalance === null) return refuse('This key’s BNB balance could not be read. Try again.')
+  if (gasBalance === 0n) return refuse('This key has no BNB for gas.')
+  return { allowed: true, amount, recipient: payment.recipient as Address, warning: paymentWarning(payment.recipient, state.safe, account) }
+}

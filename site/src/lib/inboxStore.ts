@@ -208,7 +208,7 @@ async function serial<T>(run: () => Promise<T>): Promise<T> {
   await previous
   try { return await run() } finally { release() }
 }
-const KYC_REQUIRED = 'Sending a new email needs an owner who passed Binance KYC. Replies to verified senders work without it.'
+const KYC_REQUIRED = 'Sending a new email needs a Binance KYC token on the wallet that owns the agent or on its registered agent wallet. Replies to verified senders work without it.'
 async function requireComposeKyc(wallets: string[]) {
   try {
     // kycHolders normally tolerates failed calls; sending must distinguish failure from a checked denial.

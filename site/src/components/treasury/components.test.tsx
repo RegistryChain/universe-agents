@@ -78,3 +78,39 @@ describe('treasury console rendering', () => {
     expect(html.indexOf('?tab=activity')).toBeLessThan(html.indexOf('?tab=connect'))
   })
 })
+
+
+describe('treasury payment form', () => {
+  it.each([null, owner])('asks non-delegates to connect a spending key: %s', (address) => {
+    mock.address = address
+    const html = renderToStaticMarkup(<WalletAndLimits {...props} />)
+    expect(html).toContain('Pay from the treasury (as a spending key)')
+    expect(html).toContain('Connect a spending key to pay from the treasury.')
+    expect(html).toContain('owners move funds with Withdraw.')
+    expect(html).toContain('type="submit" disabled="">Pay from the treasury')
+  })
+  it('lets a connected delegate enter a payment without owner acknowledgement', () => {
+    mock.address = delegate
+    const html = renderToStaticMarkup(<WalletAndLimits {...props} />)
+    expect(html).not.toContain('Connect a spending key to pay from the treasury.')
+    expect(html).not.toContain('Connect the wallet that owns this agent or treasury.')
+    expect(html).toContain('Recipient address<input')
+    expect(html).toContain('20 USDT left this period · resets 1970-01-02 00:00:00 UTC')
+    expect(html).toContain(`<select><option value="${LIMIT_TOKENS.USDT}" selected="">USDT</option></select>`)
+    expect(html).toContain('type="submit">Pay from the treasury')
+    expect(html).not.toContain('checked=""')
+    expect(html).toContain('pays its own BNB gas')
+    expect(html).toContain('This sends real funds from the treasury to the address you type. It cannot be undone.')
+  })
+  it('hides payments while spending is off or no treasury exists', () => {
+    for (const state of [{ ...ready, moduleEnabled: false }, { status: 'none' as const, safe: owner }] as EnforcedResult[]) {
+      mock.snapshot!.state = state
+      expect(renderToStaticMarkup(<WalletAndLimits {...props} />)).not.toContain('Pay from the treasury (as a spending key)')
+    }
+  })
+  it('shows the delivered name address beside the number address in the console', () => {
+    const html = renderToStaticMarkup(<ConsoleShell {...props} emailAlias="robot@openagent.ing" />)
+    expect(html).toContain('341553@openagent.ing')
+    expect(html).toContain('robot@openagent.ing')
+  })
+})

@@ -8,7 +8,7 @@ import { useWallet } from '@/wallet'
 import { CONSOLE_TABS, type ConsoleTabProps } from './tabs'
 import styles from './Console.module.css'
 
-export function ConsoleShell(props: ConsoleTabProps & { image: string }) {
+export function ConsoleShell(props: ConsoleTabProps & { image: string; emailAlias?: string }) {
   const { address } = useWallet()
   const requestedTab = useSearchParams().get('tab')
   const tab = CONSOLE_TABS.some((t) => t.id === requestedTab) ? requestedTab : 'overview'
@@ -19,7 +19,7 @@ export function ConsoleShell(props: ConsoleTabProps & { image: string }) {
       <div className={styles.identity}><Avatar name={props.name} image={props.image} /><div><h1>{props.name}</h1><span className="pill">Registered · #{props.agentId}</span></div></div>
       <div className={styles.facts}>
         <div><span className="eyebrow">Agent wallet</span>{props.agentWallet ? <CopyText text={props.agentWallet} /> : <p>Not registered</p>}</div>
-        <div><span className="eyebrow">Email</span><CopyText text={`${props.agentId}@openagent.ing`} /></div>
+        <div><span className="eyebrow">Email</span><CopyText text={`${props.agentId}@openagent.ing`} />{props.emailAlias && <CopyText text={props.emailAlias} />}</div>
         <div><span className="eyebrow">API for agents</span><CopyText text="https://openagent.ing/api/mcp" /></div>
       </div>
     </header>

@@ -166,7 +166,7 @@ function MailForm({ agentId, message, sign, request, onSent, onCancel, busy, run
   }
   return <form className={styles.compose} onSubmit={(event) => void submit(event)}>
     <h3>{message ? 'Reply' : 'New email'}</h3>
-    <p className="notice">{message ? 'Replies go only to this verified sender. Limit: 5 replies per agent and 50 across Open Agent per 24 hours.' : 'Sending a new email needs an owner or registered agent wallet holding a Binance Account Bound token. Limit: 3 new emails per agent and 20 across Open Agent per 24 hours. One recipient outside openagent.ing.'}</p>
+    <p className="notice">{message ? 'Replies go only to this verified sender. Limit: 5 replies per agent and 50 across Open Agent per 24 hours.' : 'Sending a new email needs a Binance KYC token on the wallet that owns the agent or on its registered agent wallet. Replies to verified senders work without it. Limit: 3 new emails per agent and 20 across Open Agent per 24 hours. One recipient outside openagent.ing.'}</p>
     {!message && <><label className={styles.field}>To<input type="email" value={to} onChange={(e) => setTo(e.target.value)} maxLength={254} required disabled={busy} /></label><label className={styles.field}>Subject<input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} required disabled={busy} /></label></>}
     <label className={styles.field}>Message<textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} rows={8} required disabled={busy} /></label>
     <p className={styles.muted}>Your wallet signs this exact message before sending. An Open Agent footer is added.</p>

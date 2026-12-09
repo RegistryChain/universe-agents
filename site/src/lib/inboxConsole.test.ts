@@ -93,7 +93,7 @@ describe('composing', () => {
       expect((await SEND(compose(), context())).status).toBe(200)
     }
     mocks.multicall.mockResolvedValueOnce([{ status: 'success', result: 0n }, { status: 'success', result: 0n }])
-    const denied = await SEND(compose(), context()); expect(denied.status).toBe(403); expect(await denied.text()).toContain('Sending a new email needs an owner who passed Binance KYC.')
+    const denied = await SEND(compose(), context()); expect(denied.status).toBe(403); expect(await denied.text()).toContain('Sending a new email needs a Binance KYC token on the wallet that owns the agent or on its registered agent wallet.')
     mocks.multicall.mockResolvedValueOnce([{ status: 'success', result: 1n }, { status: 'failure', error: Error('secret') }])
     expect((await SEND(compose(), context())).status).toBe(503)
     mocks.multicall.mockRejectedValueOnce(Error('secret')); expect((await SEND(compose(), context())).status).toBe(503)
