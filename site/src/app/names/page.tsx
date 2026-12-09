@@ -23,6 +23,8 @@ const ago = (seconds: number) => {
   return s < 3600 ? `${Math.max(1, Math.round(s / 60))} min ago` : s < 86_400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86_400)} d ago`
 }
 
+const FIRST_NAMES = 48
+
 /** Two lists: claimed pages (our NameClaimed logs) and recent Agent IDs not claimed here (the registry's Registered logs, names only). */
 export default async function NamesPage() {
   // Recent Agent IDs come from the registry, so they list even before our contract is deployed.
@@ -91,7 +93,8 @@ export default async function NamesPage() {
       ) : (
         <div className="name-card-grid">
           {unclaimed.length === 0 && <p className="notice">No new Agent ID names in the last days.</p>}
-          {unclaimed.map((name) => (
+          {/* The first names show at once; the long tail opens on request, so the page is not fifty screens tall on a phone. */}
+          {unclaimed.slice(0, FIRST_NAMES).map((name) => (
             <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>
               <Avatar image="" name={name.handle} size={48} />
               <span className="name-card-copy"><strong>{name.handle}.ai</strong><span>Registered {ago(name.registeredAt)}</span><span className="pill">Page not claimed yet</span><span>View full profile</span></span>
@@ -99,6 +102,20 @@ export default async function NamesPage() {
             </Link>
           ))}
         </div>
+      )}
+      {recent.ok && unclaimed.length > FIRST_NAMES && (
+        <details className="names-more">
+          <summary>Show all {unclaimed.length} names</summary>
+          <div className="name-card-grid">
+          {unclaimed.slice(FIRST_NAMES).map((name) => (
+            <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>
+              <Avatar image="" name={name.handle} size={48} />
+              <span className="name-card-copy"><strong>{name.handle}.ai</strong><span>Registered {ago(name.registeredAt)}</span><span className="pill">Page not claimed yet</span><span>View full profile</span></span>
+              <span aria-hidden>↗</span>
+            </Link>
+          ))}
+          </div>
+        </details>
       )}
       <Reveal><section className="home-section" aria-labelledby="claim-heading">
         <div className="section-intro"><div><p className="eyebrow">YOUR NAME. YOUR WALLET. YOUR PAGE.</p><h2 id="claim-heading">Claim in one transaction</h2></div><p>Only the wallet that holds the Agent ID name can claim its page.</p></div>

@@ -46,6 +46,7 @@ a{color:inherit}
 /* Chrome around slides */
 .bar{--u:1cqw;--px:6.5;--small:1.35;position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;
   padding:calc(2.4*var(--u)) calc(var(--px)*var(--u));font-size:calc(var(--small)*var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;z-index:2;pointer-events:none}
+@media (max-aspect-ratio: 4/5){ .bar{--u:min(2.3cqw,1.4cqh);--px:2.4;--small:1.25;letter-spacing:.08em} }
 .bar b{color:var(--text);font-weight:800;letter-spacing:.18em}
 .bar b i{font-style:normal;color:var(--gold)}
 .progress{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--line);z-index:3}

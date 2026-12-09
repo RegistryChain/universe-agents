@@ -793,22 +793,22 @@ a.kyc:hover { border-color: var(--d-primary); }
 @media (max-width: 640px) {
   .hero { padding: 24px 0 36px; }
   .hero::after { display: none; }
-  .eyebrow { font-size: 9px; letter-spacing: .06em; }
+  .eyebrow { font-size: 10.5px; letter-spacing: .06em; }
   .title { font-size: clamp(43px, 11.7vw, 68px); margin: 24px 0; }
   .lede { font-size: 15px; line-height: 1.75; }
   .heroActions { display: grid; grid-template-columns: 1fr; }
   .heroActions :global(.btn) { text-align: left; display: flex; justify-content: space-between; }
   .finder { margin-top: 24px; }
-  .search input { font-size: 12px; }
+  .search input { font-size: 16px; }
   .search button { padding: 0 12px; }
-  .heroNote { font-size: 8px; }
+  .heroNote { font-size: 10.5px; line-height: 2; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .statsSingle { grid-template-columns: 1fr; }
   .stats > div, .stats > div:first-child { padding: 22px 15px; }
   .stats > div:nth-child(2) { border-right: 0; }
   .stats > div:nth-child(n+3) { border-top: 1px solid var(--d-border); }
   .stats dd { font-size: 33px; }
-  .stats dt { font-size: 9px; }
+  .stats dt { font-size: 10.5px; }
   .stats > div:nth-child(3) { grid-column: 1 / -1; border-right: 0; }
   .directoryHeading { display: block; }
   .directoryHeading > p { margin-top: 16px; }

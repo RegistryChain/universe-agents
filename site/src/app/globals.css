@@ -1629,7 +1629,7 @@ h1 {
     font-size: 19px;
   }
   .agent-title .eyebrow {
-    font-size: 9px;
+    font-size: 10.5px;
   }
   .agent-explorer {
     grid-column: 2;
@@ -2007,3 +2007,18 @@ header.site-header nav a:hover { color: var(--text); }
   .header-account { order: 4; flex-shrink: 0; margin-left: 0; }
   .header-account > a { max-width: none; white-space: nowrap; }
 }
+/* Phones: one compact header. The account sits beside the logo; the menu is one row that scrolls sideways. */
+@media (max-width: 640px) {
+  header.site-header { flex-wrap: wrap; gap: 10px 12px; }
+  .site-header .logo { margin-right: auto; }
+  .header-account { order: 2; margin-left: 0; gap: 10px; flex-shrink: 0; }
+  .header-account > a { max-width: none; white-space: nowrap; font-size: 11px; }
+  header.site-header nav { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; gap: 20px; font-size: 13px; padding: 10px 0 2px; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
+  header.site-header nav::-webkit-scrollbar { display: none; }
+  header.site-header nav a { flex: 0 0 auto; padding: 8px 0; }
+  header.site-header nav a:last-child { padding-right: 40px; }
+  .names-more > summary { padding: 14px 0; }
+}
+.names-more { margin-top: 18px; }
+.names-more > summary { cursor: pointer; padding: 12px 0; color: var(--accent); font-size: 14px; }
+.names-more[open] > summary { margin-bottom: 14px; }

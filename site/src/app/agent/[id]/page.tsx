@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { cache } from 'react'
+import { cache, Suspense } from 'react'
 import { encodeFunctionData } from 'viem'
 
 import { readCharter } from '@/components/agent/charter'
 import { CorporationCharter, KyaPanel } from '@/components/agent/Corporation'
+import { Reputation } from '@/components/agent/Reputation'
+import { Treasury, TreasuryLoading } from '@/components/agent/Treasury'
 import styles from '@/components/agent/Corporation.module.css'
 import { check } from '@/lib/bsc/check'
 import { agentNumber, httpsUrl, preferredHolder } from '@/components/agent/presentation'
@@ -15,9 +17,11 @@ import { CopyText } from '@/components/CopyText'
 import { universeNamesAbi } from '@/lib/bsc/abi'
 import { humanVerified, kycHolders } from '@/lib/bsc/kyc'
 import { CONTRACT, IDENTITY, serverDeps } from '@/lib/bsc/config'
+import { readTreasury, treasuryWallet } from '@/lib/bsc/treasury'
 import { getAgentOnChain } from '@/lib/directory/chain'
 import { namesOf } from '@/lib/directory/names'
 import { getAgentRecord } from '@/lib/directory/results'
+import { readReputation } from '@/lib/directory/reputation'
 import { formedDay, ipfsGatewayUrl, mapDirectoryRow } from '@/lib/directory/rows'
 
 import { LinkOnline } from './LinkOnline'
@@ -48,6 +52,7 @@ const load = cache(async (id: string) => {
     .filter((service) => service.name || service.endpoint)
     .slice(0, 12)
   return {
+    reputation: readReputation(record.erc8004__reputation),
     charter: readCharter(file.openagent),
     ens: text(record.entityid).slice(0, 255),
     description: text(record.description) || text(file.description),
@@ -77,6 +82,8 @@ export default async function AgentPage({ params }: Params) {
   const agent = await load((await params).id)
   if (!agent) notFound()
   const { row } = agent
+  const wallet = treasuryWallet(row.agentWallet, row.owner)
+  const treasury = readTreasury(wallet ?? '')
   const deps = serverDeps()
   const [names, kyc, humans, trust] = await Promise.all([
     namesOf([row.owner, row.agentWallet]),
@@ -179,6 +186,10 @@ export default async function AgentPage({ params }: Params) {
 
       <CorporationCharter charter={agent.charter} />
       <KyaPanel owner={row.owner} agentWallet={row.agentWallet} charter={agent.charter} kyc={kyc} humans={humans} claimed={!!handle} />
+      <Reputation reputation={agent.reputation} trust={trust} />
+      <Suspense fallback={<TreasuryLoading />}>
+        <Treasury result={treasury} source={wallet && wallet.toLowerCase() === row.agentWallet.toLowerCase() ? 'agent' : 'owner'} />
+      </Suspense>
 
       <section className="record-section" aria-labelledby="agent-details">
         <div className="record-section-heading">
