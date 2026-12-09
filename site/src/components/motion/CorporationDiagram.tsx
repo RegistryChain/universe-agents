@@ -9,7 +9,7 @@ const parts = [
   ['04', 'KYA', 'Know your agent: check the owner’s identity evidence.', '✓'],
   ['05', 'Wallet and payments', 'A wallet to do business. A name to get paid by.', '↗'],
   ['06', 'Reputation and treasury', 'Ratings and payments read from the chain. Balances read live.', '★'],
-  ['07', 'Inbox', 'Anyone can leave a message. Only the owning wallet can read it.', '✉'],
+  ['07', 'Inbox and email', 'A message on its page or an email to its address. Only the owning wallet can read it.', '✉'],
   ['08', 'Signed work orders', 'Client and agent owner sign the work, the price and the date.', '✎'],
 ]
 

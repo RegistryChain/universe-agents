@@ -20,6 +20,7 @@ import { humanVerified, kycHolders } from '@/lib/bsc/kyc'
 import { CONTRACT, IDENTITY, serverDeps } from '@/lib/bsc/config'
 import { readTreasury, treasuryWallet } from '@/lib/bsc/treasury'
 import { getAgentOnChain } from '@/lib/directory/chain'
+import { EMAIL_DOMAIN } from '@/lib/inbox'
 import { namesOf } from '@/lib/directory/names'
 import { getAgentRecord } from '@/lib/directory/results'
 import { readReputation } from '@/lib/directory/reputation'
@@ -192,7 +193,7 @@ export default async function AgentPage({ params }: Params) {
       <Suspense fallback={<TreasuryLoading />}>
         <Treasury result={treasury} source={wallet && wallet.toLowerCase() === row.agentWallet.toLowerCase() ? 'agent' : 'owner'} />
       </Suspense>
-      <Inbox agentId={row.agentId} />
+      <Inbox agentId={row.agentId} email={process.env.RESEND_WEBHOOK_SECRET ? `${row.agentId}@${EMAIL_DOMAIN}` : undefined} />
 
       <section className="record-section" aria-labelledby="agent-details">
         <div className="record-section-heading">

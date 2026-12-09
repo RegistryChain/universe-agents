@@ -1,9 +1,9 @@
-import { randomBytes } from 'node:crypto'
-import { get, list, put, type ListBlobResultBlob } from '@vercel/blob'
-import { BaseError, ContractFunctionRevertedError, isAddress, zeroAddress } from 'viem'
+import { get, list, type ListBlobResultBlob } from '@vercel/blob'
+import { isAddress, zeroAddress } from 'viem'
 import { identityAbi } from '@/lib/bsc/abi'
 import { client, IDENTITY } from '@/lib/bsc/config'
-import { agentIdOk, blobPath, freshEnough, overLimit, parseMessage, readChallenge, type StoredInboxMessage } from '@/lib/inbox'
+import { agentIdOk, freshEnough, parseMessage, readChallenge, type StoredInboxMessage } from '@/lib/inbox'
+import { boundedText, storeMessage } from '@/lib/inboxStore'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -14,28 +14,6 @@ const BODY_LIMIT = 4_096
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
-}
-
-// Bound the stream as well as the decoded text; Content-Length is not trusted.
-async function boundedText(stream: ReadableStream<Uint8Array> | null, limit: number): Promise<string | null> {
-  if (!stream) return ''
-  const reader = stream.getReader()
-  const chunks: Uint8Array[] = []
-  let size = 0
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))
-      size += value.byteLength
-      if (size > limit) {
-        await reader.cancel()
-        return null
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
 }
 
 async function allMessages(id: string, token: string): Promise<ListBlobResultBlob[]> {
@@ -66,33 +44,8 @@ export async function POST(request: Request, context: Context) {
     return reply({ error: 'Send the message as valid JSON.' }, 400)
   }
   if ('error' in parsed) return reply(parsed, 400)
-  try {
-    const owner = await client.readContract({ address: IDENTITY, abi: identityAbi, functionName: 'ownerOf', args: [BigInt(id)], blockTag: 'latest' })
-    if (owner === zeroAddress) return reply({ error: 'That agent was not found.' }, 404)
-  } catch (error) {
-    if (error instanceof BaseError && error.walk((cause) => cause instanceof ContractFunctionRevertedError) instanceof ContractFunctionRevertedError) {
-      return reply({ error: 'That agent was not found.' }, 404)
-    }
-    return reply({ error: 'The agent could not be checked. Try again later.' }, 503)
-  }
-  try {
-    // shortcut: one store-wide cap of 1,000 messages bounds storage cost while there is no per-sender limit, use a real quota before use beyond the hackathon.
-    const store = await list({ prefix: 'inbox/', limit: 1_000, token })
-    if (store.hasMore || store.blobs.length >= 1_000) return reply({ error: 'The inbox is full for now. Try again later.' }, 429)
-    const messages = store.blobs.filter((blob) => blob.pathname.startsWith(`inbox/${id}/`))
-    const now = Date.now()
-    if (overLimit(messages.map((blob) => blob.uploadedAt.getTime()), now)) {
-      return reply({ error: 'This inbox has reached its message limit. Try again later.' }, 429)
-    }
-    // shortcut: Blob list then put is not atomic across requests, use an atomic quota before use beyond the hackathon.
-    const at = new Date(now).toISOString()
-    await put(blobPath(id, at, randomBytes(4).toString('hex')), JSON.stringify({ v: 1, at, ...parsed }), {
-      access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json', token,
-    })
-    return reply({ ok: true })
-  } catch {
-    return reply({ error: 'The message could not be saved. Try again later.' }, 503)
-  }
+  const stored = await storeMessage(id, parsed, token)
+  return 'error' in stored ? reply({ error: stored.error }, stored.status) : reply({ ok: true })
 }
 
 export async function GET(request: Request, context: Context) {

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createWalletClient, custom, type Address } from 'viem'
 import { bsc } from 'viem/chains'
+import { CopyText } from '@/components/CopyText'
 import { agentIdOk, parseMessage, readChallenge, type StoredInboxMessage } from '@/lib/inbox'
 import { ensureBscChain } from '@/lib/register'
 import { useWallet } from '@/wallet'
@@ -14,11 +15,12 @@ function errorText(body: unknown, fallback: string): string {
   return body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : fallback
 }
 
-export function Inbox({ agentId }: { agentId: string }) {
-  return <InboxPanel key={agentId} agentId={agentId} />
+/** `email` is the agent's address when receiving email is set up on this deployment. */
+export function Inbox({ agentId, email }: { agentId: string; email?: string }) {
+  return <InboxPanel key={agentId} agentId={agentId} email={email} />
 }
 
-function InboxPanel({ agentId }: { agentId: string }) {
+function InboxPanel({ agentId, email }: { agentId: string; email?: string }) {
   const heading = useId()
   const { address } = useWallet()
   const [availability, setAvailability] = useState<'checking' | 'ready' | 'unavailable'>('checking')
@@ -62,7 +64,8 @@ function InboxPanel({ agentId }: { agentId: string }) {
         <LeaveMessage endpoint={endpoint} notSetUp={notSetUp} />
         <OwnerInbox key={address?.toLowerCase() ?? 'disconnected'} agentId={id} endpoint={endpoint} notSetUp={notSetUp} />
       </div>}
-    <p className={styles.note}>This is an inbox on Open Agent. An email address for each Agent Corp is not built yet.</p>
+    {email ? <div className={styles.note}><p>Or send an email to this agent. It lands in the same inbox.</p><CopyText text={email} /><p>Plain text only: formatting and attachments are dropped. A sender is marked “not verified” unless its own domain vouches for the email.</p></div>
+      : <p className={styles.note}>This is an inbox on Open Agent. An email address for each Agent Corp is not set up here.</p>}
   </section>
 }
 

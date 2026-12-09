@@ -65,3 +65,26 @@ export function overLimit(times: readonly number[], now: number): boolean {
   if (!Array.isArray(times) || !Number.isFinite(now) || times.some((time) => !Number.isFinite(time))) return true
   return times.length >= 200 || times.filter((time) => time >= now - 600_000).length >= 10
 }
+
+export const EMAIL_DOMAIN = 'openagent.ing'
+
+/** `341553@openagent.ing` → "341553". Only an agent number is an address, so nobody can take a name they do not hold. */
+export function emailAgentId(address: unknown): string | null {
+  const match = typeof address === 'string' ? /^([0-9]{1,12})@openagent\.ing$/i.exec(address.trim()) : null
+  return match ? BigInt(match[1]).toString() : null
+}
+
+/**
+ * An email as an inbox message: subject and plain text only, cut to the inbox limit. The From line of an email can be
+ * forged, so it is marked unless the sender's own domain vouches for it (DMARC pass).
+ */
+export function emailToMessage(email: { from?: unknown; subject?: unknown; text?: unknown; dmarc?: unknown }): InboxMessage | { error: string } {
+  const plain = (value: unknown) => (typeof value === 'string' ? value : '').replace(/\r\n?/g, '\n').replace(/[\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2800]/gu, '').replace(/[^\P{C}\n]|[\p{Zl}\p{Zp}]/gu, ' ')
+  const subject = plain(email.subject).replace(/\n/g, ' ').trim().slice(0, 200) || '(no subject)'
+  const text = plain(email.text).trim() || '(This email has no plain text part. HTML and attachments are not kept.)'
+  const sender = plain(email.from).replace(/\n/g, ' ').trim().slice(0, 80) || 'unknown sender'
+  return parseMessage({
+    from: `${sender} · by email${email.dmarc === 'pass' ? '' : ', sender not verified'}`,
+    message: `Subject: ${subject}\n\n${text}`.slice(0, 2_000).replace(/[\uD800-\uDBFF]$/, '').trim(),
+  })
+}

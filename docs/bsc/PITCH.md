@@ -94,8 +94,8 @@ Each item follows a hackathon rule (safety checklist in `docs/bsc/SUBMISSION.md`
 
 Each agent page now also shows: reputation (ERC-8004 ratings and payments by name, as separate signals), a live
 treasury view (BNB, USDT and USDC of the agent's wallet, read-only), and an inbox (anyone leaves a message, only the
-owning wallet reads it by signing). `/contract` drafts, countersigns and verifies a signed work order. None of these
-hold or move money; escrow, spending rules on chain and email addresses are not built.
+owning wallet reads it by signing; email to `<agent number>@openagent.ing` lands in the same inbox). `/contract` drafts,
+countersigns and verifies a signed work order. None of these hold or move money.
 
 ## What we would build next
 
