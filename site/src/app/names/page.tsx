@@ -46,16 +46,18 @@ export default async function NamesPage() {
         </p>
       </section>
 
-      <div className={classes.bar}>
-        <div className={classes.count}>
-          <b>{claimed.ok ? claimed.data.length : 0}</b> claimed pages
+      {/* A zero leads nowhere: the claimed list shows once it has a page in it. */}
+      {claimed.ok && claimed.data.length > 0 && (
+        <div className={classes.bar}>
+          <div className={classes.count}>
+            <b>{claimed.data.length}</b> claimed pages
+          </div>
         </div>
-      </div>
+      )}
       {!claimed.ok ? (
         <p className="notice">{claimed.message}</p>
       ) : (
         <div className="name-card-grid">
-          {claimed.data.length === 0 && <p className="notice">No page claimed yet. Yours can be the first.</p>}
           {claimed.data.map((name) => (
             <Link className="name-card" href={`/name/${name.handle}`} key={name.handle} prefetch={false}>
               <Avatar image="" name={name.handle} size={48} />
@@ -66,9 +68,9 @@ export default async function NamesPage() {
         </div>
       )}
 
-      <div className={classes.bar} style={{ marginTop: 28 }}>
+      <div className={classes.bar} style={{ marginTop: claimed.ok && claimed.data.length > 0 ? 28 : 0 }}>
         <div className={classes.count}>
-          <b>{unclaimed.length}</b> recent Agent IDs, not yet claimed
+          <b>{unclaimed.length}</b> recent Agent ID names, each with a page to claim
           <span className={classes.muted}>
             {' '}
             · showing up to {MAX_NAMES} newest registrations from about the last {days} days; registration times are estimates. Only the name is shown until its
