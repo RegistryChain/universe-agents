@@ -10,7 +10,7 @@ import { WalletButton, WalletProvider } from '@/wallet'
 
 import './globals.css'
 
-// Entity.ID's faces: Inter for text, Roboto Mono for names and ids.
+// Inter for text, Roboto Mono for names and ids.
 const heading = Inter({ subsets: ['latin'], variable: '--font-heading' })
 const mono = Roboto_Mono({ subsets: ['latin'], variable: '--font-mono' })
 

@@ -1,12 +1,11 @@
 :root {
-  /* Entity.ID light palette: slate grays and Entity Blue, as on entity.id/directory */
+  /* Light palette: slate grays and one blue */
   --bg: #fff;
   --panel: #fff;
   --line: rgb(226 232 240);
   --text: rgb(0 8 38);
   --muted: rgb(100 116 139);
   --accent: rgb(0 42 255);
-  --ens: rgb(0 42 255);
   --violet: rgb(0 42 255);
   --mint: rgb(22 163 74);
 }
@@ -120,7 +119,7 @@ h1 {
   padding: 8px 16px;
   border-radius: 8px;
   border: 1px solid transparent;
-  background: var(--ens);
+  background: var(--accent);
   color: #fff;
   font-weight: 600;
   cursor: pointer;
@@ -721,31 +720,6 @@ h1 {
   }
 }
 
-.ens-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px 5px 6px;
-  border: 1px solid rgb(0 42 255 / 35%);
-  border-radius: 999px;
-  background: rgb(230 233 255);
-  color: var(--accent);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.ens-link:hover {
-  background: rgb(204 211 255);
-}
-
-.ens-link svg {
-  width: 24px;
-  height: 24px;
-  flex: none;
-}
-
 .agent-card {
   position: relative;
 }
@@ -761,13 +735,6 @@ h1 {
   border-radius: inherit;
 }
 
-.agent-card .ens-link-icon {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 2;
-  padding: 3px;
-}
 
 .agent-card .card-head {
   padding-right: 34px;

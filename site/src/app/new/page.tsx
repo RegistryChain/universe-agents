@@ -47,7 +47,7 @@ const PENDING = 'universe.create.bsc'
 type Status = { kind: 'idle' } | { kind: 'busy'; note: string } | { kind: 'error'; message: string }
 
 /**
- * Register an ERC-8004 agent on BNB Chain, in the steps of the Entity.ID app's agent form: Basics, Services,
+ * Register an ERC-8004 agent on BNB Chain in five steps: Basics, Services,
  * Capabilities, Profile, Review. A connected wallet signs one `register(agentURI)`; the file travels on chain as a
  * data URI. An Agentic Wallet cannot connect to a website, so Review also gives the same transaction to hand to it.
  */

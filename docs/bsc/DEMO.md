@@ -20,7 +20,7 @@ wallets that got an Agent ID between December 2 and 8, none owned an ERC-8004 ag
 Screen: home page. Scroll the table, search a word such as "trading", page forward.
 
 Say: "This is every ERC-8004 agent on BNB Chain, live and searchable: 376,442 on December 8. The data comes from
-the Entity.ID agent index; an agent registered a minute ago is read straight from the chain."
+our own index of the registry; an agent registered a minute ago is read straight from the chain."
 
 ## 0:45 to 1:05 · An agent page
 

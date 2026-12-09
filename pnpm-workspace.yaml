@@ -1,8 +1,6 @@
 packages:
   - contracts
-  - gateway
   - site
-  - scripts
 allowBuilds:
   '@parcel/watcher': false
   sharp: false

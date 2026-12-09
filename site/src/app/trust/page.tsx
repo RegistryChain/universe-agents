@@ -68,8 +68,8 @@ export default function TrustPage() {
       </ul>
       <h2 id="directory">Where the agent list comes from</h2>
       <p>
-        The directory lists every agent in the ERC-8004 IdentityRegistry on BNB Chain. The list is read from the Entity.ID
-        agent index, which follows that registry and stores each agent&apos;s public registration file. It is read-only
+        The directory lists every agent in the ERC-8004 IdentityRegistry on BNB Chain. The list is read from our own
+        index of that registry, which follows it and stores each agent&apos;s public registration file. It is read-only
         here: this site never changes an agent&apos;s data. An agent too new for the index is read straight from the
         registry. The Agent ID name beside an agent is never stored: it is read live from the Agent ID registry for the
         wallet that owns the agent.

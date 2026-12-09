@@ -50,7 +50,7 @@ const load = cache(async (id: string) => {
     tokenURI: ipfsGatewayUrl(text(record.erc8004__tokenURI)),
     x402: file.x402support === true || file.x402Support === true,
     active: typeof file.active === 'boolean' ? file.active : null,
-    // The standard says supportedTrust; files written by Entity.ID say supportedTrusts.
+    // The standard says supportedTrust; many files in the registry say supportedTrusts.
     trusts: [file.supportedTrust, file.supportedTrusts]
       .flatMap((list) => (Array.isArray(list) ? list : []))
       .filter((trust): trust is string => typeof trust === 'string')

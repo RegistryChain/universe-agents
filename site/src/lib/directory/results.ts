@@ -9,7 +9,7 @@ import { type Candidate, FEATURE_FIELDS, KYC_POINTS, pickFeatured, platformOf, p
 import { buildMatch, buildPipeline, CHAIN_ID, type DirectoryQuery, HINTS, LIST_MAX_MS, MAX_PAGE_INDEX, PER_PAGE_OPTIONS, SEARCH_MAX_MS, searchTerm, sortOf } from './query'
 import { DIRECTORY_ROW_FIELDS, type DirectoryRow, mapDirectoryRow } from './rows'
 
-// The Entity.ID resolver database: the same records entity.id/directory lists. Read-only here.
+// Our index of the ERC-8004 registry. Read-only here.
 const COLLECTION = 'entityresolverrecords'
 const FACETS_COLLECTION = 'directoryfacets'
 

@@ -1,7 +1,7 @@
 {
-  "name": "ensv2-poc",
+  "name": "universe-agents",
   "private": true,
-  "description": "universe.eth: every ERC-8004 agent gets an ENS name, on ENSv2",
+  "description": "Universe Agents: every agent on BNB Chain, under its name.ai",
   "packageManager": "pnpm@11.2.2",
   "engines": {
     "node": ">=22"

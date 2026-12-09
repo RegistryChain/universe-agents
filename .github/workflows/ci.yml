@@ -27,8 +27,5 @@ jobs:
       - name: site
         working-directory: site
         run: pnpm test && pnpm typecheck && pnpm build
-      - name: gateway
-        working-directory: gateway
-        run: pnpm test && pnpm typecheck
       - name: skill
         run: node skills/universe-names/scripts/approve-data.mjs --self-test

@@ -53,7 +53,7 @@ export type AgentService = {
   capabilities: string
 }
 
-/** The /form-ai steps, adapted: Basics, Services, Capabilities, Profile. */
+/** The form's steps: Basics, Services, Capabilities, Profile. */
 export type AgentForm = {
   services?: AgentService[]
   name: string
@@ -154,10 +154,9 @@ export function formError(form: AgentForm): string | null {
 type Service = { name: string; endpoint: string; mcpTools?: string[]; a2aSkills?: string[] }
 
 /**
- * The EIP-8004 registration file, in /form-ai's order: profile links, then endpoints; empty fields left out. With
- * `ens` (known only after the mint) it also names the agent's ENS name and its own registry entry (ENSIP-25 link back).
+ * The EIP-8004 registration file: profile links, then endpoints; empty fields left out.
  */
-export function registrationFile(form: AgentForm, ens?: { name: string; agentId: string }) {
+export function registrationFile(form: AgentForm) {
   const t = (v: string) => v.trim()
   const services: Service[] = []
   if (t(form.website)) services.push({ name: 'web', endpoint: t(form.website) })
@@ -181,15 +180,13 @@ export function registrationFile(form: AgentForm, ens?: { name: string; agentId:
       ...(service.type === 'A2A' && capabilities.length ? { a2aSkills: capabilities } : {}),
     })
   }
-  if (ens) services.push({ name: 'ENS', endpoint: ens.name })
-  const registrations = ens ? [{ agentId: Number(ens.agentId), agentRegistry: `eip155:1:${IDENTITY_REGISTRY}` }] : []
   return {
     type: REGISTRATION_TYPE,
     name: t(form.name),
     description: t(form.description),
     image: t(form.image),
     services,
-    registrations,
+    registrations: [],
     supportedTrust: TRUSTS.map((x) => x.type).filter((x) => form.trusts.includes(x)),
     active: true,
     x402Support: form.x402,

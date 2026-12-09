@@ -103,7 +103,7 @@ describe('check', () => {
   it('refuses a bad address, a bad name and a missing query', async () => {
     await expect(check({ address: '0xnope' }, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
     await expect(check({}, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
-    await expect(check({ name: 'luna-trader.universe.eth' }, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
+    await expect(check({ name: 'luna-trader.eth' }, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
     // An address passed as a name is never resolved as a handle.
     await expect(check({ name: W }, fakeDeps({ reads }))).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/Agent ID name/) })
   })

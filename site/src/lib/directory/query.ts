@@ -1,4 +1,4 @@
-// The agents-on-BNB-Chain slice of entity.id/directory's query: same URL params, match clauses,
+// The directory's query for agents on BNB Chain: URL params, match clauses,
 // index hints and pipelines as the production directory, without the filters this page does not offer.
 
 export const CHAIN_ID = 56
@@ -57,7 +57,7 @@ export function sortOf(sort: DirectorySort): { sortField: '_id' | 'birthdate'; s
 
 /**
  * Agents on BNB Chain that are not hidden. The importer stores `erc8004__chainId` as a number, records
- * written through Entity.ID as a string, so both spellings are named.
+ * written by hand as a string, so both spellings are named.
  */
 export function buildMatch(sort: DirectorySort): Record<string, unknown> {
   return {

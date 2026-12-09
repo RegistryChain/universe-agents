@@ -117,6 +117,6 @@ describe('profile', () => {
   it('404 for an unknown name or a wallet without one, 400 for a malformed name', async () => {
     await expect(profile('nobody', fakeDeps({ reads }))).rejects.toMatchObject({ status: 404, message: 'nobody.ai is not an Agent ID name' })
     await expect(profile('0x1111111111111111111111111111111111111111', fakeDeps({ reads }))).rejects.toMatchObject({ status: 404 })
-    await expect(profile('luna-trader.universe.eth', fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
+    await expect(profile('luna-trader.eth', fakeDeps({ reads }))).rejects.toMatchObject({ status: 400 })
   })
 })

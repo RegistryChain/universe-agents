@@ -16,7 +16,7 @@ describe('parseHandle', () => {
     expect(nameOf(parseHandle(input))).toBe(`${handle}.ai`)
   })
 
-  it.each(['', '.ai', 'luna-trader', 'luna.universe.eth', 'x'.repeat(33), 'ali ce', 'alice.ai.ai', 'аlice', '0x70997970C51812dc3A010C7d01b50e0d17dc79C8', null, undefined])(
+  it.each(['', '.ai', 'luna-trader', 'luna.eth', 'x'.repeat(33), 'ali ce', 'alice.ai.ai', 'аlice', '0x70997970C51812dc3A010C7d01b50e0d17dc79C8', null, undefined])(
     'refuses %j',
     (input) => {
       expect(() => parseHandle(input)).toThrow(Refusal)

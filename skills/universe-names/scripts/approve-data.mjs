@@ -147,12 +147,12 @@ if (arg === '--self-test') {
   assert.deepEqual(decodeData('0x4e71d92d'), { action: 'claim' })
   // Selectors the contract no longer has (release) are refused.
   assert.throws(() => decodeData('0x86d1a69f'), /not a UniverseNames action/)
-  // `cast calldata "register(string)" "data:application/json;base64,<base64 of {"name":"Luna","services":[{"name":"ENS","endpoint":"luna-trader.universe.eth"}]}>"`:
+  // `cast calldata "register(string)" "data:application/json;base64,<base64 of {"name":"Luna","services":[{"name":"DID","endpoint":"did:example:luna"}]}>"`:
   // the ABI decodes, but a file without the site's nine keys is refused.
   assert.throws(
     () => decodeData(
-      '0xf2c298be' + W + '020' + W + '089' +
-        '646174613a6170706c69636174696f6e2f6a736f6e3b6261736536342c65794a755957316c496a6f695448567559534973496e4e6c636e5a705932567a496a706265794a755957316c496a6f6952553554496977695a57356b63473970626e51694f694a73645735684c5852795957526c63693531626d6c325a584a7a5a53356c64476769665631390000000000000000000000000000000000000000000000',
+      '0xf2c298be' + W + '020' + W + '081' +
+        '646174613a6170706c69636174696f6e2f6a736f6e3b6261736536342c65794a755957316c496a6f695448567559534973496e4e6c636e5a705932567a496a706265794a755957316c496a6f6952456c45496977695a57356b63473970626e51694f694a6b615751365a586868625842735a54707364573568496e316466513d3d00000000000000000000000000000000000000000000000000000000000000',
     ),
     /registration keys must be exactly/,
   )
@@ -206,16 +206,16 @@ if (arg === '--self-test') {
     assert.throws(() => decodeData(regFile(bad)), why, `registration ${JSON.stringify(bad)} must be refused`)
   // Services: only the two lists the site writes, each entry exactly { name, endpoint }.
   const web = { name: 'web', endpoint: 'https://luna.example' }
-  const ens = { name: 'ENS', endpoint: 'luna.universe.eth' }
+  const did = { name: 'DID', endpoint: 'did:example:luna' }
   for (const services of [[], [web]])
     assert.deepEqual(decodeData(regFile({ ...file, services })).registration.services, services)
   for (const services of [
-    [ens],
-    [web, ens],
+    [did],
+    [web, did],
     [web, { name: 'A2A', endpoint: 'https://evil.example' }],
     [{ name: 'MCP', endpoint: 'https://evil.example' }],
     [web, web],
-    [ens, web],
+    [did, web],
     [{ ...web, mcpTools: ['x'] }],
     [{ name: 'web', endpoint: 'http://luna.example' }],
     [{ name: 'web', endpoint: ['https://luna.example'] }],

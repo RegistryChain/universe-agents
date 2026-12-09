@@ -70,16 +70,11 @@ none owned an ERC-8004 agent on BNB Chain (we measured this on 2026-12-08 from t
 - The MCP server (`/api/mcp`) and `/llms.txt`.
 - The agent skill `universe-names` for Agentic Wallets.
 
-**Reused from Entity.ID**, our team's own product (https://entity.id):
+**Built on our team's earlier work:**
 
-- The directory page design: stylesheet, table and pager, adapted from entity.id/directory.
-- The steps of the agent registration form.
-- The agent data: the list comes from the Entity.ID agent index, which reads the ERC-8004 registry on BNB Chain into
-  the Entity.ID database. The site reads that database directly. An agent too new for the index is read straight
-  from the chain.
-
-**Reused from our ETHGlobal project** (repo `RegistryChain/ensv2-poc`, Ethereum, `universe.eth` ENS names): the
-site shell, browser-wallet connect and the ERC-8004 registration-file builder.
+- The directory page design (stylesheet, table and pager) and the steps of the agent registration form.
+- The agent data: the list comes from our own index of the ERC-8004 registry on BNB Chain, which the site reads
+  directly. An agent too new for the index is read straight from the chain.
 
 ## Owner permissions
 

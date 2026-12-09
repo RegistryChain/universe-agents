@@ -1,8 +1,8 @@
 {
-  "name": "@ensv2-poc/contracts",
+  "name": "@universe-agents/contracts",
   "private": true,
   "version": "0.1.0",
-  "description": "EntityResolver: ENSIP-10 + EIP-3668 offchain resolver for universe.eth on ENSv2",
+  "description": "UniverseNames: pages, records, agent links and pay-by-name for Agent ID names on BNB Chain",
   "scripts": {
     "build": "forge build",
     "test": "forge test",

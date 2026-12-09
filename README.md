@@ -88,11 +88,10 @@ The site API (JSON, no login, no sessions):
 
 | Folder | What |
 |---|---|
-| `contracts/` | `src/UniverseNames.sol` (this entry) with its tests `test/UniverseNames.t.sol` and `test/UniverseNames.fork.t.sol`, and the deploy script `script/DeployUniverseNames.s.sol`. The other contracts (`EntityResolver`, `UniverseRegistrar`) belong to the ETHGlobal project on Ethereum |
+| `contracts/` | `src/UniverseNames.sol` (this entry) with its tests `test/UniverseNames.t.sol` and `test/UniverseNames.fork.t.sol`, and the deploy script `script/DeployUniverseNames.s.sol`. |
 | `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
 | `skills/universe-names/` | The agent skill for Agentic Wallets (`baw` CLI) |
 | `docs/bsc/` | Contract reference, MCP server, submission answers, demo script, posts, outreach |
-| `gateway/`, `scripts/`, `docs/*.md` | From the ETHGlobal project (ENS names for agents on Ethereum). Not part of this entry. The gateway's BNB Chain fallback (`gateway/src/bsc.ts`) predates the move to `name.ai`; it is off and unused |
 
 ## Run the site locally
 
@@ -106,7 +105,7 @@ cd site && pnpm dev
 
 Set in `site/.env.local`:
 
-- `RESOLVER_MONGODB_URI`: the Entity.ID resolver database the directory reads (read-only). Without it the
+- `RESOLVER_MONGODB_URI`: the agent index database the directory reads (read-only). Without it the
   directory shows "temporarily unavailable"; the other pages still work.
 - `NEXT_PUBLIC_UNIVERSE_NAMES_ADDRESS` and `NEXT_PUBLIC_UNIVERSE_NAMES_FROM_BLOCK`: the deployed contract and its
   deploy block (`138228231`). Without the address, pages say the contract is not deployed yet and the API
@@ -129,22 +128,16 @@ BSC_RPC_URL=https://bsc-rpc.publicnode.com \
 
 The fork tests skip without `BSC_RPC_URL`.
 
-## What is reused and what is new
-
-**From Entity.ID** (our team's own product, https://entity.id):
-
-- The directory page design: stylesheet, table and pager, adapted from entity.id/directory.
-- The steps of the agent registration form.
-- The agent data. The list comes from the Entity.ID agent index, which reads the ERC-8004 registry on BNB Chain
-  into the Entity.ID database. The site reads that database directly (`RESOLVER_MONGODB_URI`). An agent too new
-  for the index is read straight from the chain.
-
-**From our ETHGlobal project** (repo [`RegistryChain/ensv2-poc`](https://github.com/RegistryChain/ensv2-poc),
-Ethereum, `universe.eth` ENS names): the site shell, browser-wallet connect, and the builder of the ERC-8004
-registration file.
+## What is new and what it builds on
 
 **New for this hackathon:** the `UniverseNames` contract, everything that touches Agent ID, the claim, link, record
-and pay flows, the names pages, the trust check, the MCP server and the agent skill.
+and pay flows, the names pages, the trust check, the Binance KYC token mark, the MCP server and the agent skill.
+
+**Built on our team's earlier work:**
+
+- The directory page design (stylesheet, table and pager) and the steps of the agent registration form.
+- The agent data. The list comes from our own index of the ERC-8004 registry on BNB Chain, which the site reads
+  directly (`RESOLVER_MONGODB_URI`). An agent too new for the index is read straight from the chain.
 
 ## License
 

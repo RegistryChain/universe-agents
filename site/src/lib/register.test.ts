@@ -96,16 +96,6 @@ describe('mintedAgentId', () => {
   })
 })
 
-describe('ENS link', () => {
-  it('adds the ENS service and its registry entry once the name is known', () => {
-    const file = registrationFile(form, { name: 'luna-trader-42.universe.eth', agentId: '42' })
-    expect(file.services).toContainEqual({ name: 'ENS', endpoint: 'luna-trader-42.universe.eth' })
-    expect(file.registrations).toEqual([{ agentId: 42, agentRegistry: `eip155:1:${IDENTITY_REGISTRY}` }])
-    expect(registrationFile(form).services.some((s) => s.name === 'ENS')).toBe(false)
-    expect(registrationFile(form).registrations).toEqual([])
-  })
-})
-
 describe('BNB Chain wallet switching', () => {
   it('adds an unknown chain even through a wrapped 4902, then verifies the network', async () => {
     const wallet = {
