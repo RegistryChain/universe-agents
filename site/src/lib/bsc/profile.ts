@@ -108,7 +108,17 @@ export async function fetchRegistration(uri: string, fetchFn: typeof fetch = fet
 }
 
 type Text = Record<(typeof PROFILE_KEYS)[number], string>
-type Agent = { id: string; stillControlled: boolean; tokenURI: string; registration: unknown; untrusted: true }
+type Agent = {
+  id: string
+  /** The agent's own wallet in the ERC-8004 registry (zero address when it has none): what `<handle>.ai` resolves to. */
+  wallet: Address
+  /** The agent's owner in the ERC-8004 registry. */
+  owner: Address
+  stillControlled: boolean
+  tokenURI: string
+  registration: unknown
+  untrusted: true
+}
 
 /** A claimed page: the wallet and everything on it. An unclaimed one: its name only, never its wallet. */
 export type Profile =
@@ -152,8 +162,23 @@ export async function profile(input: string, deps: Deps, fetchJson: (uri: string
   const [, , , agentLinked, agentId, agentStillControlled, checkedIn] = onChain
   let agent: Agent | null = null
   if (agentLinked) {
-    const tokenURI = await deps.client.readContract({ address: IDENTITY, abi: identityAbi, functionName: 'tokenURI', args: [agentId] }).catch(() => '')
-    agent = { id: agentId.toString(), stillControlled: agentStillControlled, tokenURI, registration: tokenURI ? await fetchJson(tokenURI) : null, untrusted: true }
+    const read = <T,>(functionName: 'tokenURI' | 'getAgentWallet' | 'ownerOf', fallback: T) =>
+      deps.client.readContract({ address: IDENTITY, abi: identityAbi, functionName, args: [agentId] }).catch(() => fallback) as Promise<T>
+    const [tokenURI, agentWallet, agentOwner] = await Promise.all([
+      read<string>('tokenURI', ''),
+      read<Address>('getAgentWallet', zeroAddress),
+      read<Address>('ownerOf', zeroAddress),
+    ])
+    agent = {
+      id: agentId.toString(),
+      // A name resolves to the agent's own wallet when it has one, else to the wallet that owns it.
+      wallet: agentWallet !== zeroAddress ? agentWallet : agentOwner,
+      owner: agentOwner,
+      stillControlled: agentStillControlled,
+      tokenURI,
+      registration: tokenURI ? await fetchJson(tokenURI) : null,
+      untrusted: true,
+    }
   }
   return {
     handle,

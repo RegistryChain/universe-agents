@@ -78,6 +78,7 @@ describe('fetchRegistration', () => {
 
 describe('profile', () => {
   const OWNER = '0x3333333333333333333333333333333333333333'
+  const AGENT_WALLET = '0x4444444444444444444444444444444444444444'
   const reads = {
     resolve: ([handle]: readonly unknown[]) => (handle === 'luna' ? [W, true, 7n, true] : [zeroAddress, false, 0n, false]),
     ownerOfHandle: ([handle]: readonly unknown[]) => (handle === 'quiet' ? OWNER : zeroAddress),
@@ -85,6 +86,8 @@ describe('profile', () => {
     check: ([wallet]: readonly unknown[]) => (wallet === W ? [true, 'luna', true, true, 7n, true, true] : [wallet === OWNER, '', false, false, 0n, false, false]),
     text: ([, key]: readonly unknown[]) => (key === 'url' ? 'https://luna.example' : ''),
     tokenURI: () => 'https://agents.example/7.json',
+    getAgentWallet: () => AGENT_WALLET,
+    ownerOf: () => W,
   }
   const logs = [log('Paid', { from: '0x1111111111111111111111111111111111111111', to: W, labelhash: '0x', amount: 1n, memo: '', fromHolder: true }, 3n)]
   const claimed = {
@@ -94,7 +97,8 @@ describe('profile', () => {
     wallet: W,
     verified: true,
     checkedIn: true,
-    agent: { id: '7', stillControlled: true, tokenURI: 'https://agents.example/7.json', registration: { from: 'https://agents.example/7.json' }, untrusted: true },
+    // `wallet` is what the name resolves to: the agent's own wallet, or its owner when it has none.
+    agent: { id: '7', wallet: AGENT_WALLET, owner: W, stillControlled: true, tokenURI: 'https://agents.example/7.json', registration: { from: 'https://agents.example/7.json' }, untrusted: true },
     text: { description: '', url: 'https://luna.example', avatar: '', 'agent-card': '', x402: '' },
     receipts: { paymentsReceived: 1, distinctPayers: 1, distinctHolderPayers: 1 },
   }

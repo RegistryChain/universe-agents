@@ -172,6 +172,15 @@ export default async function NamePage({ params }: { params: Params }) {
               {p.agent.stillControlled ? 'Still controlled by this wallet' : 'No longer controlled by this wallet'}
             </span>
           </p>
+          <dl className="record">
+            <dt>Agent wallet</dt>
+            <dd>
+              <BscScanLink kind="address" value={p.agent.wallet}>
+                <code>{p.agent.wallet}</code>
+              </BscScanLink>
+              <small>What {name} resolves to for this agent, read from the ERC-8004 registry.</small>
+            </dd>
+          </dl>
           <small className="card-desc">From the agent&apos;s own registration file, not checked by us.</small>
           {reg && (
             <details>

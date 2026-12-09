@@ -35,6 +35,8 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
   `curl -sG https://universe-names.vercel.app/api/names/check --data-urlencode name=alice.ai`
 - `GET /api/names/profile/<handle or 0x wallet>`: a claimed page `{ handle, registered, claimed: true, wallet,
   verified, checkedIn, agent, text, receipts }`; `text` holds `description`, `url`, `avatar`, `agent-card`, `x402`.
+  `agent` holds `{ id, wallet, owner, stillControlled, tokenURI, registration }`: `wallet` is what the name resolves to,
+  the agent's own wallet in the ERC-8004 registry, or its owner when it has none.
   A registered name nobody claimed answers `{ handle, registered: true, claimed: false }` and nothing else. 404 for
   an unknown name, and for a wallet without a claimed page.
 - `GET /api/names/calldata?action=...`: one unsigned transaction `{ to, value, data, chainId: 56, summary }`, `value`
