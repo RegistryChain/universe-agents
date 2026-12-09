@@ -31,12 +31,14 @@ export const commerceAbi = parseAbi([
 ])
 
 export const routerAbi = parseAbi([
+  'function paused() view returns (bool)',
   'function registerJob(uint256 jobId, address policy)',
   'function settle(uint256 jobId, bytes evidence)',
   'function jobPolicy(uint256 jobId) view returns (address)',
 ])
 
 export const policyAbi = parseAbi([
+  'function disputed(uint256 jobId) view returns (bool)',
   'function dispute(uint256 jobId)',
   'function check(uint256 jobId, bytes evidence) view returns (uint8 verdict, bytes32 reason)',
   'function disputeWindow() view returns (uint64)',

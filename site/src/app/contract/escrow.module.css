@@ -1,0 +1,11 @@
+.escrow { min-width: 0; overflow-wrap: anywhere; }
+.escrow :is(input, textarea) { font-size: 16px; }
+.escrow h3 { margin-bottom: 0; }
+.check { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+.check input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }
+.calldata { min-width: 0; }
+.calldata summary { cursor: pointer; }
+.calldata :global(.copy-block) { flex-wrap: wrap; min-width: 0; }
+.calldata pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; }
+.calldata code { white-space: normal; overflow-wrap: anywhere; }
+.transactions { padding-left: 20px; }
