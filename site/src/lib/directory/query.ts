@@ -10,8 +10,9 @@ export const SEARCH_MAX_MS = 8000
 export const SEARCH_SCAN = 2000
 
 // No sort by name: walking the name index for one chain's agents took 6 s (measured 2026-12-08), past the list time limit.
-export type DirectorySort = 'recent' | 'new' | 'old'
-const SORTS: DirectorySort[] = ['recent', 'new', 'old']
+/** `best` (the default): the most complete profiles first, see featured.ts. */
+export type DirectorySort = 'best' | 'recent' | 'new' | 'old'
+const SORTS: DirectorySort[] = ['best', 'recent', 'new', 'old']
 
 export type DirectoryQuery = {
   q: string
@@ -31,7 +32,7 @@ export function parseDirectoryQuery(input: Input): DirectoryQuery {
   const sort = read(input, 'sort') as DirectorySort
   return {
     q: read(input, 'q').slice(0, 200),
-    sort: SORTS.includes(sort) ? sort : 'recent',
+    sort: SORTS.includes(sort) ? sort : 'best',
     page: Number.isFinite(page) ? Math.min(Math.max(page, 0), MAX_PAGE_INDEX) : 0,
     limit: PER_PAGE_OPTIONS.includes(limit) ? limit : PER_PAGE_OPTIONS[0],
   }
@@ -40,7 +41,7 @@ export function parseDirectoryQuery(input: Input): DirectoryQuery {
 export function serializeDirectoryQuery(query: DirectoryQuery): string {
   const sp = new URLSearchParams()
   if (query.q) sp.set('q', query.q)
-  if (query.sort !== 'recent') sp.set('sort', query.sort)
+  if (query.sort !== 'best') sp.set('sort', query.sort)
   if (query.limit !== PER_PAGE_OPTIONS[0]) sp.set('limit', String(query.limit))
   if (query.page) sp.set('page', String(query.page))
   return sp.toString()
@@ -49,9 +50,9 @@ export function serializeDirectoryQuery(query: DirectoryQuery): string {
 /** One-letter searches match too much to rank; they list everything instead. */
 export const searchTerm = (q: string) => (q.trim().length >= 2 ? q.trim() : '')
 
-/** Recently added is newest record first (`_id`); the others sort by registration date. */
+/** Recently added is newest record first (`_id`), which is also what follows the best profiles; the others sort by registration date. */
 export function sortOf(sort: DirectorySort): { sortField: '_id' | 'birthdate'; sortDir: 1 | -1 } {
-  return sort === 'recent' ? { sortField: '_id', sortDir: -1 } : { sortField: 'birthdate', sortDir: sort === 'old' ? 1 : -1 }
+  return sort === 'recent' || sort === 'best' ? { sortField: '_id', sortDir: -1 } : { sortField: 'birthdate', sortDir: sort === 'old' ? 1 : -1 }
 }
 
 /**

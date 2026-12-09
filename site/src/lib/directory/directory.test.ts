@@ -6,10 +6,10 @@ import { mapDirectoryRow } from './rows'
 
 describe('directory query', () => {
   it('parses and clamps the URL, and writes only what differs from the defaults', () => {
-    expect(parseDirectoryQuery({})).toEqual({ limit: 25, page: 0, q: '', sort: 'recent' })
+    expect(parseDirectoryQuery({})).toEqual({ limit: 25, page: 0, q: '', sort: 'best' })
     const q = parseDirectoryQuery({ limit: '40', page: '999', q: ' trading ', sort: 'old' })
     expect(q).toEqual({ limit: 40, page: 39, q: ' trading ', sort: 'old' })
-    expect(parseDirectoryQuery({ limit: '5000', page: '-3', sort: '$where' })).toEqual({ limit: 25, page: 0, q: '', sort: 'recent' })
+    expect(parseDirectoryQuery({ limit: '5000', page: '-3', sort: '$where' })).toEqual({ limit: 25, page: 0, q: '', sort: 'best' })
     expect(serializeDirectoryQuery(parseDirectoryQuery({}))).toBe('')
     expect(parseDirectoryQuery(new URLSearchParams(serializeDirectoryQuery(q)))).toEqual(q)
   })

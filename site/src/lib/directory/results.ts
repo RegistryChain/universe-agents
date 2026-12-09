@@ -1,8 +1,10 @@
-import { type Db, MongoClient } from 'mongodb'
+import { type Db, MongoClient, ObjectId } from 'mongodb'
+import { unstable_cache } from 'next/cache'
 import { getAddress } from 'viem'
 
 import { recentOwnedOnChain } from './chain'
-import { buildPipeline, CHAIN_ID, type DirectoryQuery, HINTS, LIST_MAX_MS, SEARCH_MAX_MS, searchTerm, sortOf } from './query'
+import { type Candidate, FEATURE_FIELDS, pickFeatured, platformOf, profileScore } from './featured'
+import { buildMatch, buildPipeline, CHAIN_ID, type DirectoryQuery, HINTS, LIST_MAX_MS, MAX_PAGE_INDEX, PER_PAGE_OPTIONS, SEARCH_MAX_MS, searchTerm, sortOf } from './query'
 import { DIRECTORY_ROW_FIELDS, type DirectoryRow, mapDirectoryRow } from './rows'
 
 // The Entity.ID resolver database: the same records entity.id/directory lists. Read-only here.
@@ -41,6 +43,62 @@ async function chainTotal(db: Db): Promise<null | number> {
   return typeof row?.n === 'number' ? row.n : null
 }
 
+// Most agents carry their platform's stock picture: of the newest 20,000, about 580 have a picture of their own
+// (measured 2026-12-09), so the pool is that large. It is read once in ten minutes.
+const POOL = 20_000
+const POOL_MAX_MS = 20_000
+const RANKED_INDEX = { 'erc8004__reputation.ratings.walletAvg': -1 }
+
+/**
+ * Record ids of the default list, best profile first (see featured.ts), kept for ten minutes.
+ * shortcut: profiles are scored at read time over the newest POOL agents plus the rated ones, so an older agent
+ * with a full profile is not in the list; store the score in the index (8004-sync) to rank all of them.
+ */
+const featuredIds = unstable_cache(
+  async (): Promise<string[]> => {
+    const db = await database()
+    if (!db) {
+      return []
+    }
+    const col = db.collection(COLLECTION)
+    const projection = Object.fromEntries(FEATURE_FIELDS.map((f) => [f, 1]))
+    const [rated, newest] = await Promise.all([
+      // Agents rated by five or more wallets are few; 8004-sync's partial index holds just them.
+      col
+        .find({ 'erc8004__reputation.trust.ranked': true, ...buildMatch('best') }, { hint: RANKED_INDEX, maxTimeMS: LIST_MAX_MS, projection })
+        .toArray()
+        .catch(() => []),
+      col.find(buildMatch('best'), { hint: HINTS._id, maxTimeMS: POOL_MAX_MS, projection }).sort({ _id: -1 }).limit(POOL).toArray(),
+    ])
+    const seen = new Set<string>()
+    const candidates = [...rated, ...newest].flatMap((record): Candidate[] => {
+      const id = String(record._id)
+      if (seen.has(id)) {
+        return []
+      }
+      seen.add(id)
+      const row = mapDirectoryRow(record)
+      return [{ id, image: row.image, owner: row.owner.toLowerCase(), platform: platformOf(record), score: profileScore(record) }]
+    })
+    return pickFeatured(candidates, (MAX_PAGE_INDEX + 1) * Math.max(...PER_PAGE_OPTIONS))
+  },
+  ['directory-featured-v2'],
+  { revalidate: 600 },
+)
+
+/** One page of the default list, in its order; [] past its end or when it could not be built (the newest agents follow). */
+async function featuredPage(db: Db, query: DirectoryQuery): Promise<Record<string, unknown>[]> {
+  const ids = (await featuredIds().catch(() => [])).slice(query.page * query.limit, (query.page + 1) * query.limit)
+  if (!ids.length) {
+    return []
+  }
+  const records = await db
+    .collection(COLLECTION)
+    .find({ _id: { $in: ids.map((id) => new ObjectId(id)) } }, { maxTimeMS: LIST_MAX_MS, projection: Object.fromEntries(DIRECTORY_ROW_FIELDS.map((f) => [f, 1])) })
+    .toArray()
+  return records.sort((a, b) => ids.indexOf(String(a._id)) - ids.indexOf(String(b._id)))
+}
+
 export async function getDirectoryResults(query: DirectoryQuery): Promise<DirectoryResults> {
   try {
     const db = await database()
@@ -48,6 +106,12 @@ export async function getDirectoryResults(query: DirectoryQuery): Promise<Direct
       return { status: 'unavailable' }
     }
     const q = searchTerm(query.q)
+    if (!q && query.sort === 'best') {
+      const [records, total] = await Promise.all([featuredPage(db, query), chainTotal(db).catch(() => null)])
+      if (records.length) {
+        return { status: 'ok', rows: records.map(mapDirectoryRow), totalCount: total }
+      }
+    }
     const [records, total] = await Promise.all([
       db
         .collection(COLLECTION)

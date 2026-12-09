@@ -37,10 +37,10 @@ export const DirectoryTable: React.FC<{
   /** Without `onSort` the Registered column is a plain header (a short list). */
   sort?: DirectorySort
   onSort?: (sort: DirectorySort) => void
-}> = ({ rows, names, sort = 'recent', onSort }) => {
+}> = ({ rows, names, sort = 'best', onSort }) => {
   const dir = sort === 'old' ? 'ascending' : sort === 'new' ? 'descending' : 'none'
-  // Newest, oldest, then back to recently added.
-  const next: DirectorySort = sort === 'recent' ? 'new' : sort === 'new' ? 'old' : 'recent'
+  // Newest, oldest, then back to the most complete profiles.
+  const next: DirectorySort = sort === 'new' ? 'old' : sort === 'old' ? 'best' : 'new'
   return (
     <div className={classes.tbl}>
       <table className={classes.table}>

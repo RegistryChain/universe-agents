@@ -13,7 +13,7 @@ import classes from './index.module.scss'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
-const SORT_LABELS: Record<DirectorySort, string> = { new: 'Newest registered', old: 'Oldest registered', recent: 'Recently added' }
+const SORT_LABELS: Record<DirectorySort, string> = { best: 'Most complete profiles', new: 'Newest registered', old: 'Oldest registered', recent: 'Recently added' }
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className={classes.directory}>
