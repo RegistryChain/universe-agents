@@ -115,7 +115,7 @@ including us, can claim a page for another wallet, change its records or links, 
 
 https://openagent.ing/demo.mp4
 
-Under one minute. It opens on a fantasy scene made of AI-generated pictures, labelled as such, that carries the verse (One Agent ID to rule them all,
+Under one minute. It opens on a fantasy scene made with Seedance 2.5 (AI-generated and marked so), in which four characters speak the verse (One Agent ID to rule them all,
 one ID to find them, one Agent ID to bring them together, and on BNB bind them), then walks the live site: the home
 page, the marketplace, the wall of agents with a human behind, an agent's page with its charter and KYA, the build
 steps and a name.ai profile, ending on the two contract addresses. Site screens recorded on 2026-12-09.
