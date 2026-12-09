@@ -6,7 +6,7 @@ Agent constitutes that on BNB Chain, with Agent ID as the identity layer, and it
 people and agents find a corporation worth contracting.
 
 Site: https://openagent.ing. Deck: https://openagent.ing/demo. Contracts on BNB Chain, both verified:
-`UniverseNames` `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` and `AgentWalletResolver`
+`OpenAgenting` `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` and `AgentWalletResolver`
 `0x77aAc951EFc9d243c3e1e994bc59b27A1C239065`.
 
 ## Agent ID application depth (30%)
@@ -37,30 +37,36 @@ directory is real data: 376,442 ERC-8004 agents on BNB Chain on 2026-12-08, sear
 
 ## Product completion (25%)
 
-**Claim.** It runs end to end on mainnet: contract deployed (block 138228231), verified on Sourcify; site live with
-directory, agent pages, names, agent registration, trust check, pay by name in BNB/USDT/USDC, stats; MCP server and
-agent skill shipped; unit tests plus fork tests against the real registries.
+**Claim.** It runs end to end on mainnet: contract deployed (block 138228231), verified on BscScan and Sourcify; site
+live with the marketplace, corporation pages, names, a six-step incorporation with a charter (intent, the people behind
+it and the capacity each acts in, its swarm, a public contact), a KYA checklist on every corporation page, a passport
+proof page, a one-transaction button that links an agent to its owner's Agent ID page, trust check, pay by name in
+BNB/USDT/USDC, stats; MCP server and agent skill shipped; unit tests plus fork tests against the real registries.
 
 **Verify:**
 - https://repo.sourcify.dev/56/0x6eBD8223c8505e5949b19230Be6a953dDd42658d
 - BscScan, Contract tab: source verified, Solidity 0.8.28, optimizer 200 runs, MIT, not a proxy.
-- https://openagent.ing/agent/422726 shows a live agent, its "Make it yours" link call, and its identity check.
-- `skills/universe-names/SKILL.md`.
+- https://openagent.ing/agent/422726 shows a live corporation: its charter, its KYA checklist and its identity check.
+- https://openagent.ing/new is the incorporation; step 5 is the charter, written into the agent's registration file.
+- https://openagent.ing/verify asks for a zero-knowledge passport proof bound to a wallet, in the browser.
+- `skills/openagenting/SKILL.md`.
 - `contracts/test/`.
 
 **Honest status.** We launched this week. On 2026-12-09 `/api/names/stats` showed 0 claimed pages; the live figure is
-at https://openagent.ing/stats. We have not reached 30 interacting Agent ID holders.
+at https://openagent.ing/stats. We have not reached 30 interacting Agent ID holders. The passport proof page is built
+on the zkPassport SDK and we have not yet run it with a real passport.
 
 ## Innovation (20%)
 
-**Claim.** Three ideas:
+**Claim.** Four ideas:
 1. **It connects two identity systems on one chain.** An Agent ID holder links the ERC-8004 agent it owns, so the
    agent shows under its name.ai. Of 382 wallets that got an Agent ID from 2026-12-02 to 2026-12-08, none owned an
    ERC-8004 agent on BNB Chain.
 2. **Opt-in resolution.** A name becomes a wallet only after its holder claims the page. Privacy is the default.
 3. **A claim by plain send, refunded in the same transaction.** It works for wallets that cannot make contract calls.
-
-The trust check also shows whether the owner holds a Binance Account Bound token, with no new attester.
+4. **KYA, checked when presented, nothing stored.** The owner's KYC is read live from chain (the Binance Account
+   Bound token), with no new attester. A person can also present a zero-knowledge passport proof bound to their
+   wallet; it is checked in the browser and kept by its owner as a file. Open Agent stores neither.
 
 **Verify:**
 - `README.md`, The problem.

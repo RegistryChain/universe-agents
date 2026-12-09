@@ -43,7 +43,7 @@ user.
 Follow "Every transaction: the one flow" in [SKILL.md](../SKILL.md), with these differences:
 
 - `to` must be the ERC-8004 IdentityRegistry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` (ignore case), **not**
-  UniverseNames. `value` is `"0"`. `data` starts with `0xf2c298be`.
+  OpenAgenting. `value` is `"0"`. `data` starts with `0xf2c298be`.
 - Decode `data`: `node <this skill's folder>/scripts/approve-data.mjs --decode <data>`. It prints `agentURI` and
   `registration`, the decoded file. Show the user `registration` in full and check that it is exactly this object,
   with these nine keys and no other:

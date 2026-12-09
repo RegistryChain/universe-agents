@@ -28,4 +28,4 @@ jobs:
         working-directory: site
         run: pnpm test && pnpm typecheck && pnpm build
       - name: skill
-        run: node skills/universe-names/scripts/approve-data.mjs --self-test
+        run: node skills/openagenting/scripts/approve-data.mjs --self-test

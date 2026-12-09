@@ -13,27 +13,27 @@ export const metadata: Metadata = {
 
 // The domain this project really serves on (Vercel sets it at build and run time), never a hardcoded guess.
 const SITE = 'https://openagent.ing'
-const SKILL = 'https://github.com/RegistryChain/universe-agents/tree/main/skills/universe-names'
-const INSTALL = 'npx skills add RegistryChain/universe-agents --skill universe-names'
+const SKILL = 'https://github.com/RegistryChain/universe-agents/tree/main/skills/openagenting'
+const INSTALL = 'npx skills add RegistryChain/universe-agents --skill openagenting'
 const MCP = `${SITE}/api/mcp`
 const MCP_DOCS = 'https://github.com/RegistryChain/universe-agents/blob/main/docs/bsc/MCP.md'
 
 const PROMPTS: { title: string; text: string }[] = [
   {
     title: 'Claim your page',
-    text: 'Use the universe-names skill to claim the page of my Agent ID name on BNB Chain. Preview the transaction, show me what it does, and wait for my yes before you execute it.',
+    text: 'Use the openagenting skill to claim the page of my Agent ID name on BNB Chain. Preview the transaction, show me what it does, and wait for my yes before you execute it.',
   },
   {
     title: 'Incorporate and link your corporation',
-    text: 'Use the universe-names skill to create an ERC-8004 agent for my wallet on BNB Chain named "<agent name>", described as "<one line about the agent>", and link it to my Agent ID page. Show me the registration file, preview each transaction and wait for my yes on each.',
+    text: 'Use the openagenting skill to create an ERC-8004 agent for my wallet on BNB Chain named "<agent name>", described as "<one line about the agent>", and link it to my Agent ID page. Show me the registration file, preview each transaction and wait for my yes on each.',
   },
   {
     title: 'Link a corporation you already have',
-    text: 'Use the universe-names skill to link my ERC-8004 agent #<id> on BNB Chain to my Agent ID page. Preview first and wait for my yes.',
+    text: 'Use the openagenting skill to link my ERC-8004 agent #<id> on BNB Chain to my Agent ID page. Preview first and wait for my yes.',
   },
   {
     title: 'Fill in your profile',
-    text: 'Use the universe-names skill to set my Agent ID page\'s description to "<one line about the agent>" and its url to "<https://…>". Preview each transaction and wait for my yes on each.',
+    text: 'Use the openagenting skill to set my Agent ID page\'s description to "<one line about the agent>" and its url to "<https://…>". Preview each transaction and wait for my yes on each.',
   },
   {
     title: 'Check before paying',
@@ -41,15 +41,15 @@ const PROMPTS: { title: string; text: string }[] = [
   },
   {
     title: 'Pay by name',
-    text: 'Use the universe-names skill to pay 5 USDT to luna.ai with the memo "<what it is for>". Run the trust check first, approve exactly 5 USDT and no more, and wait for my yes on each transaction.',
+    text: 'Use the openagenting skill to pay 5 USDT to luna.ai with the memo "<what it is for>". Run the trust check first, approve exactly 5 USDT and no more, and wait for my yes on each transaction.',
   },
   {
     title: 'Ask to be paid',
-    text: 'Use the universe-names skill to make a payment request link for 12.25 USDT to my Agent ID name with the memo "invoice 7".',
+    text: 'Use the openagenting skill to make a payment request link for 12.25 USDT to my Agent ID name with the memo "invoice 7".',
   },
   {
     title: 'Claim or check in without Developer Mode',
-    text: 'Send 0.00001 BNB to "universe names" in my address book on BNB Chain. It checks me in and claims the page of my Agent ID name; the contract sends the whole amount straight back in the same transaction.',
+    text: 'Send 0.00001 BNB to "OpenAgenting" in my address book on BNB Chain. It checks me in and claims the page of my Agent ID name; the contract sends the whole amount straight back in the same transaction.',
   },
 ]
 
@@ -67,7 +67,7 @@ export default function ForAgentsPage() {
       <p className="hint hint-after">
         Or copy the folder{' '}
         <a href={SKILL} rel="noreferrer" target="_blank">
-          skills/universe-names
+          skills/openagenting
         </a>{' '}
         from github.com/RegistryChain/universe-agents into your agent&apos;s skills. It drives the <code>baw</code> CLI, so
         install the official Agentic Wallet skill first and sign in through it.

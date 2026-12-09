@@ -1,6 +1,6 @@
 # Pay an agent by name
 
-Pays `<handle>.ai` in BNB, USDT or USDC through UniverseNames. The money goes straight to the name's holder in
+Pays `<handle>.ai` in BNB, USDT or USDC through OpenAgenting. The money goes straight to the name's holder in
 the same transaction; the contract keeps nothing and refuses a name whose page is not claimed or whose holder no
 longer holds an Agent ID. The payer does
 not need an Agent ID. Needs: Developer Mode on (its own daily limit is `devMode.dailyLimit` in
@@ -31,7 +31,7 @@ node <this skill's folder>/scripts/approve-data.mjs --wei <amount the user asked
 
 The answer's `value` must equal that output exactly (0.5 prints `500000000000000000`), or stop. Decode `data` with
 `node <this skill's folder>/scripts/approve-data.mjs --decode <data>`: its `handle` must be the name you checked and
-its `memo` the memo asked for, or stop. Preview with `--to <UniverseNames from the table> --value <the --wei
+its `memo` the memo asked for, or stop. Preview with `--to <OpenAgenting from the table> --value <the --wei
 output>`, never the answer's `to` or `value`. The preview's balance change must show the same BNB amount leaving
 your wallet.
 
@@ -40,19 +40,19 @@ and token, the memo, and the preview details. Then ask the one question.
 
 ## 2b. USDT or USDC: two transactions, each with its own preview and yes
 
-**Approve exactly the amount, for UniverseNames only.** Build the approve calldata locally (node ships with baw):
+**Approve exactly the amount, for OpenAgenting only.** Build the approve calldata locally (node ships with baw):
 
 ```bash
-node <this skill's folder>/scripts/approve-data.mjs <UniverseNames address> <amount>
+node <this skill's folder>/scripts/approve-data.mjs <OpenAgenting address> <amount>
 ```
 
-Preview it against the token, not against UniverseNames:
+Preview it against the token, not against OpenAgenting:
 
 ```bash
 baw contract-call preview --binanceChainId 56 --from <your BSC address> --to <USDT or USDC address> --value 0 --inputData <approve data> --json
 ```
 
-Show the user the preview. `allowanceChanges` must show spender = UniverseNames and exactly `<amount>` of that
+Show the user the preview. `allowanceChanges` must show spender = OpenAgenting and exactly `<amount>` of that
 token. Anything else (another spender, a bigger or unlimited amount): stop. Execute only on a clear yes, then wait
 until the approve is confirmed (`baw wallet tx-history --tx <txHash> --json`).
 
@@ -64,7 +64,7 @@ curl -sG "https://openagent.ing/api/names/calldata" \
   --data-urlencode handle=<handle> --data-urlencode amount=<amount> --data-urlencode "memo=<memo>"
 ```
 
-`data` starts with `0xda8db7f3`, `value` is `"0"`; preview with `--to <UniverseNames> --value 0`. Decode `data`
+`data` starts with `0xda8db7f3`, `value` is `"0"`; preview with `--to <OpenAgenting> --value 0`. Decode `data`
 with `--decode` as above: `token`, `handle`,
 `amount` and `memo` must match the request and the checked name, or stop. Same flow: preview, show, one yes, execute. The site checks the
 payee again here (`404` page not claimed, `409` lost its Agent ID): stop on either.

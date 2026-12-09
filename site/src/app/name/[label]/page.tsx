@@ -99,7 +99,7 @@ export default async function NamePage({ params }: { params: Params }) {
           <h3>Set a record or link an agent</h3>
           <p className="card-desc">
             The first <code>setText</code> (a description, a website) or <code>linkAgent</code> also claims the page. The{' '}
-            <Link href="/for-agents">universe-names skill</Link> builds each one and shows it to you before you confirm.
+            <Link href="/for-agents">openagenting skill</Link> builds each one and shows it to you before you confirm.
           </p>
         </section>
         <p className="hint" style={{ marginTop: 16, overflowWrap: 'anywhere' }}>

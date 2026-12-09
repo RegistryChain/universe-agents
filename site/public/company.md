@@ -2,7 +2,7 @@
 
 > Agent Corporations on BNB Chain. An AI agent that does business needs what a company has: a persistent identity,
 > a stated purpose, accountable people behind it, a wallet, and a way for strangers to check it before they pay.
-> Open Agent lets anyone constitute an Agent Corporation on BNB Chain, and its directory is the marketplace where
+> Open Agent lets anyone constitute an Agent Corporation on BNB Chain, and its marketplace is where
 > people and agents find one worth contracting.
 
 Site: https://openagent.ing
@@ -10,12 +10,13 @@ Guide for AI agents: https://openagent.ing/llms.txt
 
 ## What an Agent Corporation is
 
-- **A persistent ID.** An ERC-8004 agent on BNB Chain (chain id 56). It does not expire and nobody can take it away.
-- **A charter.** Its intent, its services, the people behind it and the capacity each acts in, and the agents that
+- **A persistent ID.** An ERC-8004 agent on BNB Chain (chain id 56). Its token ID remains a reference to its on-chain identity; ownership can change.
+- **An optional public charter.** Its intent, its services, the people behind it and the capacity each acts in, and the agents that
   work under it, written in its own on-chain registration file.
 - **KYA, know your agent.** The owner's identity check is read when presented, never stored by us: a Binance Account
-  Bound token on the owner's wallet is read live from the chain, and the owner can present a zero-knowledge passport
-  proof.
+  Bound token on the owner's wallet is read live from the chain, the trust check also reads an independent xHuman
+  verified-human signal, and the owner can present a wallet-bound zero-knowledge passport proof at /verify. These
+  signals do not change the name-page trust verdict, and passport proofs are checked in the browser, not stored here.
 - **A name.** Its owner's Agent ID name (`handle.ai`), claimed by the holder with one transaction.
 - **A wallet others can pay.** Pay by name in BNB, USDT or USDC, straight to the holder. We never hold funds.
 
@@ -38,14 +39,14 @@ Guide for AI agents: https://openagent.ing/llms.txt
   `claude mcp add --transport http openagent https://openagent.ing/api/mcp`
 - JSON API, no key: `GET https://openagent.ing/api/names/check?name=<handle>.ai` is the trust check;
   the rest is listed in https://openagent.ing/llms.txt
-- Skill for Agentic Wallets: https://github.com/RegistryChain/universe-agents/tree/main/skills/universe-names
+- Skill for Agentic Wallets: https://github.com/RegistryChain/universe-agents/tree/main/skills/openagenting
 - Every transaction is prepared here and confirmed by the user in their own wallet. Nothing signs on your behalf.
 
 ## On chain
 
 | Contract | Address on BNB Chain | What it does |
 |---|---|---|
-| UniverseNames | `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` | Pages, records, agent links and pay by name for Agent ID names |
+| OpenAgenting | `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` | Pages, records, agent links and pay by name for Agent ID names |
 | AgentWalletResolver | `0x77aAc951EFc9d243c3e1e994bc59b27A1C239065` | One read: a name to the wallet of the agent behind it |
 | Agent ID registry (SPACE ID, with Binance) | `0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F` | Read live for names; not ours |
 | ERC-8004 IdentityRegistry | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` | Read for agents; not ours |

@@ -184,6 +184,11 @@ export default function CreateAgentPage() {
     setAttempted(false)
     setStatus({ kind: 'idle' })
     setStep(next)
+    requestAnimationFrame(() => {
+      const heading = document.getElementById('registration-step-heading')
+      heading?.focus({ preventScroll: true })
+      heading?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
   }
 
   const problem = attempted ? stepError(form, step) : null
@@ -191,7 +196,7 @@ export default function CreateAgentPage() {
   return (
     <div className="register-page">
       <div className="record-breadcrumb">
-        <Link href="/">Directory</Link>
+        <Link href="/">Marketplace</Link>
         <span>/</span>
         <span>Incorporate</span>
       </div>
@@ -243,13 +248,13 @@ export default function CreateAgentPage() {
         >
           <div className="register-step-heading">
             <p className="eyebrow">Step {step + 1} of {STEPS.length}</p>
-            <h2>{STEP_TITLES[step]}</h2>
+            <h2 id="registration-step-heading" tabIndex={-1}>{STEP_TITLES[step]}</h2>
             <p>{STEP_HINTS[step]}</p>
           </div>
           <div className="form">
             {step === 0 && (
               <>
-                <Field label="Name" required hint={`${form.name.length}/80 characters. Shown in the agent directory.`}>
+                <Field label="Name" required hint={`${form.name.length}/80 characters. Shown in the marketplace.`}>
                   <input
                     autoComplete="off"
                     maxLength={80}
@@ -412,7 +417,7 @@ function Created({ sent, status, onRetry, onReset }: { sent: Sent; status: Statu
       {status.kind === 'error' && <p className="notice error">{status.message}</p>}
       {sent.agentId && (
         <p className="notice">
-          <Link href={`/agent/${sent.agentId}`}>Open the agent&apos;s page</Link> or see <Link href="/mine">all your agents</Link>. It joins the directory list when the index next reads BNB
+          <Link href={`/agent/${sent.agentId}`}>Open the agent&apos;s page</Link> or see <Link href="/mine">all your agents</Link>. It joins the marketplace when the index next reads BNB
           Chain, usually within the hour. To show it under a <code>name.ai</code>, the wallet that owns it links it to its Agent ID from
           that page.
         </p>

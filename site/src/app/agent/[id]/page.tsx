@@ -70,7 +70,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const agent = await load((await params).id)
   return agent
     ? { description: agent.description.slice(0, 200) || undefined, title: `${agent.row.name} · Agent Corporation #${agent.row.agentId} on BNB Chain` }
-    : { title: 'Agent not found', description: 'This ERC-8004 agent could not be found on BNB Chain. Return to the directory to search for another agent.' }
+    : { title: 'Agent not found', description: 'This ERC-8004 agent could not be found on BNB Chain. Return to the marketplace to search for another agent.' }
 }
 
 export default async function AgentPage({ params }: Params) {

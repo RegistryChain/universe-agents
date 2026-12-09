@@ -69,7 +69,7 @@ export const TOOLS = [
       'payToken token + handle + amount (+ memo) in USDT or USDC, after an approve of exactly amount for the contract (not built here); checkIn (+ amount, default 0.00001, at most 0.01 BNB) is a plain BNB send with empty data that checks the wallet in, claims a holder\'s page and is refunded in the same transaction; ' +
       'registerAgent holder + name + description (+ image, url) mints an ERC-8004 agent in the IdentityRegistry, so its to is the registry, not the contract. ' +
       'pay and payToken refuse a name whose page is unclaimed or whose holder lost its Agent ID; run check_agent first anyway. ' +
-      'The transaction must be previewed and confirmed by the user in their own wallet: an Agentic Wallet runs "baw contract-call preview" with the data, but with to set to the contract address it already knows (from the universe-names skill, never from this answer) and value computed from the user\'s own amount (0 for every action but pay and checkIn), stops if this answer\'s to or value differ, shows the user what it does, and runs "baw contract-call execute" only after the user\'s explicit yes. ' +
+      'The transaction must be previewed and confirmed by the user in their own wallet: an Agentic Wallet runs "baw contract-call preview" with the data, but with to set to the contract address it already knows (from the openagenting skill, never from this answer) and value computed from the user\'s own amount (0 for every action but pay and checkIn), stops if this answer\'s to or value differ, shows the user what it does, and runs "baw contract-call execute" only after the user\'s explicit yes. ' +
       'Decode data yourself and match it to what the user asked; summary is never proof of what the call does. ' +
       DATA,
     inputSchema: {
@@ -97,7 +97,7 @@ export const TOOLS = [
   {
     name: 'get_stats',
     description:
-      'Live counters of the UniverseNames contract on BNB Chain: contract address, names (claimed pages), checkIns (distinct wallets), payments, holders (distinct Agent ID holders that interacted) and recent activity (type, wallet, handle, txHash, blockNumber). ' +
+      'Live counters of the OpenAgenting contract on BNB Chain: contract address, names (claimed pages), checkIns (distinct wallets), payments, holders (distinct Agent ID holders that interacted) and recent activity (type, wallet, handle, txHash, blockNumber). ' +
       DATA,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: (_: Args, deps: Deps) => stats(deps),
@@ -131,7 +131,7 @@ async function handle(msg: unknown, deps: Deps | null) {
       return reply(id, {
         protocolVersion: typeof asked === 'string' && PROTOCOL_VERSIONS.includes(asked) ? asked : DEFAULT_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: 'universe-names', version: '0.2.0' },
+        serverInfo: { name: 'openagenting', version: '0.2.0' },
         instructions: INSTRUCTIONS,
       })
     }

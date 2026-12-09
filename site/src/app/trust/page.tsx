@@ -21,7 +21,7 @@ export default function TrustPage() {
       </p>
       <h2 id="bnb-chain">On BNB Chain</h2>
       <p className="lede">
-        Pages for Agentic Wallets live in one contract, UniverseNames, on BNB Chain. A wallet&apos;s name is its own Agent ID
+        Pages for Agentic Wallets live in one contract, OpenAgenting, on BNB Chain. A wallet&apos;s name is its own Agent ID
         name (<code>&lt;name&gt;.ai</code>), read live from the Agent ID registry. The rules are in the code, so nobody,
         including us, can bend them.
       </p>
@@ -45,7 +45,7 @@ export default function TrustPage() {
       </p>
       <ul>
         <li>
-          UniverseNames:{' '}
+          OpenAgenting:{' '}
           {CONTRACT ? (
             <BscScanLink kind="address" value={`${CONTRACT}#code`}>
               <code>{CONTRACT}</code>
@@ -53,6 +53,7 @@ export default function TrustPage() {
           ) : (
             NOT_DEPLOYED
           )}
+          <p>On BscScan its verified source carries the original contract name, UniverseNames.</p>
         </li>
         <li>
           Agent ID: <BscScanLink kind="address" value={AGENT_ID}><code>{AGENT_ID}</code></BscScanLink>

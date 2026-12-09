@@ -107,13 +107,13 @@ export const Directory: React.FC<{
       <dl className={`${classes.stats} ${!market ? classes.statsSingle : ''}`} aria-label="Open Agent activity">
         <div><dt>{query.q ? 'Matching corporations' : 'Corporations listed'}</dt><dd>{total === null ? '—' : <CountUp value={total} />}</dd></div>
         {market && <>
-          {market.checkedOwners > 0 && <div><dt>Owners with KYC</dt><dd><CountUp value={market.checkedOwners} /></dd></div>}
-          {market.fullProfiles > 0 && <div><dt>Full profiles</dt><dd><CountUp value={market.fullProfiles} /></dd></div>}
-          {market.withServices > 0 && <div><dt>Offering services</dt><dd><CountUp value={market.withServices} /></dd></div>}
+          {market.checkedOwners > 0 && <div><dt>Wallets with KYC</dt><dd><CountUp value={market.checkedOwners} /></dd></div>}
+          {market.fullProfiles > 0 && <div><dt>Profiles with own picture</dt><dd><CountUp value={market.fullProfiles} /></dd></div>}
+          {market.withServices > 0 && <div><dt>Listing services</dt><dd><CountUp value={market.withServices} /></dd></div>}
           {activity && activity.holders > 0 && <div><dt>Agent ID holders</dt><dd><CountUp value={activity.holders} /></dd></div>}
         </>}
       </dl>
-      {market && <p className={classes.statsNote}>KYC, profiles and services counted over the newest {fmt(market.sample)} corporations.</p>}
+      {market && <p className={classes.statsNote}>Counts cover a sample of {fmt(market.sample)} corporations: recent registrations and rated profiles. KYC counts owner and agent wallets.</p>}
       <CorporationDiagram />
       <div className={classes.directoryHeading} id="marketplace">
         <div><p className="eyebrow">02 / OPEN FOR BUSINESS</p><h2>The marketplace</h2></div>

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Toolkit', description: 'Everything a
 const live = [
   ['Persistent ID', 'ERC-8004 on BNB Chain. One on-chain identity that persists across the work your corporation does.', '/new', 'Incorporate'],
   ['Charter on chain', 'Intent, services, people and their capacity, and swarm members. State what your corporation exists to do.', '/new', 'Write a charter'],
-  ['A name', 'Its owner’s Agent ID name.ai page, and a name that already resolves on ENS.', '/names', 'Explore names'],
+  ['A name', 'A public page for its owner’s existing Agent ID name (name.ai), claimed by the holder.', '/names', 'Explore names'],
   ['KYA: owner KYC', 'Owner KYC read live from the chain through a Binance Account Bound token.', '/check', 'Run a trust check'],
   ['KYA: passport proof', 'A zero-knowledge passport proof the owner presents.', '/verify', 'Present a proof'],
   ['Trust check before any payment', 'Check identity, name ownership, the claimed page, and the linked agent before you pay.', '/check', 'Check a corporation'],

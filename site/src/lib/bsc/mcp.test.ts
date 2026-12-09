@@ -30,7 +30,7 @@ describe('MCP protocol', () => {
   it('initialize: echoes a supported version, else 2025-06-18; tools capability; serverInfo', async () => {
     const { body, type } = await post(req('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } }))
     expect(type).toMatch(/application\/json/)
-    expect(body).toMatchObject({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'universe-names' } } })
+    expect(body).toMatchObject({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'openagenting' } } })
     expect((await post(req('initialize', { protocolVersion: '1999-01-01' }))).body.result.protocolVersion).toBe('2025-06-18')
   })
 

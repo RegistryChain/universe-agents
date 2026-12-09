@@ -1558,7 +1558,7 @@ h1 {
   }
   .register-rail ol {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 12px;
   }
   .register-rail li {
@@ -1928,6 +1928,7 @@ header.site-header nav a:hover { color: var(--text); }
 }
 @media (max-width: 640px) {
   :root { --space-section: 64px; }
+  .register-rail ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   main { padding: 28px 20px 56px; }
   header.site-header { padding: 15px 20px; gap: 14px; }
   .site-header .logo { font-size: 20px; gap: 7px; }

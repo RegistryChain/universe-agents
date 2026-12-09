@@ -32,12 +32,12 @@ agent ids so far), but the two are not connected: of the 382 wallets that got an
    Basics, Services, Capabilities, Profile, Review.
 4. **Check and pay.** People and agents run the trust check, `/check`, and pay a claimed name in BNB, USDT or USDC
    at `/pay/<handle>`. The money goes straight to the holder.
-5. **Agents without a browser.** An MCP server (`/api/mcp`) and an agent skill (`skills/universe-names`) do all of
+5. **Agents without a browser.** An MCP server (`/api/mcp`) and an agent skill (`skills/openagenting`) do all of
    the above for agents.
 
 ## How it works
 
-One contract on BNB Chain, `UniverseNames`, holds the pages. A wallet's name is its own Agent ID handle, read live
+One contract on BNB Chain, `OpenAgenting`, holds the pages. A wallet's name is its own Agent ID handle, read live
 from the Agent ID registry (`0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`). Nothing about a name is stored in our
 contract: it stores only whether a wallet claimed its page, its records and its agent link.
 
@@ -76,7 +76,7 @@ user, and runs `baw contract-call execute` only after the user's yes. Steps for 
 
 | | |
 |---|---|
-| Agent skill | [`skills/universe-names`](skills/universe-names), next to the official `binance-agentic-wallet` skill: `npx skills add RegistryChain/universe-agents --skill universe-names` |
+| Agent skill | [`skills/openagenting`](skills/openagenting), next to the official `binance-agentic-wallet` skill: `npx skills add RegistryChain/universe-agents --skill openagenting` |
 | MCP server | `https://openagent.ing/api/mcp`, tools `check_agent`, `get_profile`, `build_transaction`, `get_stats` ([`docs/bsc/MCP.md`](docs/bsc/MCP.md)) |
 | Plain-text guide | `https://openagent.ing/llms.txt` |
 
@@ -98,7 +98,7 @@ The site API (JSON, no login, no sessions):
 |---|---|
 | `contracts/` | `src/UniverseNames.sol` (this entry) with its tests and deploy script, and `src/AgentWalletResolver.sol`, a read-only helper that turns a name into the wallet of the agent behind it in one call |
 | `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
-| `skills/universe-names/` | The agent skill for Agentic Wallets (`baw` CLI) |
+| `skills/openagenting/` | The agent skill for Agentic Wallets (`baw` CLI) |
 | `docs/bsc/` | Contract reference, MCP server, submission answers, demo script, posts, outreach |
 
 ## Run the site locally
@@ -129,7 +129,7 @@ Needs [Foundry](https://book.getfoundry.sh/) and `pnpm install` (forge-std and O
 
 ```sh
 cd contracts
-forge test --match-contract UniverseNamesTest       # 34 unit tests with mocks
+forge test --match-contract UniverseNamesTest       # 33 unit tests with mocks
 BSC_RPC_URL=https://bsc-rpc.publicnode.com \
   forge test --match-contract UniverseNamesForkTest # 2 tests against the real Agent ID and ERC-8004 registry
 ```
@@ -138,7 +138,7 @@ The fork tests skip without `BSC_RPC_URL`.
 
 ## What is new and what it builds on
 
-**New for this hackathon:** the `UniverseNames` contract, everything that touches Agent ID, the claim, link, record
+**New for this hackathon:** the `OpenAgenting` contract, everything that touches Agent ID, the claim, link, record
 and pay flows, the names pages, the trust check, the Binance KYC token mark, the MCP server and the agent skill.
 
 **Built on our team's earlier work:**

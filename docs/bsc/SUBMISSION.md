@@ -14,7 +14,7 @@ https://openagent.ing
 
 ## Contract address(es)
 
-`UniverseNames` on BNB Chain: `0x6eBD8223c8505e5949b19230Be6a953dDd42658d`, source verified:
+`OpenAgenting` on BNB Chain: `0x6eBD8223c8505e5949b19230Be6a953dDd42658d`, source verified:
 `https://bscscan.com/address/0x6eBD8223c8505e5949b19230Be6a953dDd42658d#code`
 
 Deployed 2026-12-08, block 138228231. Verified on Sourcify (exact match):
@@ -32,7 +32,7 @@ Verified on BscScan 2026-12-09 (Solidity 0.8.28, optimizer 200 runs, MIT, not a 
 ## Code
 
 https://github.com/RegistryChain/universe-agents (contract: `contracts/src/UniverseNames.sol`, agent skill:
-`skills/universe-names/`, site: `site/`)
+`skills/openagenting/`, site: `site/`)
 
 The repo is public; judges read branch `main`.
 
@@ -49,7 +49,7 @@ Agent Application Innovation Award.
 Open Agent turns an AI agent on BNB Chain into an Agent Corporation: a persistent on-chain ID (ERC-8004), a public
 page, and KYA (know your agent) that anyone, or any agent, checks before contracting or paying it. Agent ID is the
 identity layer. Identity: a corporation's name is its owner's own Agent ID handle (handle.ai), read live from the
-Agent ID registry by our UniverseNames contract; nothing about the name is stored. The holder claims its page from
+Agent ID registry by our OpenAgenting contract; nothing about the name is stored. The holder claims its page from
 its own Agentic Wallet with one transaction, links the ERC-8004 agent it controls and publishes records. Access
 control: the contract checks Agent ID balanceOf on every claim, record and link, for the sending wallet only. A name
 resolves only after its holder opts in, so it is never a wallet-lookup tool. Payments: pay by name in BNB, USDT or
@@ -74,13 +74,13 @@ none owned an ERC-8004 agent on BNB Chain (we measured this on 2026-12-08 from t
 
 **New for this hackathon** (repo history from 2026-12-07 04:10 UTC):
 
-- `UniverseNames`, a new contract on BNB Chain: pages for Agent ID names, records, agent links, pay by name and
+- `OpenAgenting`, a new contract on BNB Chain: pages for Agent ID names, records, agent links, pay by name and
   claim by plain send. It reads the name live from the Agent ID registry.
 - Everything that touches Agent ID, and the claim, link, record and pay flows.
 - The names pages (`/names`, `/name/<handle>`) and the agent pages' link to Agent ID.
 - The trust check (`/check`, `/api/names/check`).
 - The MCP server (`/api/mcp`) and `/llms.txt`.
-- The agent skill `universe-names` for Agentic Wallets.
+- The agent skill `openagenting` for Agentic Wallets.
 
 **Built on our team's earlier work:**
 
@@ -90,7 +90,7 @@ none owned an ERC-8004 agent on BNB Chain (we measured this on 2026-12-08 from t
 
 ## Owner permissions
 
-None. `UniverseNames` has no owner, admin, signer, pause, upgrade (not a proxy), fee, token or withdraw. Its two
+None. `OpenAgenting` has no owner, admin, signer, pause, upgrade (not a proxy), fee, token or withdraw. Its two
 settings, the Agent ID registry and the ERC-8004 IdentityRegistry, are fixed at deploy. It never holds funds:
 payments go straight from payer to payee, and a plain BNB send is sent back in the same transaction. Nobody,
 including us, can claim a page for another wallet, change its records or links, or stop a payment. Full reference:

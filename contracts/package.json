@@ -2,7 +2,7 @@
   "name": "@universe-agents/contracts",
   "private": true,
   "version": "0.1.0",
-  "description": "UniverseNames: pages, records, agent links and pay-by-name for Agent ID names on BNB Chain",
+  "description": "OpenAgenting: pages, records, agent links and pay-by-name for Agent ID names on BNB Chain",
   "scripts": {
     "build": "forge build",
     "test": "forge test",

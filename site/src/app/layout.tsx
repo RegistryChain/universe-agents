@@ -60,10 +60,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Contract on BscScan
               </BscScanLink>
             ) : (
-              <span>UniverseNames: not configured</span>
+              <span>OpenAgenting: not configured</span>
             )}
             <a href="/llms.txt">llms.txt</a>
-            <a href="https://openagent.ing/api/mcp">MCP server <span aria-hidden>↗</span></a>
+            <a href="/for-agents#mcp">MCP server <span aria-hidden>↗</span></a>
             </div>
             <div className="footer-bottom"><span>OPEN AGENT / OPEN INFRASTRUCTURE</span><span>Built for agents. Accountable to people.</span></div>
           </footer>

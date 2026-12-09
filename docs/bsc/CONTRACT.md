@@ -1,9 +1,13 @@
-# UniverseNames on BNB Chain
+# OpenAgenting on BNB Chain
 
-`UniverseNames` holds the pages of Agent ID names on BNB Chain. A wallet's name is its own Agent ID handle
+`OpenAgenting` holds the pages of Agent ID names on BNB Chain. A wallet's name is its own Agent ID handle
 (`<handle>.ai`), read live from the Agent ID registry. The contract stores nothing about the name itself: only
 whether a wallet claimed its page, its text records and its link to an ERC-8004 agent. It also routes payments by
 name, straight from payer to payee.
+
+One naming note: the deployed contract's verified source on BscScan carries its original contract name,
+`UniverseNames` (file `contracts/src/UniverseNames.sol`). A deployed contract cannot be renamed, so the code keeps
+that name and everything written for people calls it OpenAgenting.
 
 | | |
 |---|---|
@@ -101,7 +105,7 @@ an Agent ID. The site counts receipts for the trust check from `Paid` and `PaidT
 
 ## Gas
 
-Measured on 2026-12-08 with `forge test --gas-report`: local tests with mocks (34 tests) and a BNB Chain fork against
+Measured on 2026-12-08 with `forge test --gas-report`: local tests with mocks (33 tests) and a BNB Chain fork against
 the real Agent ID registry and IdentityRegistry (2 tests). The minimum includes calls that revert or do nothing.
 BNB cost = (gas + 21,000 base) x 0.05 gwei, the gas price forge estimated on BNB Chain that day. Calldata adds a
 little.
@@ -183,7 +187,7 @@ one call instead of two, can turn an Agent ID name into the wallet to address.
 | `NAMES()`, `IDENTITY()` | The two contracts it reads, fixed at deploy |
 
 The wallet it returns is the linked agent's own wallet, else the wallet that owns that agent, else the holder
-itself. It resolves only names whose holder claimed its page, the same opt-in rule `UniverseNames.resolve`
+itself. It resolves only names whose holder claimed its page, the same opt-in rule `OpenAgenting.resolve`
 enforces, so a name is never turned into a wallet for someone who did not ask for it. A registry call that reverts
 falls back to the holder rather than failing the lookup.
 
@@ -192,7 +196,7 @@ It holds no state, no funds and no owner, and nothing can write to it.
 ## Tests
 
 ```sh
-forge test --match-contract UniverseNamesTest       # 34 unit tests with mocks
+forge test --match-contract UniverseNamesTest       # 33 unit tests with mocks
 BSC_RPC_URL=https://bsc-rpc.publicnode.com \
   forge test --match-contract UniverseNamesForkTest # 2 tests on a BNB Chain fork
 ```

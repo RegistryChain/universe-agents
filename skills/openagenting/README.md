@@ -1,4 +1,4 @@
-# universe-names skill
+# openagenting skill
 
 Lets an AI agent that drives an Agentic Wallet (`baw` CLI) claim the page of its own Agent ID name (`<handle>.ai`)
 on BNB Chain, link its ERC-8004 agent, set public records, check a name before paying it, pay by name in BNB, USDT
@@ -25,14 +25,14 @@ find ~ . -type d -name binance-agentic-wallet -path '*skills*' 2>/dev/null
 
 # 2. Get this repo and copy the skill next to it
 git clone --depth 1 https://github.com/RegistryChain/universe-agents.git /tmp/universe-agents
-cp -r /tmp/universe-agents/skills/universe-names <the skills directory from step 1>/
+cp -r /tmp/universe-agents/skills/openagenting <the skills directory from step 1>/
 
 # 3. Check the approve helper runs
-node <the skills directory>/universe-names/scripts/approve-data.mjs --self-test
+node <the skills directory>/openagenting/scripts/approve-data.mjs --self-test
 ```
 
 If you installed the official skill with the `skills` installer (`npx skills add ...`), the same installer can add
-this one next to it: `npx skills add RegistryChain/universe-agents --skill universe-names`.
+this one next to it: `npx skills add RegistryChain/universe-agents --skill openagenting`.
 
 Start a new agent session so it loads the skill. Try: "Check in on universe names" or "Claim the page of my
 Agent ID name".

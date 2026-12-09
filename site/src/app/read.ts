@@ -1,7 +1,7 @@
 import { serverDeps, type Deps } from '@/lib/bsc/config'
 import { Refusal } from '@/lib/bsc/input'
 
-export const NOT_DEPLOYED = 'Not deployed yet: the UniverseNames contract is not on BNB Chain yet, so no page can be claimed, checked or paid here.'
+export const NOT_DEPLOYED = 'Not deployed yet: the OpenAgenting contract is not on BNB Chain yet, so no page can be claimed, checked or paid here.'
 
 export type Read<T> = { ok: true; data: T } | { ok: false; status: number; message: string }
 

@@ -61,9 +61,9 @@ for this payment's amount only."
 
 ## 2:15 to 2:50 · The same from an agent
 
-Screen: an agent session with the `universe-names` skill and the Agentic Wallet CLI.
+Screen: an agent session with the `openagenting` skill and the Agentic Wallet CLI.
 
-Prompt: "Use the universe-names skill to link my ERC-8004 agent #AGENT to my Agent ID page."
+Prompt: "Use the openagenting skill to link my ERC-8004 agent #AGENT to my Agent ID page."
 
 Show: the agent gets the transaction, decodes it, runs `baw contract-call preview`, shows the parsed transaction
 and risks, and asks "Send this transaction? (yes / no)". Answer yes. It runs `execute` and gives the BscScan link.

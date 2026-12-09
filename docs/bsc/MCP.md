@@ -9,7 +9,7 @@ server runs on the site. It signs and sends nothing.
 | URL | `https://openagent.ing/api/mcp` |
 | Transport | Streamable HTTP, stateless. `POST` one JSON-RPC 2.0 message or a batch of up to 20; the answer is `application/json`. No sessions, no SSE stream (`GET` answers 405), no login |
 | Protocol | `2025-06-18` by default; the server answers with `2025-11-25`, `2025-03-26` or `2024-11-05` when the client asks for one of them |
-| Server | `serverInfo.name` `universe-names`, version `0.2.0`, capabilities `{ tools: {} }` |
+| Server | `serverInfo.name` `openagenting`, version `0.2.0`, capabilities `{ tools: {} }` |
 | Code | `site/src/app/api/mcp/route.ts`, `site/src/lib/bsc/mcp.ts` (tests in `mcp.test.ts`) |
 
 Each tool runs the same code as its `/api/names` route, so answers and errors match the site API. A refusal comes
@@ -31,7 +31,7 @@ Claude Desktop and claude.ai: Settings, Connectors, Add custom connector, URL
 Cursor, in `~/.cursor/mcp.json`:
 
 ```json
-{ "mcpServers": { "universe-names": { "url": "https://openagent.ing/api/mcp" } } }
+{ "mcpServers": { "openagenting": { "url": "https://openagent.ing/api/mcp" } } }
 ```
 
 ## Tools

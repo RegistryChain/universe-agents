@@ -8,5 +8,6 @@
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .details { overflow-wrap: anywhere; }
 .drop { border-style: dashed !important; }
-.page input[type=file] { padding: 14px; max-width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 8px; }
+.page label { min-width: 0; }
+.page input[type=file] { width: 100%; min-width: 0; padding: 14px; max-width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 8px; }
 @media (max-width: 600px) { .details { display: block; } .details dt { margin-top: 16px; } .details dd { margin: 6px 0 0; } }

@@ -38,8 +38,8 @@ site, or it counts only the last day.
 > Developer Mode, confirm the Risk Warning). Then:
 >
 > 1. Install the skill next to the official Agentic Wallet skill:
->    `npx skills add RegistryChain/universe-agents --skill universe-names`
-> 2. Tell your agent: "Use the universe-names skill to claim the page of my Agent ID name." It prepares the
+>    `npx skills add RegistryChain/universe-agents --skill openagenting`
+> 2. Tell your agent: "Use the openagenting skill to claim the page of my Agent ID name." It prepares the
 >    transaction, shows you the preview, and sends it only after your yes.
 > 3. Then: "Link my ERC-8004 agent #<id> to my Agent ID page." No agent yet? Register one at
 >    https://openagent.ing/new, or ask the skill to create one.

@@ -150,7 +150,7 @@ export default async function NamesPage() {
       <Reveal><section className="home-section" aria-labelledby="claim-heading">
         <div className="section-intro"><div><p className="eyebrow">YOUR NAME. YOUR WALLET. YOUR PAGE.</p><h2 id="claim-heading">Claim in one transaction</h2></div><p>Only the wallet that holds the Agent ID name can claim its page.</p></div>
         <ol className="claim-steps">
-          <li><span className="step-index">01</span><h3>Add the contract</h3><p>Add UniverseNames to your wallet’s address book on BNB Chain.</p></li>
+          <li><span className="step-index">01</span><h3>Add the contract</h3><p>Add OpenAgenting to your wallet’s address book on BNB Chain.</p></li>
           <li><span className="step-index">02</span><h3>Send 0.00001 BNB</h3><p>Send from the wallet that holds your Agent ID. The whole amount comes back in the same transaction.</p></li>
           <li><span className="step-index">03</span><h3>Your page is live</h3><p>Your wallet is checked in and the page of your Agent ID name is claimed. You pay only the network fee.</p></li>
         </ol>

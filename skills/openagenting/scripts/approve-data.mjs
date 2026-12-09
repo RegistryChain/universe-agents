@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prints the calldata of ERC-20 approve(spender, amount) for an exact amount in whole tokens (18 decimals, as USDT
-// and USDC on BNB Chain), for `baw contract-call preview --inputData`. With --decode, prints what a UniverseNames
+// and USDC on BNB Chain), for `baw contract-call preview --inputData`. With --decode, prints what an OpenAgenting
 // calldata (or an ERC-8004 register(agentURI)) really does, so the API's `summary` is never taken on trust.
 // With --wei, prints an amount in wei for pay's `--value`, which is not in the calldata. No dependencies: node ships
 // with baw.
@@ -26,7 +26,7 @@ function approveData(spender, amount) {
   return '0x095ea7b3' + spender.slice(2).toLowerCase().padStart(64, '0') + wei(amount).toString(16).padStart(64, '0')
 }
 
-// UniverseNames actions by selector (SKILL.md step 3), with their argument names and ABI types; registerAgent is the
+// OpenAgenting actions by selector (SKILL.md step 3), with their argument names and ABI types; registerAgent is the
 // ERC-8004 IdentityRegistry's register(string).
 const ACTIONS = {
   '0xf2c298be': ['registerAgent', ['agentURI', 'string']],
@@ -55,7 +55,7 @@ const asciiJson = (value) => JSON.stringify(value, null, 2).replace(/[^\x00-\x7f
 function decodeData(data) {
   if (!/^0x([0-9a-fA-F]{2})+$/.test(data) || data.length < 10) throw new Error('data must be 0x hex calldata')
   const [action, ...params] = ACTIONS[data.slice(0, 10).toLowerCase()] ?? []
-  if (!action) throw new Error(`selector ${data.slice(0, 10)} is not a UniverseNames action: stop`)
+  if (!action) throw new Error(`selector ${data.slice(0, 10)} is not an OpenAgenting action: stop`)
   const hex = data.slice(10).toLowerCase()
   const word = (i) => {
     const w = hex.slice(i * 64, i * 64 + 64)
@@ -146,7 +146,7 @@ if (arg === '--self-test') {
   assert.deepEqual(decodeData('0xf1b584b5' + W + '02a'), { action: 'linkAgent', agentId: '42' })
   assert.deepEqual(decodeData('0x4e71d92d'), { action: 'claim' })
   // Selectors the contract no longer has (release) are refused.
-  assert.throws(() => decodeData('0x86d1a69f'), /not a UniverseNames action/)
+  assert.throws(() => decodeData('0x86d1a69f'), /not an OpenAgenting action/)
   // `cast calldata "register(string)" "data:application/json;base64,<base64 of {"name":"Luna","services":[{"name":"DID","endpoint":"did:example:luna"}]}>"`:
   // the ABI decodes, but a file without the site's nine keys is refused.
   assert.throws(
