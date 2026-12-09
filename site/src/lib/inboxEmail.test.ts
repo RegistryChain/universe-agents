@@ -59,6 +59,13 @@ describe('email webhook', () => {
     expect((await POST(request('x'.repeat(65_537)))).status).toBe(401)
     expect(mocks.fetch).not.toHaveBeenCalled(); expect(mocks.readContract).not.toHaveBeenCalled(); expect(mocks.put).not.toHaveBeenCalled()
   })
+  it('acknowledges and drops fetched email over the 1 MB read limit without storing it', async () => {
+    mocks.fetch.mockResolvedValueOnce(new Response('x'.repeat(1_000_001)))
+    const response = await POST(request(event(['42@openagent.ing'])))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true, stored: 0 })
+    expect(mocks.list).not.toHaveBeenCalled(); expect(mocks.put).not.toHaveBeenCalled()
+  })
   it('stores inbound v2 once, using the same immutable path for retries', async () => {
     expect(await (await POST(request(event(['42@openagent.ing', 'someone@example.com'])))).json()).toEqual({ ok: true, stored: 1 })
     expect(mocks.readContract).toHaveBeenCalledTimes(1)
@@ -99,7 +106,6 @@ describe('email webhook', () => {
   it('retries provider or store failures, bounds provider JSON and hides diagnostics', async () => {
     mocks.fetch.mockResolvedValueOnce(new Response('api-key secret', { status: 500 }))
     let response = await POST(request(event(['42@openagent.ing']))); expect(response.status).toBe(503); expect(await response.text()).not.toContain('api-key secret')
-    mocks.fetch.mockResolvedValueOnce(new Response('x'.repeat(1_000_001))); expect((await POST(request(event(['42@openagent.ing'])))).status).toBe(503)
     mocks.put.mockRejectedValueOnce(new Error('store secret')); response = await POST(request(event(['42@openagent.ing']))); expect(response.status).toBe(503); expect(await response.text()).not.toContain('store secret')
     vi.stubEnv('RESEND_WEBHOOK_SECRET', ''); expect((await POST(request(event(['42@openagent.ing'])))).status).toBe(503)
   })

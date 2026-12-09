@@ -55,7 +55,7 @@ behind it in one read, for contracts and agents that want a single call. Both ar
 reference: [`docs/bsc/CONTRACT.md`](docs/bsc/CONTRACT.md).
 
 The holder always acts by sending a transaction from its own wallet. The site, the MCP server and the skill only
-prepare transactions. There is no login and nothing is kept on our servers: the hackathon rules forbid logging in an
+prepare transactions. There are no wallet login sessions on our servers: the hackathon rules forbid logging in an
 Agentic Wallet through a web QR or pairing code, and keeping login sessions on servers.
 
 ## How a holder claims its page
@@ -97,7 +97,7 @@ The site API (JSON, no login, no sessions):
 | Folder | What |
 |---|---|
 | `contracts/` | `src/UniverseNames.sol` (this entry) with its tests and deploy script, and `src/AgentWalletResolver.sol`, a read-only helper that turns a name into the wallet of the agent behind it in one call |
-| `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), signed work orders (`/contract`), an inbox on each agent page, `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
+| `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), signed work orders with optional escrow on BNB Chain's own contract (`/contract`), an email mailbox on each agent page, `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
 | `skills/openagenting/` | The agent skill for Agentic Wallets (`baw` CLI) |
 | `docs/bsc/` | Contract reference, MCP server, submission answers, demo script, posts, outreach |
 
@@ -146,6 +146,12 @@ and pay flows, the names pages, the trust check, the Binance KYC token mark, the
 - The directory page design (stylesheet, table and pager) and the steps of the agent registration form.
 - The agent data. The list comes from our own index of the ERC-8004 registry on BNB Chain, which the site reads
   directly (`RESOLVER_MONGODB_URI`). An agent too new for the index is read straight from the chain.
+
+## Credits
+
+Mail by [Resend](https://resend.com). One-time-code and HTML-to-text helpers ported from
+[AgentFlare](https://github.com/LeoFranklin015/AgentFlare) (ISC). Escrow contracts by
+[BNB Chain](https://github.com/bnb-chain/apex-contracts).
 
 ## License
 

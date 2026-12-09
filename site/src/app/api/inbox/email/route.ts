@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     if (response.status === 404) return mailResponse({ ok: true, stored: 0 })
     if (!response.ok) return mailResponse({ error: 'The email could not be read. Try again later.' }, 503)
     const raw = await boundedText(response.body, 1_000_000)
-    if (raw === null) return mailResponse({ error: 'The email is too large to read.' }, 503)
+    if (raw === null) return mailResponse({ ok: true, stored: 0 })
     const email = JSON.parse(raw) as { from?: unknown; subject?: unknown; text?: unknown; html?: unknown; message_id?: unknown; authentication?: { dmarc?: unknown } | null }
     if (!email || typeof email !== 'object' || Array.isArray(email)) throw new Error('Unreadable email')
     const name = createHash('sha256').update(emailId).digest('hex').slice(0, 8)

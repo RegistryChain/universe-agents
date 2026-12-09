@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache, Suspense } from 'react'
-import { encodeFunctionData } from 'viem'
+import { encodeFunctionData, zeroAddress } from 'viem'
 
 import { readCharter } from '@/components/agent/charter'
 import { CorporationCharter, KyaPanel } from '@/components/agent/Corporation'
@@ -20,7 +20,8 @@ import { humanVerified, kycHolders } from '@/lib/bsc/kyc'
 import { CONTRACT, IDENTITY, serverDeps } from '@/lib/bsc/config'
 import { readTreasury, treasuryWallet } from '@/lib/bsc/treasury'
 import { getAgentOnChain } from '@/lib/directory/chain'
-import { EMAIL_DOMAIN } from '@/lib/inbox'
+import { agentIdOk, emailAgentId, EMAIL_DOMAIN } from '@/lib/inbox'
+import { resolveRecipient } from '@/lib/inboxStore'
 import { namesOf } from '@/lib/directory/names'
 import { getAgentRecord } from '@/lib/directory/results'
 import { readReputation } from '@/lib/directory/reputation'
@@ -87,11 +88,34 @@ export default async function AgentPage({ params }: Params) {
   const wallet = treasuryWallet(row.agentWallet, row.owner)
   const treasury = readTreasury(wallet ?? '')
   const deps = serverDeps()
-  const [names, kyc, humans, trust] = await Promise.all([
-    namesOf([row.owner, row.agentWallet]),
+  const namesRead = namesOf([row.owner, row.agentWallet])
+  const trustRead = deps && row.owner ? check({ address: row.owner }, deps).catch(() => null) : Promise.resolve(null)
+  const aliasRead = namesRead.then(async (names) => {
+    const { holder, source } = preferredHolder(names, row.owner, row.agentWallet)
+    const handle = holder?.handle
+    if (!process.env.RESEND_WEBHOOK_SECRET || !handle || !/^[a-z0-9]{1,32}$/i.test(handle)) return undefined
+    const address = `${handle.toLowerCase()}@${EMAIL_DOMAIN}`
+    if (source === 'owner') {
+      const trust = await trustRead
+      // check() reads the same claimed-holder and current-control facts as resolve().
+      if (!trust || trust.address?.toLowerCase() !== row.owner.toLowerCase() || trust.address === zeroAddress
+        || !trust.holdsAgentId || !trust.claimed || trust.handle?.toLowerCase() !== handle.toLowerCase()
+        || !trust.agentLinked || !trust.agentStillControlled || !agentIdOk(trust.agentId)
+        || BigInt(trust.agentId) !== BigInt(row.agentId)) return undefined
+      // The webhook gives numeric recipients priority over Agent ID names.
+      const numericId = emailAgentId(address)
+      return numericId === null || BigInt(numericId) === BigInt(row.agentId) ? address : undefined
+    }
+    // The owner check has no link facts for the agent wallet. One bounded read, alongside the other page reads.
+    const recipient = await resolveRecipient(address).catch(() => null)
+    return recipient !== null && BigInt(recipient) === BigInt(row.agentId) ? address : undefined
+  })
+  const [names, kyc, humans, trust, alias] = await Promise.all([
+    namesRead,
     kycHolders([row.owner, row.agentWallet, ...(agent.charter?.people.map((p) => p.wallet) ?? [])]).catch(() => new Set<string>()),
     humanVerified([row.owner, row.agentWallet]),
-    deps && row.owner ? check({ address: row.owner }, deps).catch(() => null) : null,
+    trustRead,
+    aliasRead,
   ])
   const kycSource = kyc.has(row.owner.toLowerCase()) ? 'owner' : kyc.has(row.agentWallet.toLowerCase()) ? 'agent wallet' : null
   const { holder, source } = preferredHolder(names, row.owner, row.agentWallet)
@@ -193,7 +217,7 @@ export default async function AgentPage({ params }: Params) {
       <Suspense fallback={<TreasuryLoading limits={agent.charter?.limits} />}>
         <Treasury result={treasury} source={wallet && wallet.toLowerCase() === row.agentWallet.toLowerCase() ? 'agent' : 'owner'} limits={agent.charter?.limits} />
       </Suspense>
-      <Inbox agentId={row.agentId} email={process.env.RESEND_WEBHOOK_SECRET ? `${row.agentId}@${EMAIL_DOMAIN}` : undefined} />
+      <Inbox agentId={row.agentId} alias={alias} email={process.env.RESEND_WEBHOOK_SECRET ? `${row.agentId}@${EMAIL_DOMAIN}` : undefined} />
 
       <section className="record-section" aria-labelledby="agent-details">
         <div className="record-section-heading">

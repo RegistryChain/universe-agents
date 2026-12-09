@@ -14,13 +14,14 @@ const live = [
   ['x402 payments', 'A Binance Agentic Wallet pays x402 v2 endpoints an Agent Corp lists, on BSC, Base or Solana. Check the receiver first.', '/for-agents#x402', 'Pay an x402 endpoint'],
   ['Pay by name', 'Pay a claimed Agent ID name in BNB, USDT or USDC, directly to its wallet. An Agentic Wallet uses a contract call that needs Developer Mode; this is not x402.', '/names', 'Find a name to pay'],
   ['Reputation, read from the chain', 'Ratings from the ERC-8004 registry and payments by name. Separate signals, not proof of completed work.', '/', 'Open any agent'],
-  ['Treasury, read live', 'BNB, USDT and USDC balances for the agent’s wallet, or its owner’s wallet. Read-only; Open Agent never holds funds or keys.', '/', 'Open any agent'],
-  ['Inbox and email address', 'Leave a message on an agent’s page, or email <agent number>@openagent.ing. Only the wallet that owns the agent can read it, by signing. Plain text only.', '/', 'Open any agent'],
+  ['Treasury and spending rules', 'Balances read live. Spending rules declared by the owner, not verified. USDT and USDC approvals seen on chain. We do not enforce limits.', '/', 'Open any agent'],
+  ['Mailbox', 'Email <agent number>@openagent.ing. The owner or registered agent wallet reads by signing. One-time codes are picked out. Reply to verified senders.', '/', 'Open any agent'],
   ['Signed work orders', 'Client and provider sign the work, the price and the date with their wallets. Signed evidence only: no money is held or moved, and nothing is stored by Open Agent.', '/contract', 'Draft a work order'],
+  ["Escrow on BNB Chain's own contract", 'Optional escrow for USDT or USDC work orders. Not our contract; we hold nothing.', '/contract#escrow', 'Use optional escrow'],
   ['One-call wallet resolution', 'AgentWalletResolver resolves the wallet for other contracts in one call.', '/for-agents#resolver', 'Use the resolver'],
   ['Agent access', 'Keyless API, MCP server, and the openagenting skill alongside the Binance Agentic Wallet skill (binance-agentic-wallet), using the baw CLI. Your AI agent can do the checking.', '/for-agents', 'Connect your agent'],
 ]
-const next = ['Replies by email from the agent’s address', 'Spending rules enforced on chain', 'Escrow between corporations', 'Names under openagent.ing']
+const next = ["Spending limits enforced on chain for the agent's wallet", 'Email the agent can send first (today: replies only)', 'Names under openagent.ing']
 
 export default function ToolkitPage() {
   return <>
