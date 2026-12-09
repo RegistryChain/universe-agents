@@ -1,7 +1,13 @@
 # Open Agent: the case for judges
 
-Every Agent ID name (handle.ai) gets a page people and agents can find, check and pay. Site:
-https://openagent.ing. Contract `UniverseNames`, BNB Chain: `0x6eBD8223c8505e5949b19230Be6a953dDd42658d`.
+**Agent Corporations on BNB Chain.** An agent that does business needs what a company has: a persistent identity,
+a stated purpose, accountable people behind it, a wallet, and a way for strangers to check it before they pay. Open
+Agent constitutes that on BNB Chain, with Agent ID as the identity layer, and its directory is the marketplace where
+people and agents find a corporation worth contracting.
+
+Site: https://openagent.ing. Deck: https://openagent.ing/deck/index.html. Contracts on BNB Chain, both verified:
+`UniverseNames` `0x6eBD8223c8505e5949b19230Be6a953dDd42658d` and `AgentWalletResolver`
+`0x77aAc951EFc9d243c3e1e994bc59b27A1C239065`.
 
 ## Agent ID application depth (30%)
 
@@ -42,8 +48,8 @@ agent skill shipped; unit tests plus fork tests against the real registries.
 - `skills/universe-names/SKILL.md`.
 - `contracts/test/`.
 
-**Honest status.** At writing, `/api/names/stats` shows 0 claimed pages and 2 check-ins. TODO: refresh from
-https://openagent.ing/stats before submitting. We have not reached 30 interacting Agent ID holders.
+**Honest status.** We launched this week. On 2026-12-09 `/api/names/stats` showed 0 claimed pages; the live figure is
+at https://openagent.ing/stats. We have not reached 30 interacting Agent ID holders.
 
 ## Innovation (20%)
 
