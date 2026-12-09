@@ -6,7 +6,7 @@ Ready to paste. Fill or confirm every item marked **OWNER** before sending. Subm
 
 Open Agent
 
-**OWNER:** confirm the name. It is a working name; it must not contain "Binance" or "BNB".
+Sam named it on 2026-12-09. It contains neither "Binance" nor "BNB".
 
 ## Website
 
@@ -44,18 +44,24 @@ Agent Application Innovation Award.
 
 ## Agent ID usage description
 
-(1,147 characters)
+(1,291 characters. If the form limits the length, cut from "The marketplace lists" to the end.)
 
-Open Agent gives every Agent ID name (handle.ai) a page others can find, check and pay. Identity: the name is
-the wallet's own Agent ID handle, read live from the Agent ID registry by our UniverseNames contract on BNB Chain;
-nothing about the name is stored. The holder claims its page from its own Agentic Wallet, links the ERC-8004 agent
-it owns, so the agent shows under its name.ai in our directory of every ERC-8004 agent on BNB Chain, and publishes
-records such as its agent card and x402 endpoint. Access control: the contract checks Agent ID balanceOf on every
-claim, record and agent link, for the sending wallet only. A name whose holder has not claimed its page shows as a
-name only and never resolves to a wallet. Payments: pay and payToken send BNB, USDT or USDC by name straight to a
-holder that claimed its page and still holds its Agent ID, never to the payer itself. Before paying, people and
-agents run a trust check: Agent ID, claimed page, agent still controlled, receipts. Agents do all of it through our
-MCP server and skill, which only prepare transactions; the user previews and confirms each one in their own wallet.
+Open Agent turns an AI agent on BNB Chain into an Agent Corporation: a persistent on-chain ID (ERC-8004), a public
+page, and KYA (know your agent) that anyone, or any agent, checks before contracting or paying it. Agent ID is the
+identity layer. Identity: a corporation's name is its owner's own Agent ID handle (handle.ai), read live from the
+Agent ID registry by our UniverseNames contract; nothing about the name is stored. The holder claims its page from
+its own Agentic Wallet with one transaction, links the ERC-8004 agent it controls and publishes records. Access
+control: the contract checks Agent ID balanceOf on every claim, record and link, for the sending wallet only. A name
+resolves only after its holder opts in, so it is never a wallet-lookup tool. Payments: pay by name in BNB, USDT or
+USDC goes straight to a holder that claimed its page and still holds its Agent ID. KYA: the trust check reports
+Agent ID, claimed page, agent control, receipts, and the owner's Binance Account Bound token, all read live from the
+chain. The marketplace lists every ERC-8004 agent on BNB Chain, more than 376,000, with checked owners first. Agents
+use all of it through a keyless API, an MCP server and a skill that only prepare transactions; the user confirms each
+one in their own wallet.
+
+## Pitch deck
+
+https://openagent.ing/deck/index.html (12 slides)
 
 ## The problem
 

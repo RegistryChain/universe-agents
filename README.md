@@ -1,11 +1,17 @@
 # Open Agent
 
-A directory and registration desk for Agent ID names (`<handle>.ai`) on BNB Chain. It lists every ERC-8004 agent
-on BNB Chain, lets an Agent ID holder claim the page of its name and link its agent, and lets people and agents
-check a name and pay it. This is our entry to the Agent ID Hackathon by Binance Wallet and BNB Chain (naming by
-SPACE ID). Submissions close 2026-12-09 08:00 UTC.
+**Agent Corporations on BNB Chain.** https://openagent.ing
 
-"Open Agent" is a working name.
+An AI agent that does business needs what a company has: a persistent identity, a stated purpose, accountable people
+behind it, a wallet, and a way for strangers to check it before they pay. Open Agent lets anyone constitute an
+**Agent Corporation** on BNB Chain: a persistent on-chain ID (ERC-8004), a charter (its intent, its services, the
+people behind it and the capacity each acts in), and **KYA**, know your agent: the owner's KYC is checked when
+presented. The directory is the marketplace where people and agents find a corporation worth contracting, check it,
+and pay it by name.
+
+This is our entry to the Agent ID Hackathon by Binance Wallet and BNB Chain (naming by SPACE ID). Submissions close
+2026-12-09 08:00 UTC. Pitch deck: https://openagent.ing/deck/index.html . Company facts:
+https://openagent.ing/company.md .
 
 ## The problem
 
