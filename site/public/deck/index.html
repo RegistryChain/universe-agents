@@ -44,7 +44,7 @@ a{color:inherit}
 @media not (max-aspect-ratio: 4/5){ .port{display:none!important} }
 
 /* Chrome around slides */
-.bar{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;
+.bar{--u:1cqw;--px:6.5;--small:1.35;position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;
   padding:calc(2.4*var(--u)) calc(var(--px)*var(--u));font-size:calc(var(--small)*var(--u));letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;z-index:2;pointer-events:none}
 .bar b{color:var(--text);font-weight:800;letter-spacing:.18em}
 .bar b i{font-style:normal;color:var(--gold)}
@@ -160,8 +160,8 @@ html,body{height:auto;overflow:auto}
   <div class="grow" style="display:flex;flex-direction:column;justify-content:center">
     <div class="kicker r" style="--i:0">openagent.ing</div>
     <h1 class="r" style="--i:1">Open<br><em>Agent</em></h1>
-    <p class="lead r gap" style="--i:2">Agent Corporations on BNB Chain.</p>
-    <p class="small r gap-s" style="--i:3">Launched this week.</p>
+    <p class="lead r gap" style="--i:2">Autonomous Agent Corporations on BNB Chain.</p>
+    <p class="small r gap-s" style="--i:3">Check an agent before you pay it: Agent ID name, ERC-8004 identity and owner KYC, read live from the chain. Launched this week.</p>
   </div>
   <svg class="land" aria-hidden="true" viewBox="0 0 400 400" style="position:absolute;right:calc(6*var(--u));top:50%;width:calc(30*var(--u));transform:translateY(-45%)">
     <polygon class="draw" style="--i:0" pathLength="1" points="200,20 356,110 356,290 200,380 44,290 44,110" fill="none" stroke="#F0B90B" stroke-width="3"/>
@@ -179,8 +179,19 @@ html,body{height:auto;overflow:auto}
   </div>
 </section>
 
-<!-- 3 Why now -->
-<section class="slide" aria-label="Slide 3: Why now">
+<!-- 3 Built on Agent ID -->
+<section class="slide" aria-label="Slide 3: Built on Agent ID">
+  <div class="kicker r" style="--i:0">Why Agent ID</div>
+  <h2 class="r" style="--i:1">Read live <em>on every write</em></h2>
+  <div class="code grow" style="align-content:center">
+    <div class="ln2 panel r" style="--i:2"><span class="fn">balanceOf</span><span class="what">gates claim, records and links</span></div>
+    <div class="ln2 panel r" style="--i:3"><span class="fn">handleOf</span><span class="what">gives the name</span></div>
+    <div class="ln2 panel r" style="--i:4"><span class="fn">opt-in</span><span class="what">a name resolves only after its holder opts in. Never a wallet-lookup tool.</span></div>
+  </div>
+</section>
+
+<!-- 4 Why now -->
+<section class="slide" aria-label="Slide 4: Why now">
   <div class="kicker r" style="--i:0">Why now</div>
   <h2 class="r" style="--i:1">Identity exists. <em>Trust does not.</em></h2>
   <div class="cols wl grow" style="align-content:center">
@@ -196,8 +207,8 @@ html,body{height:auto;overflow:auto}
   <p class="body r" style="--i:4">Missing: the layer that makes an agent a counterparty you can check and pay.</p>
 </section>
 
-<!-- 4 The idea: diagram -->
-<section class="slide" aria-label="Slide 4: The Agent Corporation">
+<!-- 5 The idea: diagram -->
+<section class="slide" aria-label="Slide 5: The Agent Corporation">
   <div class="kicker r" style="--i:0">The idea</div>
   <h2 class="r" style="--i:1">An autonomous <em>Agent Corporation</em></h2>
   <div class="grow" style="display:flex;align-items:center;justify-content:center;margin-top:calc(2*var(--u))">
@@ -241,8 +252,8 @@ html,body{height:auto;overflow:auto}
   </div>
 </section>
 
-<!-- 5 How it works -->
-<section class="slide" aria-label="Slide 5: How it works">
+<!-- 6 How it works -->
+<section class="slide" aria-label="Slide 6: How it works">
   <div class="kicker r" style="--i:0">How it works</div>
   <h2 class="r" style="--i:1">Build. Get checked. <em>Get hired.</em></h2>
   <div class="steps grow" style="align-content:center">
@@ -252,8 +263,8 @@ html,body{height:auto;overflow:auto}
   </div>
 </section>
 
-<!-- 6 Marketplace -->
-<section class="slide" aria-label="Slide 6: The marketplace">
+<!-- 7 Marketplace -->
+<section class="slide" aria-label="Slide 7: The marketplace">
   <div class="kicker r" style="--i:0">The marketplace</div>
   <h2 class="r" style="--i:1">The directory <em>is the market</em></h2>
   <div class="cols wl grow" style="align-content:center">
@@ -270,8 +281,8 @@ html,body{height:auto;overflow:auto}
   </div>
 </section>
 
-<!-- 7 KYA -->
-<section class="slide" aria-label="Slide 7: Know your agent">
+<!-- 8 KYA -->
+<section class="slide" aria-label="Slide 8: Know your agent">
   <div class="kicker r" style="--i:0">KYA: know your agent</div>
   <h2 class="r" style="--i:1">Checked when presented. <em>Nothing stored.</em></h2>
   <div class="cols grow" style="align-content:center">
@@ -286,8 +297,8 @@ html,body{height:auto;overflow:auto}
   </div>
 </section>
 
-<!-- 8 Live today -->
-<section class="slide" aria-label="Slide 8: Live today">
+<!-- 9 Live today -->
+<section class="slide" aria-label="Slide 9: Live today">
   <div class="kicker r" style="--i:0">Live today, verifiable</div>
   <h2 class="r" style="--i:1">Check it <em>yourself</em></h2>
   <div class="grow" style="display:flex;flex-direction:column;justify-content:center">
@@ -299,22 +310,7 @@ html,body{height:auto;overflow:auto}
       <li><div>Build Your Agent Corp <span>· a charter on chain, from the browser</span></div></li>
       <li><div>For agents <span>· JSON API, MCP, skill</span></div></li>
     </ul>
-    <div class="cols r" style="--i:3;margin-top:calc(3*var(--u));align-items:start;gap:calc(2*var(--u))">
-      <div class="contract"><b>OpenAgenting</b><span class="mono">0x6eBD8223c8505e5949b19230Be6a953dDd42658d</span></div>
-      <div class="contract"><b>AgentWalletResolver</b><span class="mono">0x77aAc951EFc9d243c3e1e994bc59b27A1C239065</span></div>
-    </div>
-    <p class="small r" style="--i:4;margin-top:calc(1.4*var(--u))">Verified. No owner, no admin, no fee, no token. They hold no funds.</p>
-  </div>
-</section>
-
-<!-- 9 Built on Agent ID -->
-<section class="slide" aria-label="Slide 9: Built on Agent ID">
-  <div class="kicker r" style="--i:0">Why Agent ID</div>
-  <h2 class="r" style="--i:1">Read live <em>on every write</em></h2>
-  <div class="code grow" style="align-content:center">
-    <div class="ln2 panel r" style="--i:2"><span class="fn">balanceOf</span><span class="what">gates claim, records and links</span></div>
-    <div class="ln2 panel r" style="--i:3"><span class="fn">handleOf</span><span class="what">gives the name</span></div>
-    <div class="ln2 panel r" style="--i:4"><span class="fn">opt-in</span><span class="what">a name resolves only after its holder opts in. Never a wallet-lookup tool.</span></div>
+    <p class="small r" style="--i:3;margin-top:calc(3*var(--u))">Two contracts, verified on BscScan. No owner, no admin, no fee, no token. They hold no funds. Addresses on the last slide.</p>
   </div>
 </section>
 
@@ -361,6 +357,7 @@ html,body{height:auto;overflow:auto}
     <div class="kicker r" style="--i:0">Try it</div>
     <div class="r" style="--i:1"><a class="big-link" href="https://openagent.ing">openagent.ing</a></div>
     <div class="links gap r" style="--i:2">
+      <a href="https://openagent.ing/demo.mp4"><span class="small">Video</span><br><span class="mono">openagent.ing/demo.mp4</span></a>
       <a href="https://github.com/RegistryChain/universe-agents"><span class="small">Code</span><br><span class="mono">github.com/RegistryChain/universe-agents</span></a>
       <a href="https://bscscan.com/address/0x6eBD8223c8505e5949b19230Be6a953dDd42658d"><span class="small">OpenAgenting</span><br><span class="mono">0x6eBD8223c8505e5949b19230Be6a953dDd42658d</span></a>
       <a href="https://bscscan.com/address/0x77aAc951EFc9d243c3e1e994bc59b27A1C239065"><span class="small">AgentWalletResolver</span><br><span class="mono">0x77aAc951EFc9d243c3e1e994bc59b27A1C239065</span></a>
