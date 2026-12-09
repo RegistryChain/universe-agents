@@ -40,9 +40,20 @@ describe('treasury console rendering', () => {
   it('shows live caps and treasury details while disabling writes before acknowledgement', () => {
     const html = renderToStaticMarkup(<WalletAndLimits {...props} agentWallet={delegate} />)
     expect(html).toContain('30 of 50 USDT spent · 20 left')
+    expect(html).toContain('Open in Safe{Wallet}')
     expect(html).toContain('Pause key'); expect(html).toContain('Revoke key'); expect(html).toContain('Withdraw to my wallet')
     expect(html).toContain('disabled=""')
     expect(html).toContain('value="150"')
+  })
+  it.each(['none', 'unavailable'] as const)('hides the Safe Wallet link when treasury state is %s', (status) => {
+    mock.snapshot!.state = { status, safe: owner }
+    expect(renderToStaticMarkup(<WalletAndLimits {...props} />)).not.toContain('Open in Safe{Wallet}')
+  })
+  it('offers treasury setup from the empty overview status', () => {
+    mock.snapshot!.state = { status: 'none', safe: owner }
+    const html = renderToStaticMarkup(<Overview {...props} />)
+    expect(html).toContain('No treasury yet.')
+    expect(html).toContain('href="/console/341553?tab=wallet">Set up a treasury with spending limits</a>')
   })
   it('directs multiple owners to Safe Wallet and links the four overview cards', () => {
     mock.snapshot!.state = { ...ready, owners: [owner, delegate], threshold: 2 }

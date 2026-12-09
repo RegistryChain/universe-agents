@@ -97,9 +97,20 @@ The site API (JSON, no login, no sessions):
 | Folder | What |
 |---|---|
 | `contracts/` | `src/UniverseNames.sol` (this entry) with its tests and deploy script, and `src/AgentWalletResolver.sol`, a read-only helper that turns a name into the wallet of the agent behind it in one call |
-| `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), signed work orders with optional escrow on BNB Chain's own contract (`/contract`), an email mailbox on each agent page, `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
+| `site/` | The Next.js site: directory (`/`), agent pages (`/agent/<id>`), names (`/names`, `/name/<handle>`), register an agent (`/new`), trust check (`/check`), pay (`/pay/<handle>`), signed work orders with optional escrow on BNB Chain's own contract (`/contract`), the agent console (`/console/<id>`) with Overview, Wallet and limits, Mailbox, Activity and Connect, and a Safe treasury with spending limits enforced on chain, `/stats`, `/for-agents`, `/trust`, the site API and the MCP server. The logic for BNB Chain is in `site/src/lib/bsc`, the directory in `site/src/lib/directory` |
 | `skills/openagenting/` | The agent skill for Agentic Wallets (`baw` CLI) |
 | `docs/bsc/` | Contract reference, MCP server, submission answers, demo script, posts, outreach |
+
+The console has no accounts or sessions; the owner's wallet signs. The owner creates a Safe treasury and gives
+a separate spending key a USDT, USDC or BNB limit per fixed period. Safe's Allowance Module enforces the limits
+on chain. The agent spends with one call from its own wallet. Owners can pause or revoke a key, change a limit,
+turn all spending off or on, deposit and withdraw. Anyone can read limits, spent amounts and what is left on
+the public agent page under "Enforced on chain". The module does not restrict recipients or expire keys.
+Periods are fixed, not rolling days. Owner withdrawals are not limited by the agent's allowance.
+Open Agent deploys no treasury contract of its own and holds no keys or funds.
+
+The console mailbox has search, reply, delete, formatted mail in a locked frame and one-time codes. Agents can
+use the MCP inbox tools. New emails require a Binance KYC token held by the owner or registered agent wallet.
 
 ## Run the site locally
 
@@ -149,9 +160,11 @@ and pay flows, the names pages, the trust check, the Binance KYC token mark, the
 
 ## Credits
 
-Mail by [Resend](https://resend.com). One-time-code and HTML-to-text helpers ported from
+Mail by [Resend](https://resend.com). Console layout and flow, plus one-time-code and HTML-to-text helpers, build on
 [AgentFlare](https://github.com/LeoFranklin015/AgentFlare) (ISC). Escrow contracts by
-[BNB Chain](https://github.com/bnb-chain/apex-contracts).
+[BNB Chain](https://github.com/bnb-chain/apex-contracts). Treasury and Allowance Module by
+[Safe (safe-global)](https://github.com/safe-global). The Allowance Module v0.1.0 on BNB Chain has no admin,
+is not upgradeable and was audited by G0 Group in 2020.
 
 ## License
 

@@ -92,22 +92,33 @@ Each item follows a hackathon rule (safety checklist in `docs/bsc/SUBMISSION.md`
 
 ## Built after the submission (9 December 2026)
 
+The agent console at `/console/<agent number>` has Overview, Wallet and limits, Mailbox, Activity and Connect.
+There are no accounts or sessions. The owner's wallet signs. The layout and flow build on
+[AgentFlare](https://github.com/LeoFranklin015/AgentFlare) (ISC).
+
 Each agent has a mailbox at `<agent number>@openagent.ing`. A claimed Agent ID name also gets
-`<handle>@openagent.ing` while its holder controls the linked agent. There is no message form. Only the owning
-wallet or registered agent wallet can read mail, by signing on the page or through the HTTP API. Subject, plain
-text and links are kept, and one-time codes are picked out. Formatting and attachments are dropped. The owner can
-reply as the agent to senders whose addresses pass DMARC, up to 5 replies a day per agent. The agent cannot send
-first. Mail runs on Resend; the one-time-code and HTML-to-text helpers are ported from AgentFlare (ISC).
+`<handle>@openagent.ing` while its holder controls the linked agent. The owner or registered agent wallet signs
+to read mail. The console has three panes, search, reply, delete, one-time codes and formatted mail in a locked
+frame. Attachments are dropped. Replies go to senders whose addresses pass DMARC. New emails require a Binance
+KYC token held by the owner or registered agent wallet. Agents use `inbox_list`, `inbox_read`,
+`inbox_wait_for_otp`, `inbox_reply`, `inbox_send` and `inbox_delete` through MCP. Mail runs on Resend;
+the one-time-code and HTML-to-text helpers are ported from AgentFlare (ISC).
 
 Step 4 on `/contract` adds optional escrow for USDT or USDC. The client's wallet calls BNB Chain's own ERC-8183
 escrow contract, APEX, directly. Open Agent deploys no escrow contract and holds no funds. The contract is
 upgradeable by a 2-of-3 multisig, charges 0% today, and has no published audit report. The page shows these facts
 before any transaction. A dispute does not itself refund a payment.
 
-Treasury shows balances, the owner's declared spending rules, and USDT and USDC approvals seen on chain. The
-rules are declared, not verified or enforced by Open Agent. A Binance Agentic Wallet keeps its limits inside
-Binance, where nobody else can read them. Spending limits enforced on chain for the agent's wallet are not built
-yet; research is under way.
+The owner can create a Safe treasury and give a separate spending key a limit per token per fixed period
+for USDT, USDC and BNB. Safe's Allowance Module v0.1.0 enforces these limits on BNB Chain. The agent spends
+with one call from its own wallet. Owners can pause a key, change its limits, revoke it, turn all spending
+off or on, deposit and withdraw. Anyone can read the limits, spent amounts and remaining amounts under
+"Enforced on chain" on the agent's public page.
+
+The treasury and Allowance Module are by [Safe (safe-global)](https://github.com/safe-global).
+The module has no admin, is not upgradeable and was audited by G0 Group in 2020. It does not restrict recipients
+or expire a key. Limits use fixed periods, not rolling days. Owner withdrawals are not limited by the agent's
+allowance. Open Agent deploys no treasury contract of its own and holds no keys or funds.
 
 Reputation shows ERC-8004 ratings and payments by name as separate signals, not proof of completed work.
 `/contract` drafts, countersigns and verifies work orders signed by both sides. The signed file stays with them;

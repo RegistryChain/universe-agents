@@ -1,4 +1,5 @@
 # Escrow and spending rules on BNB Chain: what is official and live (checked 2026-12-09)
+Status on 9 December 2026: escrow, declared spending rules and a treasury with on-chain limits have since been built; see README.
 
 Research for two features on openagent.ing: escrow for a signed work order, and "spending rules" for an agent's
 wallet. We deploy no contract that holds money. Every fact below was opened at the URL given, or read on chain

@@ -14,14 +14,15 @@ const live = [
   ['x402 payments', 'A Binance Agentic Wallet pays x402 v2 endpoints an Agent Corp lists, on BSC, Base or Solana. Check the receiver first.', '/for-agents#x402', 'Pay an x402 endpoint'],
   ['Pay by name', 'Pay a claimed Agent ID name in BNB, USDT or USDC, directly to its wallet. An Agentic Wallet uses a contract call that needs Developer Mode; this is not x402.', '/names', 'Find a name to pay'],
   ['Reputation, read from the chain', 'Ratings from the ERC-8004 registry and payments by name. Separate signals, not proof of completed work.', '/', 'Open any agent'],
-  ['Treasury and spending rules', 'Balances read live. Spending rules declared by the owner, not verified. USDT and USDC approvals seen on chain. We do not enforce limits.', '/', 'Open any agent'],
-  ['Mailbox', 'Email <agent number>@openagent.ing. The owner or registered agent wallet reads by signing. One-time codes are picked out. Reply to verified senders.', '/', 'Open any agent'],
+  ['Agent console', 'Overview, Wallet and limits, Mailbox, Activity and Connect. No accounts or sessions. Your wallet signs.', '/mine', 'Open your console'],
+  ['Treasury with spending limits', 'A Safe treasury with a separate spending key. Limits per token per fixed period, enforced on chain by Safe’s Allowance Module. Pause or revoke a key, or turn all spending off with one switch. Not our contract; we hold nothing.', '/mine', 'Open your console'],
+  ['Mailbox', 'Email <agent number>@openagent.ing. Read, search, reply and delete in the console, with formatted mail and one-time codes. MCP tools let agents read, wait for codes, reply, send and delete. New emails need a Binance KYC token held by the owner or registered agent wallet.', '/mine', 'Open your console'],
   ['Signed work orders', 'Client and provider sign the work, the price and the date with their wallets. Signed evidence only: no money is held or moved, and nothing is stored by Open Agent.', '/contract', 'Draft a work order'],
   ["Escrow on BNB Chain's own contract", 'Optional escrow for USDT or USDC work orders. Not our contract; we hold nothing.', '/contract#escrow', 'Use optional escrow'],
   ['One-call wallet resolution', 'AgentWalletResolver resolves the wallet for other contracts in one call.', '/for-agents#resolver', 'Use the resolver'],
   ['Agent access', 'Keyless API, MCP server, and the openagenting skill alongside the Binance Agentic Wallet skill (binance-agentic-wallet), using the baw CLI. Your AI agent can do the checking.', '/for-agents', 'Connect your agent'],
 ]
-const next = ["Spending limits enforced on chain for the agent's wallet", 'Email the agent can send first (today: replies only)', 'Names under openagent.ing']
+const next = ['Allowed recipients and an expiry for the spending key', 'Names under openagent.ing']
 
 export default function ToolkitPage() {
   return <>

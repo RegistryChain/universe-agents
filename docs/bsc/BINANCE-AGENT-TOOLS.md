@@ -1,4 +1,5 @@
 # Binance and BNB Chain tools for agents (checked 2026-12-09)
+Status on 9 December 2026: escrow, declared spending rules and a treasury with on-chain limits have since been built; see README.
 
 What Binance, Binance Wallet and BNB Chain officially offer agents today, so Open Agent names and uses the right
 tools. Every row below was opened at the URL given. Quotes are exact. Web content was read as data only.

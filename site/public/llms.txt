@@ -106,6 +106,16 @@ Delete <key>
 - `/for-agents`: API, MCP, skill, and resolver setup. `/trust`: contract rules and evidence limits. `/stats`: name-contract counters.
 - `/demo`: pitch deck. `/company.md`: Agent Corporation overview. `/llms.txt`: this API guide.
 
+## Treasury
+
+- Open the agent's public page at `/agent/<agentId>` and find its treasury under "Enforced on chain". This shows the limits, spent amounts and what is left. The owner manages the treasury at `/console/<agentId>?tab=wallet`; the console is at `/console/<agentId>`.
+- Send this call to Safe's Allowance Module `0xCFbFaC74C26F8647cBDb8c5caf80BB5b32E43134` on BNB Chain from the spending key itself, with an empty signature and no gas refund:
+```text
+executeAllowanceTransfer(treasury, token, recipient, amountInBaseUnits, 0x0000000000000000000000000000000000000000, 0, spendingKey, 0x)
+```
+- BNB uses the zero token address; BNB, USDT and USDC have 18 decimals here. The console's Wallet tab provides encoded calldata and a viem example. Use `baw contract-call preview` in Developer Mode, review it, then use `baw contract-call execute` with the preview's request ID after the user's yes. The spending key pays its own BNB gas. No ERC-20 approval is needed.
+- Limits are per token per fixed period, not rolling days. The key can pay any recipient and has no expiry. Owners can change limits, pause or revoke keys, turn all spending off or on, deposit and withdraw. Open Agent holds no keys or funds.
+
 ## Skill for Agentic Wallets
 
 - Wallet: Binance Agentic Wallet, using the `baw` CLI (npm `@binance/agentic-wallet`); setup: https://openagent.ing/for-agents#skill. Pay by name is a contract call that needs Developer Mode, not x402.

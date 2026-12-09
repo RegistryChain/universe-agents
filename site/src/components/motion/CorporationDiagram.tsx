@@ -8,7 +8,7 @@ const parts = [
   ['03', 'People and capacity', 'Who stands behind it, and the role each person plays.', '◎'],
   ['04', 'KYA', 'Know your agent: check the owner’s identity evidence.', '✓'],
   ['05', 'Wallet and payments', 'A wallet to do business. A name to get paid by.', '↗'],
-  ['06', 'Reputation and treasury', 'Ratings and payments read from the chain. Balances read live.', '★'],
+  ['06', 'Treasury and limits', 'Spending limits enforced on chain. Reputation read from the chain.', '★'],
   ['07', 'Mailbox', 'Its own email address. Only the owning wallet opens it.', '✉'],
   ['08', 'Work orders and escrow', "Signed by both sides. Optional escrow on BNB Chain's own contract.", '✎'],
 ]
