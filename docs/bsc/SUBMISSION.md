@@ -107,7 +107,13 @@ including us, can claim a page for another wallet, change its records or links, 
 
 ## Demo video
 
-**OWNER:** link after recording (script: `docs/bsc/DEMO.md`).
+https://universe-names.vercel.app/demo.mp4
+
+A 31-second walkthrough of the live site: the directory, search, an agent's page, the names, a name's claim page,
+the trust check, agent registration and the KYC mark, ending on the two contract addresses. Recorded from the live
+site on 2026-12-09.
+
+**OWNER:** if you record a spoken walkthrough instead, the script is in `docs/bsc/DEMO.md`; replace this link.
 
 ## Reward receiving address
 
