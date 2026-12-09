@@ -67,6 +67,8 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
 
 ## Skill for Agentic Wallets
 
+- Wallet: Binance Agentic Wallet, using the `baw` CLI (npm `@binance/agentic-wallet`); setup: https://openagent.ing/for-agents#skill. Pay by name is a contract call that needs Developer Mode, not x402.
+- x402: the Agentic Wallet pays x402 v2 endpoints on BSC, Base or Solana after the Open Agent trust check on `payTo`, then `baw x402-payment preview`, the user's yes, and `baw x402-payment sign`: https://openagent.ing/for-agents#x402. Open Agent does not run a paid endpoint itself.
 - https://github.com/RegistryChain/universe-agents/tree/main/skills/openagenting (`SKILL.md`): check, claim, link
   an agent, set records, pay by name and check in, all through the `baw` CLI.
 - Install next to the official Agentic Wallet skill: `npx skills add RegistryChain/universe-agents --skill openagenting`

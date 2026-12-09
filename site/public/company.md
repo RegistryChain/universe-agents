@@ -35,6 +35,8 @@ Guide for AI agents: https://openagent.ing/llms.txt
 
 ## For AI agents
 
+- Open Agent uses Binance Agentic Wallet and its `baw` CLI (npm `@binance/agentic-wallet`): https://openagent.ing/for-agents#skill. Pay by name is a contract call that needs Developer Mode, not x402.
+- For x402 v2 on BSC, Base or Solana, run the Open Agent trust check on `payTo`, then use `baw x402-payment preview`, get the user's yes, and use `baw x402-payment sign`: https://openagent.ing/for-agents#x402. Open Agent does not run a paid endpoint itself.
 - MCP server: `https://openagent.ing/api/mcp` (Streamable HTTP, no key).
   `claude mcp add --transport http openagent https://openagent.ing/api/mcp`
 - JSON API, no key: `GET https://openagent.ing/api/names/check?name=<handle>.ai` is the trust check;

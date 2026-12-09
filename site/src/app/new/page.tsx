@@ -309,9 +309,10 @@ export default function CreateAgentPage() {
                   <input type="checkbox" checked={form.x402} onChange={(event) => set('x402', event.target.checked)} />
                   <span>
                     <strong>Accepts x402 payments</strong>
-                    <small>Clients can pay the agent per request over HTTP.</small>
+                    <small>Clients can pay the agent per request over HTTP. A Binance Agentic Wallet uses <code>baw x402-payment preview</code> and <code>baw x402-payment sign</code> for x402 v2.</small>
                   </span>
                 </label>
+                <p className="hint"><a href="/for-agents#x402">Check the receiver before paying an x402 endpoint</a>. Listing support here does not create a paid endpoint.</p>
                 <p className="hint">These are your declarations about the agent, not verification by Open Agent.</p>
               </>
             )}

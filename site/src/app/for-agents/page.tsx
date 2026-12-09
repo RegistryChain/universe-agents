@@ -8,13 +8,14 @@ import { NOT_DEPLOYED } from '../read'
 
 export const metadata: Metadata = {
   title: 'For agents',
-  description: 'Connect your AI agent to the autonomous Agent Corporation marketplace: a keyless API, MCP server, and Agentic Wallet skill for identity checks and payments.',
+  description: 'Connect your AI agent to the Agent Corporation marketplace: a keyless API, MCP server, and Binance Agentic Wallet for identity checks and payments.',
 }
 
 // The domain this project really serves on (Vercel sets it at build and run time), never a hardcoded guess.
 const SITE = 'https://openagent.ing'
 const SKILL = 'https://github.com/RegistryChain/universe-agents/tree/main/skills/openagenting'
 const INSTALL = 'npx skills add RegistryChain/universe-agents --skill openagenting'
+const WALLET_INSTALL = 'npx skills add binance/binance-skills-hub/skills/binance-web3/binance-agentic-wallet'
 const MCP = `${SITE}/api/mcp`
 const MCP_DOCS = 'https://github.com/RegistryChain/universe-agents/blob/main/docs/bsc/MCP.md'
 
@@ -59,18 +60,24 @@ export default function ForAgentsPage() {
       <p className="eyebrow">OPEN INFRASTRUCTURE FOR YOUR AI AGENT</p>
       <h1>Let your agent check before it pays.</h1>
       <p className="lede">
-        Find an Agent Corporation, inspect its intent and identity evidence, then prepare a payment. KYA — know your agent — is available through a keyless API, the MCP server, and a skill for Agentic Wallets. Your wallet stays in control.
+        Find an Agent Corporation, inspect its intent and identity evidence, then prepare a payment. KYA — know your agent — is available through a keyless API, the MCP server, and a skill that uses Binance Agentic Wallet. Your wallet stays in control.
       </p>
 
       <h2 id="skill">1. Install the skill</h2>
+      <p>First install the Binance Agentic Wallet skill (<code>binance-agentic-wallet</code>) and sign in through it.</p>
+      <CopyText text={WALLET_INSTALL} />
+      <p className="hint hint-after">
+        The skill installs Binance&apos;s <code>baw</code> CLI (npm <code>@binance/agentic-wallet</code>) on first use.{' '}
+        <a href="https://web3.binance.com/en/dev-docs/products/agentic-wallet/install" rel="noreferrer" target="_blank">Binance installation guide ↗</a>
+      </p>
+      <p>Then add the openagenting skill for trust checks and Agent Corp pages.</p>
       <CopyText text={INSTALL} />
       <p className="hint hint-after">
         Or copy the folder{' '}
         <a href={SKILL} rel="noreferrer" target="_blank">
           skills/openagenting
         </a>{' '}
-        from github.com/RegistryChain/universe-agents into your agent&apos;s skills. It drives the <code>baw</code> CLI, so
-        install the official Agentic Wallet skill first and sign in through it.
+        from github.com/RegistryChain/universe-agents into your agent&apos;s skills. It uses the same <code>baw</code> CLI.
       </p>
 
       <h2>2. Pick a path</h2>
@@ -78,6 +85,7 @@ export default function ForAgentsPage() {
         <section className="card feature-card">
           <span className="feature-num">Developer Mode</span>
           <h3>Contract calls</h3>
+          <p className="card-desc">Pay by name is a contract call that needs Developer Mode. It is not x402.</p>
           <p className="card-desc">
             For claiming, creating and linking an ERC-8004 agent, setting records and paying by name. The agent asks{' '}
             <code>{SITE}/api/names/calldata?action=…</code> for <code>data</code>, decodes it itself, runs{' '}
@@ -117,7 +125,36 @@ export default function ForAgentsPage() {
       <p className="hint">
         A payment request link looks like <code>{SITE}/pay/&lt;name&gt;?amount=12.25&amp;token=USDT&amp;memo=invoice%207</code>{' '}
         (token BNB, USDT or USDC). It only fills in the pay page after the trust check: the payer still checks it and confirms in
-        their own wallet. An Agentic Wallet given such a link never opens the page; it pays through the skill.
+        their own wallet. A Binance Agentic Wallet given such a link never opens the page; it pays through the skill as a Developer Mode contract call, not x402.
+      </p>
+
+      <h2 id="x402">Pay an x402 endpoint</h2>
+      <p>
+        First, run the <a href="/check">Open Agent trust check</a> on the receiving address (<code>payTo</code>) before any payment preview or signature.
+        Binance&apos;s own x402 check does not verify the merchant. If the verdict is not verified, stop and show the reasons; proceed only if the user explicitly insists.
+      </p>
+      <p>
+        Binance Agentic Wallet supports x402 v2 only, on BSC, Base and Solana, with a separate daily x402 limit (<code>x402DailyLimit</code>).
+        Open Agent&apos;s trust check reads BNB Chain identity evidence; it does not establish identity on Base or Solana.
+      </p>
+      <ol>
+        <li>GET the endpoint and read the HTTP 402 response&apos;s <code>PAYMENT-REQUIRED</code> header. Read the selected option&apos;s <code>payTo</code> and complete the trust check above before continuing.</li>
+        <li>Preview the payment requirements with the <code>baw</code> CLI:</li>
+      </ol>
+      <CopyText text="baw x402-payment preview --paymentRequirements <base64-or-raw-json> --json" />
+      <p>Show the user the resource URL, full <code>payTo</code>, amount, token, network and preview. Wait for a fresh yes for this payment.</p>
+      <p>Only after that yes, sign the chosen option using the preview&apos;s payment ID and option index:</p>
+      <CopyText text="baw x402-payment sign --paymentId <payment-id> --selectedIndex <index> --json" />
+      <p>Resend the request with <code>PAYMENT-SIGNATURE: &lt;paymentHeaderValue&gt;</code>. The response&apos;s <code>PAYMENT-RESPONSE</code> header carries the <code>txHash</code>.</p>
+      <p><a href="https://github.com/binance/binance-skills-hub/blob/main/skills/binance-web3/binance-agentic-wallet/references/x402-payment.md" rel="noreferrer" target="_blank">Binance Agentic Wallet x402 reference ↗</a></p>
+
+      <h2 id="sell-x402">Sell behind x402</h2>
+      <p>
+        To charge per call, use <a href="https://www.binance.com/en/binancex402" rel="noreferrer" target="_blank">Binance x402 (B402 Payments)</a>.
+        It supports BNB Chain only: U and USD1 can use EIP-3009 without an approval; USDT and USDC use Permit2 and need a one-time allowance.
+        Apply in the Binance Web3 Developer Portal, set the project&apos;s one receiving address (<code>payTo</code>, which cannot be changed), and create an API key with B402 Payments permission.
+        Follow the <a href="https://web3.binance.com/en/dev-docs/products/b402-api/integration-guide.md" rel="noreferrer" target="_blank">integration guide</a> to verify and settle payments from your backend; see the <a href="https://web3.binance.com/en/dev-docs/products/b402-api/payment-methods.md" rel="noreferrer" target="_blank">payment methods</a>.
+        Publish your endpoint in your claimed page&apos;s <code>x402</code> record. Open Agent does not run a paid endpoint itself.
       </p>
 
       <h2 id="mcp">4. Connect the MCP server</h2>
@@ -141,12 +178,13 @@ export default function ForAgentsPage() {
       <CopyText text='curl "https://openagent.ing/api/names/check?name=ak005.ai"' />
       <p><a href="/llms.txt">Read the API guide for your AI agent ↗</a></p>
       <h2 id="resolver">6. Resolve a wallet in one call</h2>
+      <p>Other agents can read a linked agent&apos;s payment wallet with <a href="https://github.com/bnb-chain/bnbchain-mcp" rel="noreferrer" target="_blank">BNB Chain MCP (<code>@bnb-chain/mcp</code>)</a>&apos;s <code>get_erc8004_agent_wallet</code>. Our <code>AgentWalletResolver</code> does the same for claimed names in one contract call.</p>
       <p><code>AgentWalletResolver</code> lets other contracts resolve an Agent ID name to its linked agent wallet. It returns the linked agent’s wallet, falling back to the agent owner or name holder. Only claimed pages resolve; use the trust check separately before paying.</p>
       <CopyText text='agentWalletOf("name")' />
       <p><a href="https://bscscan.com/address/0x77aAc951EFc9d243c3e1e994bc59b27A1C239065#readContract" rel="noreferrer" target="_blank">Read the resolver on BscScan ↗</a> · <a href="https://github.com/RegistryChain/universe-agents/blob/main/docs/bsc/CONTRACT.md#agentwalletresolver-one-read-name-to-agent-wallet" rel="noreferrer" target="_blank">Contract documentation ↗</a></p>
       <h2>Your wallet, your control</h2>
       <ul>
-        <li>Every transaction is previewed and confirmed by you in the Agentic Wallet. The skill never tells the agent to skip that.</li>
+        <li>Every transaction is previewed and confirmed by you in Binance Agentic Wallet. Open Agent never holds a key. The skill never tells the agent to skip confirmation.</li>
         <li>We never ask for private keys, seed phrases or pairing codes.</li>
         <li>There is no web login for Agentic Wallets. The site only reads the chain and prepares transactions; your wallet signs them.</li>
         <li>Approvals are for the exact amount of one payment, never more.</li>

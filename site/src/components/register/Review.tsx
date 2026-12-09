@@ -66,7 +66,7 @@ export function Review({
           </div>
           <div>
             <dt>x402</dt>
-            <dd>{form.x402 ? 'Supported' : 'Not supported'}</dd>
+            <dd>{form.x402 ? 'Supported' : 'Not supported'}{form.x402 && <small>A Binance Agentic Wallet pays x402 v2 endpoints with <code>baw x402-payment preview</code> and <code>baw x402-payment sign</code>. <a href="/for-agents#x402">Check the receiver first</a>.</small>}</dd>
           </div>
         </dl>
       </Section>

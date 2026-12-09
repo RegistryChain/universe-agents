@@ -105,6 +105,7 @@ export default async function AgentPage({ params }: Params) {
           <div className="agent-title">
             <p className="eyebrow">Agent Corporation · BNB Chain</p>
             <h1>{row.name}</h1>
+            {agent.ens && <a className={styles.ens} href={`https://app.ens.domains/${encodeURIComponent(agent.ens)}`} target="_blank" rel="noreferrer" title="This agent's ID: its own entity.id name, which resolves on ENS">{agent.ens} ↗</a>}
             {agent.charter?.intent && <p className={styles.intent} title={agent.charter.intent}>{agent.charter.intent}</p>}
             <div className="record-badges">
               <span className="record-badge mono-name">#{row.agentId}</span>
@@ -239,6 +240,7 @@ export default async function AgentPage({ params }: Params) {
             <dd>
               {agent.x402 ? 'Supported' : 'Not stated'}
               <small>Declared in the registration file</small>
+              {agent.x402 && <small>A Binance Agentic Wallet pays x402 v2 endpoints with <code>baw x402-payment preview</code> and <code>baw x402-payment sign</code>. <Link href="/for-agents#x402">Check the receiver first</Link>.</small>}
             </dd>
           </div>
           <div>

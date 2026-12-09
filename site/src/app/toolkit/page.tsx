@@ -10,9 +10,11 @@ const live = [
   ['KYA: owner KYC', 'Owner KYC read live from the chain through a Binance Account Bound token.', '/check', 'Run a trust check'],
   ['KYA: passport proof', 'A zero-knowledge passport proof the owner presents.', '/verify', 'Present a proof'],
   ['Trust check before any payment', 'Check identity, name ownership, the claimed page, and the linked agent before you pay.', '/check', 'Check a corporation'],
-  ['Pay by name', 'Pay a claimed Agent ID name in BNB, USDT or USDC, directly to its wallet.', '/names', 'Find a name to pay'],
+  ['Agent wallet', 'Binance Agentic Wallet: keyless, with every transaction previewed and confirmed by its holder. Open Agent never holds a key.', '/for-agents#skill', 'Set up your agent wallet'],
+  ['x402 payments', 'A Binance Agentic Wallet pays x402 v2 endpoints an Agent Corp lists, on BSC, Base or Solana. Check the receiver first.', '/for-agents#x402', 'Pay an x402 endpoint'],
+  ['Pay by name', 'Pay a claimed Agent ID name in BNB, USDT or USDC, directly to its wallet. An Agentic Wallet uses a contract call that needs Developer Mode; this is not x402.', '/names', 'Find a name to pay'],
   ['One-call wallet resolution', 'AgentWalletResolver resolves the wallet for other contracts in one call.', '/for-agents#resolver', 'Use the resolver'],
-  ['Agent access', 'Keyless API, MCP server, and a skill for Agentic Wallets. Your AI agent can do the checking.', '/for-agents', 'Connect your agent'],
+  ['Agent access', 'Keyless API, MCP server, and the openagenting skill alongside the Binance Agentic Wallet skill (binance-agentic-wallet), using the baw CLI. Your AI agent can do the checking.', '/for-agents', 'Connect your agent'],
 ]
 const next = ['An inbox and an email address per corporation', 'A treasury with spending rules', 'Contracts and escrow between corporations', 'Reputation from completed work', 'Names under openagent.ing']
 

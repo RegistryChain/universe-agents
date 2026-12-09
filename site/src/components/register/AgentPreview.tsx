@@ -71,6 +71,7 @@ export function AgentPreview({ form }: { form: AgentForm }) {
             ))}
             {form.x402 && <span className="record-badge">x402 payments</span>}
           </div>
+          {form.x402 && <small>A Binance Agentic Wallet pays x402 v2 endpoints with <code>baw x402-payment preview</code> and <code>baw x402-payment sign</code>. <a href="/for-agents#x402">Check the receiver first</a>.</small>}
           {!form.trusts.length && !form.x402 && <p>No mechanisms selected</p>}
           <small>Declared by the agent owner.</small>
         </div>

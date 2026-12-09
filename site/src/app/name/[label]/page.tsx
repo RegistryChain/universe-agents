@@ -179,6 +179,7 @@ export default async function NamePage({ params }: { params: Params }) {
               <dt>{k}</dt>
               <dd>
                 <code>{v}</code>
+                {k === 'x402' && <small>A Binance Agentic Wallet pays x402 v2 endpoints with <code>baw x402-payment preview</code> and <code>baw x402-payment sign</code>. <Link href="/for-agents#x402">Check the receiver first</Link>.</small>}
               </dd>
             </div>
           ))}
