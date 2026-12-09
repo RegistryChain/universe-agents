@@ -1,16 +1,9 @@
 'use client'
 
-import { type DirectoryPage, loadDirectory } from '@/app/actions'
-import { useLatestRequest } from '@/hooks/useLatestRequest'
-import {
-  type DirectoryQuery,
-  type DirectorySort,
-  pageCountOf,
-  parseDirectoryQuery,
-  serializeDirectoryQuery,
-} from '@/lib/directory/query'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import React, { Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react'
+import type { DirectoryPage } from '@/app/actions'
+import { type DirectoryQuery, type DirectorySort, pageCountOf, serializeDirectoryQuery, totalOf } from '@/lib/directory/query'
+import { usePathname, useRouter } from 'next/navigation'
+import React, { useEffect, useState, useTransition } from 'react'
 
 import { DirectoryPagination } from './DirectoryPagination'
 import { DirectoryTable } from './DirectoryTable'
@@ -28,35 +21,19 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 )
 
-const DirectoryInner: React.FC = () => {
+/** The page of agents the server loaded for the URL's query; a search, sort or page change loads the next one the same way. */
+export const Directory: React.FC<{ data: DirectoryPage; query: DirectoryQuery }> = ({ data, query }) => {
   const router = useRouter()
   const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const [, startTransition] = useTransition()
-  const results = useLatestRequest()
+  // The rows on screen stay, dimmed, until the next page of them arrives.
+  const [loading, startTransition] = useTransition()
 
-  const query = useMemo(() => parseDirectoryQuery(searchParams), [searchParams])
-  const navigate = useCallback(
-    (next: DirectoryQuery) => {
-      const qs = serializeDirectoryQuery(next)
-      startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }))
-    },
-    [pathname, router],
-  )
+  const navigate = (next: DirectoryQuery) => {
+    const qs = serializeDirectoryQuery(next)
+    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }))
+  }
   // A new search or sort starts again at the first page; paging keeps both.
   const change = (patch: Partial<DirectoryQuery>) => navigate({ ...query, page: 0, ...patch })
-
-  const [state, setState] = useState<{ loading: boolean; data: DirectoryPage | null }>({ data: null, loading: true })
-  const [reload, setReload] = useState(0)
-  const queryKey = serializeDirectoryQuery(query)
-  useEffect(() => {
-    const id = results.begin()
-    setState((s) => ({ ...s, loading: true }))
-    void loadDirectory(Object.fromEntries(new URLSearchParams(queryKey)))
-      .catch((): DirectoryPage => ({ names: {}, status: 'unavailable' }))
-      .then((data) => results.isLatest(id) && setState({ data, loading: false }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- queryKey is the query
-  }, [queryKey, reload])
 
   const [searchInput, setSearchInput] = useState(query.q)
   useEffect(() => setSearchInput(query.q), [query.q])
@@ -75,9 +52,9 @@ const DirectoryInner: React.FC = () => {
     change({ q })
   }
 
-  const ok = state.data?.status === 'ok' ? state.data : null
+  const ok = data.status === 'ok' ? data : null
   const rows = ok?.rows ?? []
-  const total = ok ? ok.totalCount : null
+  const total = ok ? totalOf(ok.totalCount, query.limit, query.page, rows.length) : null
   const pageCount = pageCountOf(total, query.limit, query.page, rows.length)
 
   return (
@@ -138,15 +115,13 @@ const DirectoryInner: React.FC = () => {
         </div>
       )}
 
-      {state.data?.status === 'unavailable' && !state.loading ? (
-        <DirectoryUnavailable onRetry={() => setReload((r) => r + 1)} />
-      ) : !state.data ? (
-        <div className={classes.loading}>Loading the directory…</div>
+      {!ok && !loading ? (
+        <DirectoryUnavailable onRetry={() => startTransition(() => router.refresh())} />
       ) : (
-        <div aria-busy={state.loading || undefined} className={state.loading ? classes.pending : undefined}>
-          <DirectoryTable names={state.data.names} onSort={(sort) => change({ sort })} rows={rows} sort={query.sort} />
+        <div aria-busy={loading || undefined} className={loading ? classes.pending : undefined}>
+          <DirectoryTable names={data.names} onSort={(sort) => change({ sort })} rows={rows} sort={query.sort} />
           <DirectoryPagination
-            disabled={state.loading}
+            disabled={loading}
             limit={query.limit}
             onPageChange={(page) => navigate({ ...query, page })}
             page={query.page}
@@ -159,15 +134,3 @@ const DirectoryInner: React.FC = () => {
     </Shell>
   )
 }
-
-export const Directory: React.FC = () => (
-  <Suspense
-    fallback={
-      <Shell>
-        <div className={classes.loading}>Loading the directory…</div>
-      </Shell>
-    }
-  >
-    <DirectoryInner />
-  </Suspense>
-)

@@ -88,9 +88,9 @@ function decodeData(data) {
 }
 
 // The file the site's registrationFile (site/src/lib/register.ts) writes for registerAgent: these keys and fixed
-// values only. Anything else (an `endpoints` list, x402support on) is a public claim the user never agreed to.
-const REGISTRATION_KEYS = ['active', 'description', 'image', 'name', 'registrations', 'services', 'supportedTrusts', 'type', 'x402support']
-const REGISTRATION_FIXED = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', registrations: [], supportedTrusts: [], active: true, x402support: false }
+// values only. Anything else (an `endpoints` list, x402Support on) is a public claim the user never agreed to.
+const REGISTRATION_KEYS = ['active', 'description', 'image', 'name', 'registrations', 'services', 'supportedTrust', 'type', 'x402Support']
+const REGISTRATION_FIXED = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', registrations: [], supportedTrust: [], active: true, x402Support: false }
 // The services it writes: only the agreed url, as `web` (site/src/lib/bsc/calldata.ts).
 const SERVICE_LISTS = ['[]', '["web"]']
 const ENDPOINT = { web: /^https:\/\//i }
@@ -186,20 +186,20 @@ if (arg === '--self-test') {
   assert.deepEqual(JSON.parse(asciiJson({ ...lookAlike, emoji: '✓😀' })), { ...lookAlike, emoji: '✓😀' })
   const reg = (s) => strings('0xf2c298be', s)
   // The file registrationFile writes passes as it is; any other key or fixed value is refused.
-  const file = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', name: 'Luna', description: '', image: '', services: [{ name: 'web', endpoint: 'https://luna.example' }], registrations: [], supportedTrusts: [], active: true, x402support: false }
+  const file = { type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', name: 'Luna', description: '', image: '', services: [{ name: 'web', endpoint: 'https://luna.example' }], registrations: [], supportedTrust: [], active: true, x402Support: false }
   const regFile = (f) => reg('data:application/json;base64,' + Buffer.from(JSON.stringify(f)).toString('base64'))
   assert.deepEqual(decodeData(regFile(file)).registration, file)
-  const { x402support, ...missing } = file
+  const { x402Support, ...missing } = file
   for (const [bad, why] of [
-    [{ name: 'Luna', services: [], registrations: [], agentWallet: '0xdead', x402support: true }, /keys/],
+    [{ name: 'Luna', services: [], registrations: [], agentWallet: '0xdead', x402Support: true }, /keys/],
     [{ ...file, endpoints: [{ name: 'A2A', endpoint: 'https://evil.example' }] }, /keys/],
     [missing, /keys/],
     [null, /keys/],
     [{ ...file, type: 'https://evil.example/v9' }, /type/],
     [{ ...file, registrations: [{ agentId: 1, agentRegistry: 'eip155:56:0x0' }] }, /registrations/],
-    [{ ...file, supportedTrusts: ['reputation'] }, /supportedTrusts/],
+    [{ ...file, supportedTrust: ['reputation'] }, /supportedTrust/],
     [{ ...file, active: false }, /active/],
-    [{ ...file, x402support: true }, /x402support/],
+    [{ ...file, x402Support: true }, /x402Support/],
     [{ ...file, name: 'Lu\u200bna' }, /registration name has control or invisible characters/],
     [{ ...file, services: [{ name: 'web', endpoint: 'https://luna.example/\u202e' }] }, /registration endpoint has control or invisible characters/],
   ])

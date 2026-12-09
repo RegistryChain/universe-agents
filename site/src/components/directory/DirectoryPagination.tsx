@@ -70,9 +70,12 @@ export const DirectoryPagination: React.FC<DirectoryPaginationProps> = ({
           <button aria-label="Next page" disabled={disabled || current === pageCount} onClick={() => go(current + 1)} type="button">
             ›
           </button>
-          <button aria-label="Last page" disabled={disabled || current === pageCount} onClick={() => go(pageCount)} type="button">
-            »
-          </button>
+          {/* Without a total the last page is not known. */}
+          {totalCount !== null && (
+            <button aria-label="Last page" disabled={disabled || current === pageCount} onClick={() => go(pageCount)} type="button">
+              »
+            </button>
+          )}
         </nav>
       )}
       {pageCount > 2 && (

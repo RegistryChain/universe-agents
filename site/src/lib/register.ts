@@ -190,9 +190,9 @@ export function registrationFile(form: AgentForm, ens?: { name: string; agentId:
     image: t(form.image),
     services,
     registrations,
-    supportedTrusts: TRUSTS.map((x) => x.type).filter((x) => form.trusts.includes(x)),
+    supportedTrust: TRUSTS.map((x) => x.type).filter((x) => form.trusts.includes(x)),
     active: true,
-    x402support: form.x402,
+    x402Support: form.x402,
   }
 }
 

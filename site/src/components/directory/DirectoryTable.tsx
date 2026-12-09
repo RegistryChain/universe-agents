@@ -73,6 +73,7 @@ export const DirectoryTable: React.FC<{
             </tr>
           ) : (
             rows.map((row) => {
+              // No prefetch on row links: 25 rows would fetch 50 pages on every view.
               const href = `/agent/${row.agentId}`
               // Prefer a claimed name even when the other wallet holds an unclaimed Agent ID.
               const { holder } = preferredHolder(names, row.owner, row.agentWallet)
@@ -82,7 +83,7 @@ export const DirectoryTable: React.FC<{
                     <div className={classes.nm}>
                       <RowAvatar row={row} />
                       <div className={classes.nmText}>
-                        <Link className={classes.nmName} href={href}>
+                        <Link className={classes.nmName} href={href} prefetch={false}>
                           {row.name}
                         </Link>
                         <span className={classes.mono}>#{row.agentId}</span>
@@ -91,11 +92,11 @@ export const DirectoryTable: React.FC<{
                   </td>
                   <td className={classes.nowrap}>
                     {holder?.handle ? (
-                      <Link className={`${classes.badge} ${classes.kind_agent}`} href={`/name/${holder.handle}`}>
+                      <Link className={`${classes.badge} ${classes.kind_agent}`} href={`/name/${holder.handle}`} prefetch={false}>
                         {holder.handle}.ai
                       </Link>
                     ) : (
-                      <Link className={classes.muted} href={`${href}#claim`}>
+                      <Link className={classes.muted} href={`${href}#claim`} prefetch={false}>
                         {holder ? 'Holds an Agent ID · Claim' : 'Claim'}
                       </Link>
                     )}

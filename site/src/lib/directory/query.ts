@@ -102,6 +102,11 @@ export function buildPipeline(query: DirectoryQuery, fields: string[]): Record<s
   return [{ $search: { index: 'default', compound: searchCompound(q) } }, { $limit: SEARCH_SCAN }, match, ...page]
 }
 
+/** The number of agents to show: a first page that is not full is the whole result, even when the search did not count it. */
+export function totalOf(total: null | number, limit: number, page: number, rowsOnPage: number): null | number {
+  return total ?? (page === 0 && rowsOnPage < limit ? rowsOnPage : null)
+}
+
 /** Pages the pager offers, never past MAX_PAGE_INDEX; an unknown total opens the next page while this one is full. */
 export function pageCountOf(total: null | number, limit: number, page: number, rowsOnPage: number): number {
   const known = total === null ? (rowsOnPage === limit ? page + 2 : page + 1) : Math.ceil(total / limit)

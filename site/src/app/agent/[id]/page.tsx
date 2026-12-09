@@ -49,9 +49,11 @@ const load = cache(async (id: string) => {
     tokenURI: ipfsGatewayUrl(text(record.erc8004__tokenURI)),
     x402: file.x402support === true || file.x402Support === true,
     active: typeof file.active === 'boolean' ? file.active : null,
-    trusts: Array.isArray(file.supportedTrusts)
-      ? file.supportedTrusts.filter((trust): trust is string => typeof trust === 'string').slice(0, 8)
-      : [],
+    // The standard says supportedTrust; files written by Entity.ID say supportedTrusts.
+    trusts: [file.supportedTrust, file.supportedTrusts]
+      .flatMap((list) => (Array.isArray(list) ? list : []))
+      .filter((trust): trust is string => typeof trust === 'string')
+      .slice(0, 8),
   }
 })
 

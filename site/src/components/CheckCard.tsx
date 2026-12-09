@@ -27,7 +27,10 @@ export function CheckCard({ result, payable = false }: { result: CheckResult; pa
         <span className={v.className}>{v.text}</span>
         <strong style={{ overflowWrap: 'anywhere' }}>{result.name ?? result.query}</strong>
       </div>
-      <p className="card-desc">{v.note}</p>
+      {/* A name with no claimed page may still be a registered Agent ID: the site does not say either way. */}
+      <p className="card-desc">
+        {result.verdict === 'unknown' && !result.address ? 'A name shows nothing here until its holder claims its page.' : v.note}
+      </p>
       {result.address && (
         <p className="card-desc">
           Wallet: <BscScanLink kind="address" value={result.address} />

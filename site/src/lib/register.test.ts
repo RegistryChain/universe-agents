@@ -67,8 +67,8 @@ describe('registration file from every step', () => {
       { name: 'MCP', endpoint: 'https://luna.example/mcp', mcpTools: ['quote', 'trade'] },
       { name: 'A2A', endpoint: 'https://luna.example/a2a', a2aSkills: ['research'] },
     ])
-    expect(file.supportedTrusts).toEqual(['reputation', 'tee-attestation'])
-    expect(file.x402support).toBe(true)
+    expect(file.supportedTrust).toEqual(['reputation', 'tee-attestation'])
+    expect(file.x402Support).toBe(true)
   })
 
   it('refuses a malformed email, X handle or GitHub name', () => {

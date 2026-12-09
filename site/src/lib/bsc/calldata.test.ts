@@ -65,9 +65,9 @@ describe('calldata', () => {
       image: '',
       services: [{ name: 'web', endpoint: 'https://luna.example' }],
       registrations: [],
-      supportedTrusts: [],
+      supportedTrust: [],
       active: true,
-      x402support: false,
+      x402Support: false,
     })
     expect(tx.summary).toContain(named)
     const bare = await run({ action: 'registerAgent', holder: payee, name: 'Luna', description: '', image: 'https://luna.example/a.png' })

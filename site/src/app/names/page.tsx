@@ -69,7 +69,7 @@ export default async function NamesPage() {
               {claimed.data.map((c) => (
                 <tr className={classes.rowLink} key={c.handle}>
                   <td>
-                    <Link className={classes.nmName} href={`/name/${c.handle}`}>
+                    <Link className={classes.nmName} href={`/name/${c.handle}`} prefetch={false}>
                       {c.handle}.ai
                     </Link>
                   </td>
@@ -123,7 +123,7 @@ export default async function NamesPage() {
               {unclaimed.map((n) => (
                 <tr className={classes.rowLink} key={n.handle}>
                   <td>
-                    <Link className={classes.nmName} href={`/name/${n.handle}`}>
+                    <Link className={classes.nmName} href={`/name/${n.handle}`} prefetch={false}>
                       {n.handle}.ai
                     </Link>
                   </td>
@@ -133,7 +133,9 @@ export default async function NamesPage() {
                     Not claimed
                   </td>
                   <td className={classes.right}>
-                    <Link href={`/name/${n.handle}#claim`}>Claim this page</Link>
+                    <Link href={`/name/${n.handle}#claim`} prefetch={false}>
+                      Claim this page
+                    </Link>
                   </td>
                 </tr>
               ))}

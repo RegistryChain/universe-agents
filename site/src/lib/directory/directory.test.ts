@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { dataUriJson } from './chain'
-import { buildMatch, buildPipeline, pageCountOf, pageWindow, parseDirectoryQuery, serializeDirectoryQuery } from './query'
+import { buildMatch, buildPipeline, pageCountOf, pageWindow, parseDirectoryQuery, serializeDirectoryQuery, totalOf } from './query'
 import { mapDirectoryRow } from './rows'
 
 describe('directory query', () => {
@@ -38,6 +38,8 @@ describe('directory query', () => {
     expect(pageCountOf(376_442, 25, 0, 25)).toBe(40)
     expect(pageCountOf(null, 25, 3, 25)).toBe(5)
     expect(pageCountOf(null, 25, 3, 7)).toBe(4)
+    // A search is not counted: 11 rows on a first page of 25 are all there is; a full page or a later one is unknown.
+    expect([totalOf(null, 25, 0, 11), totalOf(null, 25, 0, 25), totalOf(null, 25, 2, 11), totalOf(90, 25, 0, 25)]).toEqual([11, null, null, 90])
     expect(pageWindow(5, 40)).toEqual([1, 0, 4, 5, 6, 0, 40])
   })
 })
