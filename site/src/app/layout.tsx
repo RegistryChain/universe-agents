@@ -52,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="footer-links">
             <a href="/company.md">About</a>
             <a href="/demo">Pitch deck</a>
+            <a href="/demo.mp4">Demo video</a>
             <Link href="/trust">Why trust it</Link>
             <Link href="/stats">Stats</Link>
             <a href="https://github.com/RegistryChain/universe-agents" rel="noreferrer" target="_blank">

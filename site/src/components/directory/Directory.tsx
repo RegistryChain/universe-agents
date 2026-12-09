@@ -106,7 +106,7 @@ export const Directory: React.FC<{
             <button type="submit">Search</button>
           </form>
         </div>
-        <p className={classes.heroNote}>OPEN IDENTITY. REAL ACCOUNTABILITY. YOUR WALLET.</p>
+        <p className={classes.heroNote}>OPEN IDENTITY. REAL ACCOUNTABILITY. YOUR WALLET. · <a href="/demo.mp4">▶ WATCH THE ONE-MINUTE DEMO</a> · <a href="/demo">PITCH DECK</a></p>
       </section>
       <dl className={`${classes.stats} ${!market ? classes.statsSingle : ''}`} aria-label="Open Agent activity">
         <div><dt>{query.q ? 'Matching corporations' : 'Corporations listed'}</dt><dd>{total === null ? '—' : <CountUp value={total} />}</dd></div>
