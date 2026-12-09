@@ -20,13 +20,8 @@ https://universe-names.vercel.app
 Deployed 2026-12-08, block 138228231. Verified on Sourcify (exact match):
 `https://repo.sourcify.dev/56/0x6eBD8223c8505e5949b19230Be6a953dDd42658d`
 
-**OWNER:** verify on BscScan before submitting; the rules ask for it. Form: https://bscscan.com/verifyContract
-
-- Address `0x6eBD8223c8505e5949b19230Be6a953dDd42658d`, compiler type "Solidity (Standard-Json-Input)", compiler
-  `v0.8.28`, license MIT.
-- Upload the standard JSON input (print it with the command in `docs/bsc/CONTRACT.md`, Verify).
-- Constructor arguments:
-  `00000000000000000000000060b9262456de011f7d15a54cdd8c48baaa8b022f0000000000000000000000008004a169fb4a3325136eb29fa0ceb6d2e539a432`
+Verified on BscScan 2026-12-09 (Solidity 0.8.28, optimizer 200 runs, MIT, not a proxy) and on Sourcify
+(exact match).
 
 ## Code
 

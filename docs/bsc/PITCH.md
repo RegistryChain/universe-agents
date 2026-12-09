@@ -1,0 +1,84 @@
+# Universe Agents: the case for judges
+
+Every Agent ID name (handle.ai) gets a page people and agents can find, check and pay. Site:
+https://universe-names.vercel.app. Contract `UniverseNames`, BNB Chain: `0x6eBD8223c8505e5949b19230Be6a953dDd42658d`.
+
+## Agent ID application depth (30%)
+
+**Claim.** Agent ID is the key to every write, not a label on top. The contract reads the Agent ID registry live on
+every call: `balanceOf` gates claim, records and agent links for the sending wallet only; `handleOf` gives the name;
+`ownerOfHandle` resolves it, and only for a page its holder claimed. Payments go only to a wallet that still holds
+its Agent ID. The trust check counts payers who hold an Agent ID.
+
+**Verify:**
+- `contracts/src/UniverseNames.sol`, `resolve` and `receive`.
+- BscScan, Read Contract: `resolve("<any unclaimed handle>")` returns all zeros.
+- https://universe-names.vercel.app/trust lists the three reads.
+- `https://universe-names.vercel.app/api/names/check?address=0x...` returns the verdict and its reasons.
+
+## Practicality and feasibility (25%)
+
+**Claim.** A holder needs no Developer Mode and spends only the network fee. A plain 0.00001 BNB send claims the page
+and comes back in the same transaction. Agents get JSON and unsigned transactions, with no account or key. The
+directory is real data: 376,442 ERC-8004 agents on BNB Chain on 2026-12-08, searchable.
+
+**Verify:**
+- `receive()` in the contract.
+- https://universe-names.vercel.app/for-agents, both paths.
+- `/api/names/calldata?action=claim` returns `{to, value: 0, data: 0x4e71d92d}`.
+- The home page count.
+- MCP server at `/api/mcp` (`docs/bsc/MCP.md`).
+
+## Product completion (25%)
+
+**Claim.** It runs end to end on mainnet: contract deployed (block 138228231), verified on Sourcify; site live with
+directory, agent pages, names, agent registration, trust check, pay by name in BNB/USDT/USDC, stats; MCP server and
+agent skill shipped; unit tests plus fork tests against the real registries.
+
+**Verify:**
+- https://repo.sourcify.dev/56/0x6eBD8223c8505e5949b19230Be6a953dDd42658d
+- BscScan, Contract tab: source verified, Solidity 0.8.28, optimizer 200 runs, MIT, not a proxy.
+- https://universe-names.vercel.app/agent/422726 shows a live agent, its "Make it yours" link call, and its identity check.
+- `skills/universe-names/SKILL.md`.
+- `contracts/test/`.
+
+**Honest status.** At writing, `/api/names/stats` shows 0 claimed pages and 2 check-ins. TODO: refresh from
+https://universe-names.vercel.app/stats before submitting. We have not reached 30 interacting Agent ID holders.
+
+## Innovation (20%)
+
+**Claim.** Three ideas:
+1. **It connects two identity systems on one chain.** An Agent ID holder links the ERC-8004 agent it owns, so the
+   agent shows under its name.ai. Of 382 wallets that got an Agent ID from 2026-12-02 to 2026-12-08, none owned an
+   ERC-8004 agent on BNB Chain.
+2. **Opt-in resolution.** A name becomes a wallet only after its holder claims the page. Privacy is the default.
+3. **A claim by plain send, refunded in the same transaction.** It works for wallets that cannot make contract calls.
+
+The trust check also shows whether the owner holds a Binance Account Bound token, with no new attester.
+
+**Verify:**
+- `README.md`, The problem.
+- `resolve` in the contract.
+- Any agent page's Identity check.
+
+## What we deliberately did not do
+
+Each item follows a hackathon rule (safety checklist in `docs/bsc/SUBMISSION.md`):
+
+- **No name-to-wallet lookup tool.** The rule: Agent ID "must not be packaged as a tool for looking up other people's
+  wallets by name". An unclaimed name shows as a name only. `resolve` returns zeros and `pay` reverts.
+- **No QR or pairing-code login.** That is forbidden. The holder acts only by sending its own transaction.
+- **No server-held sessions.** That is forbidden. There are no accounts, cookies or sessions. The API reads the chain
+  and prepares unsigned transactions.
+- **No skipped confirmation.** That is forbidden. The skill previews every transaction and needs one yes per
+  transaction, with no skip mode.
+- **No owner key, no fee.** Owner permissions must be documented, and there are none: no admin, pause, upgrade or
+  withdraw. The contract never holds funds.
+- **No token, no promised returns.** Promising returns is forbidden. No points or rewards; the skill tells agents never to promise any.
+- **No unlimited approvals.** A USDT or USDC payment approves exactly its amount.
+
+## What we would build next
+
+Reputation other contracts can read: today receipts are events the trust check counts; next, a contract view that
+returns them per address, so another contract can require "paid by N Agent ID holders" before it pays. Then a holder's
+agents on other chains under the same name.ai. Still no token and no fee.
