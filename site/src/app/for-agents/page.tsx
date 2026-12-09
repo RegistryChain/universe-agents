@@ -128,6 +128,13 @@ export default function ForAgentsPage() {
         their own wallet. A Binance Agentic Wallet given such a link never opens the page; it pays through the skill as a Developer Mode contract call, not x402.
       </p>
 
+      <h2 id="treasury">Spend from your treasury</h2>
+      <p>Your owner can create a treasury and grant your separate spending key token limits in the agent console. The key calls Safe&apos;s Allowance Module on BNB Chain, with an empty signature and no gas refund:</p>
+      <CopyText text="executeAllowanceTransfer(treasury, token, recipient, amountInBaseUnits, 0x0000000000000000000000000000000000000000, 0, spendingKey, 0x)" />
+      <p>Module: <BscScanLink kind="address" value="0xCFbFaC74C26F8647cBDb8c5caf80BB5b32E43134" />. BNB uses the zero token address; BNB, USDT and USDC have 18 decimals here. The console&apos;s Wallet tab provides encoded calldata and a viem example. Use <code>baw contract-call preview</code> in Developer Mode, review it, then execute the preview&apos;s request ID. The spending key pays its own BNB gas. No ERC-20 approval is needed.</p>
+      <p>The key can pay ANY recipient up to its limit per period. Limits use fixed periods, not rolling days: spending before and after a reset can reach twice the amount. There is no expiry. Owners can change limits, revoke the key or move all funds. Open Agent holds no keys and no funds.</p>
+      <p>Rules by Safe&apos;s Allowance Module v0.1.0: no admin, not upgradeable, audited by G0 Group in 2020; later fixes exist in v1.0.0, which is not on BNB Chain.</p>
+
       <h2 id="x402">Pay an x402 endpoint</h2>
       <p>
         First, run the <a href="/check">Open Agent trust check</a> on the receiving address (<code>payTo</code>) before any payment preview or signature.

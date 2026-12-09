@@ -147,6 +147,30 @@ export function removeDelegateCall(safe: Address, owner: Address, agent: Address
 export function disableModuleCall(safe: Address, owner: Address, prevModule: Address): SafeCall {
   return safeExecCall(safe, owner, { to: safe, data: encodeFunctionData({ abi: safeAbi, functionName: 'disableModule', args: [prevModule, SAFE_BSC.allowanceModule] }) }, 0)
 }
+export function enableModuleCall(safe: Address, owner: Address): SafeCall {
+  return safeExecCall(safe, owner, { to: safe, data: encodeFunctionData({ abi: safeAbi, functionName: 'enableModule', args: [SAFE_BSC.allowanceModule] }) }, 0)
+}
+export function pauseKeyCall(safe: Address, owner: Address, agent: Address, limits: readonly Pick<LimitInput, 'token' | 'resetMinutes'>[]): SafeCall {
+  nonzeroAddress(agent, 'The agent')
+  if (!limits.length) throw new Error('This key has no allowances to pause.')
+  const transactions = concat(limits.map(({ token, resetMinutes }) => {
+    if (resetMinutes !== 0) checkPeriod(resetMinutes)
+    const data = encodeFunctionData({ abi: allowanceModuleAbi, functionName: 'setAllowance', args: [agent, token, 0n, resetMinutes, 0] })
+    return encodePacked(['uint8', 'address', 'uint256', 'uint256', 'bytes'], [0, SAFE_BSC.allowanceModule, 0n, BigInt((data.length - 2) / 2), data])
+  }))
+  return safeExecCall(safe, owner, { to: SAFE_BSC.multiSendCallOnly, data: encodeFunctionData({ abi: multiSendAbi, functionName: 'multiSend', args: [transactions] }) }, 1)
+}
+export function transferCall(token: Address, to: Address, amount: bigint): SafeCall {
+  nonzeroAddress(to, 'The recipient')
+  if (amount <= 0n || amount >= 2n ** 256n) throw new Error('Enter a positive transfer amount within uint256.')
+  if (!Object.values(LIMIT_TOKENS).some((known) => known.toLowerCase() === token.toLowerCase())) throw new Error('Choose BNB, USDT or USDC on BNB Chain.')
+  return token === NATIVE ? { to, data: '0x', value: amount }
+    : { to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [to, amount] }) }
+}
+/** Owners withdraw to the signing wallet; allowance limits do not apply to owners. */
+export function withdrawCall(safe: Address, owner: Address, token: Address, amount: bigint): SafeCall {
+  return safeExecCall(safe, owner, transferCall(token, owner, amount), 0)
+}
 export function spendCall(safe: Address, token: Address, to: Address, amount: bigint, agent: Address): SafeCall {
   nonzeroAddress(agent, 'The agent')
   checkAmount(amount)

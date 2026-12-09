@@ -217,7 +217,7 @@ export default async function AgentPage({ params }: Params) {
       <KyaPanel owner={row.owner} agentWallet={row.agentWallet} charter={agent.charter} kyc={kyc} humans={humans} claimed={!!handle} />
       <Reputation reputation={agent.reputation} trust={trust} />
       <Suspense fallback={<TreasuryLoading limits={agent.charter?.limits} />}>
-        <Treasury result={treasury} enforced={enforced} source={wallet && wallet.toLowerCase() === row.agentWallet.toLowerCase() ? 'agent' : 'owner'} limits={agent.charter?.limits} />
+        <Treasury agentId={String(row.agentId)} result={treasury} enforced={enforced} source={wallet && wallet.toLowerCase() === row.agentWallet.toLowerCase() ? 'agent' : 'owner'} limits={agent.charter?.limits} />
       </Suspense>
       <Inbox agentId={row.agentId} alias={alias} email={process.env.RESEND_WEBHOOK_SECRET ? `${row.agentId}@${EMAIL_DOMAIN}` : undefined} />
 

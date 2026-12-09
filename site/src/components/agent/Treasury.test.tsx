@@ -133,3 +133,9 @@ describe('enforced treasury panel', () => {
     expect(html).toContain('Treasury balances could not be read right now.')
   })
 })
+
+it('links an undeployed treasury to this agent console when the id is supplied', async () => {
+  const html = renderToStaticMarkup(await Treasury({ result: Promise.resolve(empty), enforced: Promise.resolve({ status: 'none', safe: wallet }), source: 'agent', agentId: '341553' }))
+  expect(html).toContain('href="/console/341553?tab=wallet"')
+  expect(html).toContain('Set up a treasury with spending limits')
+})

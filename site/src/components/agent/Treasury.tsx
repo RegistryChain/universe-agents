@@ -15,10 +15,10 @@ function period(minutes: number): string {
   return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
 }
 
-function EnforcedRules({ enforced, balances }: { enforced: EnforcedResult; balances: TreasuryResult | null }) {
+function EnforcedRules({ enforced, balances, agentId }: { enforced: EnforcedResult; balances: TreasuryResult | null; agentId?: string }) {
   if (enforced.status === 'none') return <div className={styles.spendingRules}>
     <p className={styles.note}>No treasury with on-chain limits is set up for this agent.</p>
-    {/* TreasurySetupLink: step 2 adds the owner's setup entry here. */}
+    {agentId && <a href={`/console/${agentId}?tab=wallet`}>Set up a treasury with spending limits</a>}
   </div>
   if (enforced.status === 'unavailable') return <div className={styles.spendingRules}><p className={styles.note}>On-chain limits could not be read right now.</p></div>
   return <div className={styles.spendingRules}>
@@ -65,7 +65,7 @@ export function TreasuryLoading({ limits }: { limits?: string }) {
   </section>
 }
 
-export async function Treasury({ result, enforced, source, limits }: { result: Promise<TreasuryResult>; enforced: Promise<EnforcedResult>; source: 'agent' | 'owner'; limits?: string }) {
+export async function Treasury({ result, enforced, source, limits, agentId }: { result: Promise<TreasuryResult>; enforced: Promise<EnforcedResult>; source: 'agent' | 'owner'; limits?: string; agentId?: string }) {
   const balancesRead = enforced.then((value) => value.status === 'ok' ? readTreasury(value.safe) : null)
   const [treasury, enforcedResult, safeBalances] = await Promise.all([result, enforced, balancesRead])
   const approvals = treasury.status === 'ok' ? treasury.allowances.filter((allowance) => allowance.amount !== '0') : []
@@ -77,7 +77,7 @@ export async function Treasury({ result, enforced, source, limits }: { result: P
         <dl className={styles.metrics}>{treasury.balances.map((balance) => <div key={balance.symbol}><dt>{balance.symbol}</dt><dd title={`${balance.exact} ${balance.symbol}`}>{balance.amount}</dd></div>)}</dl>
         <p className={styles.note}>Balances and approvals are cached for up to one minute.</p>
       </> : <p>{treasury.status === 'no-wallet' ? 'No wallet is listed for this agent yet.' : 'Balances could not be read right now.'}</p>}
-      <EnforcedRules enforced={enforcedResult} balances={safeBalances} />
+      <EnforcedRules enforced={enforcedResult} balances={safeBalances} agentId={agentId} />
       <DeclaredRules limits={limits} />
       <div className={styles.spendingRules}>
         <h3>Seen on chain</h3>

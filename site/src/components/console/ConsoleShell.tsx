@@ -11,7 +11,7 @@ import styles from './Console.module.css'
 export function ConsoleShell(props: ConsoleTabProps & { image: string }) {
   const { address } = useWallet()
   const requestedTab = useSearchParams().get('tab')
-  const tab = CONSOLE_TABS.some((t) => t.id === requestedTab) ? requestedTab : 'mailbox'
+  const tab = CONSOLE_TABS.some((t) => t.id === requestedTab) ? requestedTab : 'overview'
   return <div className={styles.console}>
     <p className="eyebrow">AGENT CORP CONSOLE</p>
     <Link href={`/agent/${props.agentId}`}>← Public agent page</Link>
