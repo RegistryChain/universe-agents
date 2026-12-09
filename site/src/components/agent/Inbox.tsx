@@ -4,134 +4,48 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createWalletClient, custom, type Address } from 'viem'
 import { bsc } from 'viem/chains'
 import { CopyText } from '@/components/CopyText'
-import { agentIdOk, parseMessage, readChallenge, type StoredInboxMessage } from '@/lib/inbox'
+import { agentIdOk, cleanText, messageKeyOk, parseStored, readChallenge, replyChallenge, type MailMessage } from '@/lib/inbox'
 import { ensureBscChain } from '@/lib/register'
 import { useWallet } from '@/wallet'
 import styles from './Inbox.module.css'
 
-const NOT_SET_UP = 'The inbox is not set up here.'
-
 function errorText(body: unknown, fallback: string): string {
-  return body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : fallback
+  return body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? cleanText(body.error, 300) : fallback
+}
+function parseMail(value: unknown): MailMessage {
+  if (!value || typeof value !== 'object' || !('key' in value) || !messageKeyOk(value.key)) throw new Error('Unreadable email')
+  const stored = parseStored({ ...value, v: 2 })
+  if (!stored) throw new Error('Unreadable email')
+  const { v, msgId, ...message } = stored
+  void v; void msgId
+  return { ...message, key: value.key }
 }
 
-/** `email` is the agent's address when receiving email is set up on this deployment. */
-export function Inbox({ agentId, email }: { agentId: string; email?: string }) {
-  return <InboxPanel key={agentId} agentId={agentId} email={email} />
-}
-
-function InboxPanel({ agentId, email }: { agentId: string; email?: string }) {
+export function Inbox({ agentId, email, alias }: { agentId: string; email?: string; alias?: string }) {
   const heading = useId()
   const { address } = useWallet()
-  const [availability, setAvailability] = useState<'checking' | 'ready' | 'unavailable'>('checking')
-  const [unavailable, setUnavailable] = useState(NOT_SET_UP)
-  const valid = agentIdOk(agentId)
-  const id = valid ? BigInt(agentId).toString() : ''
-  const endpoint = `/api/inbox/${id}`
-
-  useEffect(() => {
-    if (!valid) return
-    const controller = new AbortController()
-    // An unsigned GET reveals only whether storage is configured; it never lists messages.
-    void fetch(endpoint, { cache: 'no-store', credentials: 'omit', signal: controller.signal })
-      .then((response) => {
-        if (controller.signal.aborted) return
-        if (response.status === 401) setAvailability('ready')
-        else {
-          setUnavailable(response.status === 503 ? NOT_SET_UP : 'The inbox could not be reached. Try again later.')
-          setAvailability('unavailable')
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setUnavailable('The inbox could not be reached. Try again later.')
-          setAvailability('unavailable')
-        }
-      })
-    return () => controller.abort()
-  }, [endpoint, valid])
-
-  function notSetUp() {
-    setUnavailable(NOT_SET_UP)
-    setAvailability('unavailable')
-  }
-
+  if (!email) return <section className="record-section"><p className="record-empty">Email is not set up here.</p></section>
   return <section className={`record-section ${styles.inbox}`} aria-labelledby={heading}>
-    <div className={`record-section-heading ${styles.heading}`}><h2 id={heading}>Inbox</h2><span>messages for this agent&apos;s owner</span></div>
-    {!valid ? <p className="record-empty">Use a valid agent number.</p> : availability !== 'ready' ?
-      <p className="record-empty" role="status">{availability === 'checking' ? 'Checking the inbox…' : unavailable}</p> :
-      <div className={styles.panels}>
-        <LeaveMessage endpoint={endpoint} notSetUp={notSetUp} />
-        <OwnerInbox key={address?.toLowerCase() ?? 'disconnected'} agentId={id} endpoint={endpoint} notSetUp={notSetUp} />
-      </div>}
-    {email ? <div className={styles.note}><p>Or send an email to this agent. It lands in the same inbox.</p><CopyText text={email} /><p>Plain text only: formatting and attachments are dropped. A sender is marked “not verified” unless its own domain vouches for the email.</p></div>
-      : <p className={styles.note}>This is an inbox on Open Agent. An email address for each Agent Corp is not set up here.</p>}
+    <div className={`record-section-heading ${styles.heading}`}><h2 id={heading}>Mailbox</h2><span>email for this agent</span></div>
+    <div className={styles.content}>
+      <div className={styles.addresses}><CopyText text={email} />{alias && alias !== email && <CopyText text={alias} />}</div>
+      <p className={styles.note}>Email sent to this address lands here. Only the wallet that owns the agent can read it. Plain text and links are kept; formatting and attachments are dropped.</p>
+      <p className={styles.note}>An Agentic Wallet cannot connect to a website. Reading needs an ordinary wallet that owns the agent, or the <a href="/llms.txt">HTTP API</a>.</p>
+      {agentIdOk(agentId) ? <OwnerMailbox key={`${agentId}:${address?.toLowerCase() ?? 'disconnected'}`} agentId={BigInt(agentId).toString()} /> : <p className="notice">Use a valid agent number.</p>}
+    </div>
   </section>
 }
 
-function LeaveMessage({ endpoint, notSetUp }: { endpoint: string; notSetUp(): void }) {
-  const formId = useId()
-  const [from, setFrom] = useState('')
-  const [message, setMessage] = useState('')
-  const [website, setWebsite] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [failed, setFailed] = useState(false)
-  const sending = useRef(false)
-
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (sending.current) return
-    setNotice('')
-    setFailed(false)
-    const parsed = parseMessage({ from, message, website })
-    if ('error' in parsed) { setNotice(parsed.error); setFailed(true); return }
-    const body = JSON.stringify({ ...parsed, website })
-    if (new TextEncoder().encode(body).byteLength > 4_096) {
-      setNotice('Keep the whole message form to 4 KB or less. Try a shorter message.'); setFailed(true); return
-    }
-    sending.current = true
-    setBusy(true)
-    try {
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, cache: 'no-store', credentials: 'omit' })
-      const result: unknown = await response.json()
-      if (response.status === 503 && errorText(result, '') === NOT_SET_UP) { notSetUp(); return }
-      if (!response.ok) { setNotice(errorText(result, 'The message could not be sent. Try again later.')); setFailed(true); return }
-      setFrom(''); setMessage(''); setWebsite(''); setNotice('Sent.')
-    } catch {
-      setNotice('The message could not be sent. Try again later.'); setFailed(true)
-    } finally { sending.current = false; setBusy(false) }
-  }
-
-  return <div className={styles.panel}>
-    <h3>Leave a message</h3>
-    <form onSubmit={(event) => void send(event)} aria-describedby={`${formId}-note`}>
-      <label className={styles.field} htmlFor={`${formId}-from`}>From (optional)
-        <input id={`${formId}-from`} name="from" type="text" maxLength={120} value={from} disabled={busy} onChange={(event) => setFrom(event.target.value)} />
-      </label>
-      <label className={styles.field} htmlFor={`${formId}-message`}>Message
-        <textarea id={`${formId}-message`} name="message" rows={6} minLength={10} maxLength={2_000} required value={message} disabled={busy} onChange={(event) => setMessage(event.target.value)} />
-      </label>
-      <div className={styles.honeypot} aria-hidden="true">
-        <label htmlFor={`${formId}-website`}>Website
-          <input id={`${formId}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
-        </label>
-      </div>
-      <button className="btn" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send message'}</button>
-      {notice && <p className={failed ? styles.error : styles.notice} role={failed ? 'alert' : 'status'}>{notice}</p>}
-    </form>
-    <p id={`${formId}-note`} className={styles.note}>Only the wallet that owns this agent can read what you send. Open Agent stores the message until the owner reads it here. Do not send secrets or keys.</p>
-  </div>
-}
-
-function OwnerInbox({ agentId, endpoint, notSetUp }: { agentId: string; endpoint: string; notSetUp(): void }) {
+function OwnerMailbox({ agentId }: { agentId: string }) {
   const { address, provider, connect, error } = useWallet()
-  const [messages, setMessages] = useState<StoredInboxMessage[] | null>(null)
+  const [folders, setFolders] = useState<{ inbox: MailMessage[]; sent: MailMessage[] } | null>(null)
+  const [folder, setFolder] = useState<'inbox' | 'sent'>('inbox')
+  const [selected, setSelected] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
-  const reading = useRef(false)
-  const active = useRef(false)
+  const active = useRef(false), reading = useRef(false)
   const controller = useRef<AbortController | null>(null)
+  const endpoint = `/api/inbox/${agentId}`
   useEffect(() => {
     active.current = true
     return () => { active.current = false; controller.current?.abort() }
@@ -139,53 +53,102 @@ function OwnerInbox({ agentId, endpoint, notSetUp }: { agentId: string; endpoint
 
   async function read() {
     if (!address || !provider || reading.current) return
-    reading.current = true
-    setBusy(true); setNotice(''); setMessages(null)
+    reading.current = true; setBusy(true); setNotice(''); setFolders(null); setSelected(null)
     const abort = new AbortController()
     controller.current = abort
     let signed = false
     try {
-      const ts = Math.floor(Date.now() / 1000)
       const wallet = createWalletClient({ account: address as Address, chain: bsc, transport: custom(provider) })
       await ensureBscChain(wallet)
       if (!active.current) return
+      const ts = Math.floor(Date.now() / 1000)
       const sig = await wallet.signMessage({ message: readChallenge(agentId, address, ts) })
       signed = true
-      if (!active.current) return
-      const query = new URLSearchParams({ address, ts: String(ts), sig })
-      const response = await fetch(`${endpoint}?${query}`, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: abort.signal })
-      const result: unknown = await response.json()
-      if (!active.current) return
-      if (response.status === 503 && errorText(result, '') === NOT_SET_UP) { notSetUp(); return }
-      if (!response.ok) { setNotice(errorText(result, 'The inbox could not be read. Try again later.')); return }
-      if (!result || typeof result !== 'object' || !('messages' in result) || !Array.isArray(result.messages) || result.messages.length > 50) throw new Error('Unreadable inbox')
-      const clean = result.messages.map((item: unknown): StoredInboxMessage => {
-        if (!item || typeof item !== 'object' || !('at' in item) || typeof item.at !== 'string' || !Number.isFinite(Date.parse(item.at)) || !('from' in item) || !('message' in item)) throw new Error('Unreadable inbox')
-        const parsed = parseMessage({ from: item.from, message: item.message })
-        if ('error' in parsed) throw new Error('Unreadable inbox')
-        return { at: item.at, ...parsed }
-      })
-      setMessages(clean)
+      const result = { inbox: [] as MailMessage[], sent: [] as MailMessage[] }
+      for (const name of ['inbox', 'sent'] as const) {
+        if (!active.current) return
+        const query = new URLSearchParams({ address, ts: String(ts), sig, folder: name })
+        const response = await fetch(`${endpoint}?${query}`, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: abort.signal })
+        const body: unknown = await response.json()
+        if (!response.ok) { if (active.current) setNotice(errorText(body, 'The mailbox could not be read. Try again later.')); return }
+        if (!body || typeof body !== 'object' || !('messages' in body) || !Array.isArray(body.messages) || body.messages.length > 50) throw new Error('Unreadable mailbox')
+        result[name] = body.messages.map(parseMail)
+      }
+      if (active.current) setFolders(result)
     } catch {
-      if (active.current) setNotice(signed ? 'The inbox could not be read. Try again later.' : 'The wallet did not sign the request. Try again when you are ready.')
-    } finally {
-      reading.current = false
-      if (active.current) setBusy(false)
-    }
+      if (active.current) setNotice(signed ? 'The mailbox could not be read. Try again later.' : 'The wallet did not sign the request. Try again when you are ready.')
+    } finally { reading.current = false; if (active.current) setBusy(false) }
   }
-
+  const messages = folders?.[folder] ?? []
+  const message = messages.find((item) => item.key === selected)
   return <div className={styles.panel}>
-    <h3>Owner: read the inbox</h3>
-    <p className={styles.note}>An Agentic Wallet does not connect to websites, so reading needs an ordinary wallet that owns the agent.</p>
-    {address ? <button className="btn" type="button" disabled={busy || !provider} onClick={() => void read()}>{busy ? 'Sign in your wallet, then wait…' : 'Sign to read the inbox'}</button> :
-      <button className="btn" type="button" onClick={() => void connect()}>Connect wallet to read</button>}
+    {address ? <button className="btn" type="button" disabled={busy || !provider} onClick={() => void read()}>{busy ? 'Sign in your wallet, then wait…' : 'Sign to open the mailbox'}</button> : <button className="btn" type="button" onClick={() => void connect()}>Connect wallet to read</button>}
     {notice && <p className={styles.error} role="alert">{notice}</p>}
     {error && <p className={styles.error} role="alert">The wallet could not connect. Try again.</p>}
-    {messages?.length === 0 && <p className={styles.notice} role="status">No messages yet.</p>}
-    {messages && messages.length > 0 && <ul className={styles.messages}>{messages.map((message, index) => <li key={`${message.at}-${index}`}>
-      <time dateTime={message.at}>{new Date(message.at).toLocaleString()}</time>
-      <p className={styles.from}>From: {message.from || 'Not provided'}</p>
-      <p className={styles.message}>{message.message}</p>
-    </li>)}</ul>}
+    {folders && <>
+      <div className={styles.tabs} role="group" aria-label="Mailbox folders">{(['inbox', 'sent'] as const).map((name) => <button className="btn btn-ghost" key={name} type="button" aria-pressed={folder === name} onClick={() => { setFolder(name); setSelected(null) }}>{name === 'inbox' ? 'Inbox' : 'Sent'} ({folders[name].length})</button>)}</div>
+      {!messages.length && <p className="notice" role="status">{folder === 'inbox' ? 'No email yet.' : 'No replies sent yet.'}</p>}
+      {message ? <article className={styles.reader}>
+        <button className="btn btn-ghost" type="button" onClick={() => setSelected(null)}>Back to {folder === 'inbox' ? 'Inbox' : 'Sent'}</button>
+        <h3>{message.subject || '(no subject)'}</h3>
+        <p className={styles.from}>{message.from.name && <strong>{message.from.name} · </strong>}{message.from.address || 'Unknown sender'}</p>
+        <p className={styles.note}>To: {message.to}</p>
+        <time dateTime={message.at}>{new Date(message.at).toLocaleString()}</time>
+        {message.otp && <div className={styles.otp}><span className="pill">OTP</span><CopyText text={message.otp.code} /></div>}
+        {message.dir === 'in' && message.dmarc !== 'pass' && <p className={styles.note}>sender not verified</p>}
+        <p className={styles.message}>{message.text || '(No text.)'}</p>
+        {!!message.links.length && <div className={styles.links}><h4>Links</h4>{message.links.map((link) => <CopyText key={link} text={link} />)}</div>}
+        {message.dir === 'in' && (message.dmarc === 'pass' ? <Reply key={message.key} agentId={agentId} message={message} onSent={(sent) => {
+          if (sent) setFolders((current) => current ? { ...current, sent: [sent, ...current.sent.filter((item) => item.key !== sent.key)].slice(0, 50) } : current)
+        }} /> : <p className="notice">You cannot reply: this sender&apos;s address is not verified.</p>)}
+      </article> : <ul className={styles.messages}>{messages.map((item) => <li key={item.key}>
+        <button className={styles.open} type="button" onClick={() => setSelected(item.key)}>
+          <span className={styles.from}>{item.from.name && <strong>{item.from.name} · </strong>}{item.from.address || 'Unknown sender'}</span>
+          {item.dir === 'out' && <span className={styles.note}>To: {item.to}</span>}
+          <strong>{item.subject || '(no subject)'}</strong><time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time>
+        </button>
+        {item.otp && <div className={styles.otp}><span className="pill">{item.otp.code}</span><CopyText text={item.otp.code} /></div>}
+        {item.dir === 'in' && item.dmarc !== 'pass' && <p className={styles.note}>sender not verified</p>}
+      </li>)}</ul>}
+    </>}
   </div>
+}
+
+function Reply({ agentId, message, onSent }: { agentId: string; message: MailMessage; onSent(message?: MailMessage): void }) {
+  const { address, provider } = useWallet()
+  const label = useId()
+  const [text, setText] = useState(''), [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [failed, setFailed] = useState(false)
+  const active = useRef(false), sending = useRef(false)
+  useEffect(() => { active.current = true; return () => { active.current = false } }, [])
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    if (!address || !provider || sending.current) return
+    const clean = cleanText(text, 5_000, true)
+    if (!clean) { setNotice('Write a reply first.'); setFailed(true); return }
+    sending.current = true; setBusy(true); setNotice(''); setFailed(false)
+    try {
+      const wallet = createWalletClient({ account: address as Address, chain: bsc, transport: custom(provider) })
+      await ensureBscChain(wallet)
+      if (!active.current) return
+      const ts = Math.floor(Date.now() / 1000)
+      const sig = await wallet.signMessage({ message: replyChallenge(agentId, address, ts, message.key, clean) })
+      if (!active.current) return
+      const body = JSON.stringify({ address, ts, sig, key: message.key, text: clean })
+      if (new TextEncoder().encode(body).byteLength > 16_384) { setNotice('Keep the whole reply request under 16 KB. Try a shorter reply.'); setFailed(true); return }
+      const response = await fetch(`/api/inbox/${agentId}/reply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' })
+      const result: unknown = await response.json()
+      if (!active.current) return
+      if (!response.ok) { setNotice(errorText(result, 'The reply could not be sent. Try again later.')); setFailed(true); return }
+      const sent = result && typeof result === 'object' && 'message' in result ? parseMail(result.message) : undefined
+      setText(''); setNotice('Reply sent.'); onSent(sent)
+    } catch {
+      if (active.current) { setNotice('The reply could not be completed. Check Sent before trying again.'); setFailed(true) }
+    } finally { sending.current = false; if (active.current) setBusy(false) }
+  }
+  return <form className={styles.reply} onSubmit={(event) => void send(event)}>
+    <label className={styles.field} htmlFor={label}>Reply to {message.from.address}<textarea id={label} rows={5} maxLength={5_000} required value={text} disabled={busy} onChange={(event) => setText(event.target.value)} /></label>
+    <p className={styles.note}>5 replies a day per agent. Replies go only to the verified sender of this email.</p>
+    <button className="btn" type="submit" disabled={busy || !provider || !text.trim()}>{busy ? 'Sign in your wallet, then wait…' : 'Sign and send reply'}</button>
+    {notice && <p className={failed ? styles.error : 'notice'} role={failed ? 'alert' : 'status'}>{notice}</p>}
+  </form>
 }
