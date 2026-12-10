@@ -8,6 +8,9 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import React, { useEffect, useRef, useState, useTransition } from 'react'
 
+import { FindFilters, FindResults } from '@/components/find/Results'
+import { parseFindState, serializeFindState, type FindState } from '@/components/find/helpers'
+
 import { DirectoryPagination } from './DirectoryPagination'
 import { DirectoryTable } from './DirectoryTable'
 import { DirectoryUnavailable } from './DirectoryUnavailable'
@@ -34,11 +37,12 @@ export const Directory: React.FC<{
   data: DirectoryPage
   query: DirectoryQuery
   variant?: 'home' | 'marketplace'
+  findState?: FindState
   market?: { listed: number; checkedOwners: number; withServices: number; sample: number } | null
   recentNames?: AgentIdName[]
   /** Handles whose holders claimed their page, newest first. */
   claimedNames?: string[]
-}> = ({ data, query, variant = 'home', recentNames = [], claimedNames = [], market = null }) => {
+}> = ({ data, query, variant = 'home', findState = parseFindState({}), recentNames = [], claimedNames = [], market = null }) => {
   const router = useRouter()
   const pathname = usePathname()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -78,8 +82,13 @@ export const Directory: React.FC<{
     navigate({ ...query, page: 0, ...patch })
   }
 
-  const [searchInput, setSearchInput] = useState(query.q)
-  useEffect(() => setSearchInput(query.q), [query.q])
+  const searchValue = variant === 'marketplace' ? findState.task : query.q
+  const [searchInput, setSearchInput] = useState(searchValue)
+  useEffect(() => setSearchInput(searchValue), [searchValue])
+  const find = (state: FindState) => {
+    const qs = serializeFindState(state)
+    startTransition(() => router.push(qs ? `/marketplace?${qs}` : '/marketplace', { scroll: false }))
+  }
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault()
     const q = searchInput.trim()
@@ -92,7 +101,8 @@ export const Directory: React.FC<{
       router.push(`/name/${q.slice(0, -3).toLowerCase()}`)
       return
     }
-    change({ q })
+    if (variant === 'marketplace') find({ ...findState, task: q })
+    else change({ q })
   }
 
   const ok = data.status === 'ok' ? data : null
@@ -117,15 +127,16 @@ export const Directory: React.FC<{
               aria-label="Search the marketplace"
               autoComplete="off"
               enterKeyHint="search"
-              name="q"
+              name="task"
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by name, keyword or description"
+              placeholder="What do you need done? For example: current BNB price"
               type="search"
               value={searchInput}
             />
-            <button type="submit">Search</button>
+            <button type="submit">Find</button>
           </form>
           <p className={classes.marketHint}>Or enter an agent id (341553) or an Agent ID name (yourname.ai) to open its page.</p>
+          <FindFilters state={findState} onChange={find} />
         </section>
       ) : (
         <>
@@ -180,6 +191,11 @@ export const Directory: React.FC<{
           </div>
         </>
       )}
+      {variant === 'marketplace' && (findState.task || !query.q) && <FindResults state={findState} />}
+      {variant === 'marketplace' && findState.task ? (
+        <Link className={classes.fullListLink} href={`/marketplace?q=${encodeURIComponent(findState.task)}#all`}>See every corporation matching “{findState.task}” in the full list</Link>
+      ) : <>
+      {variant === 'marketplace' && <h2 id="all" className={classes.allHeading}>All corporations</h2>}
       <div ref={countRef} className={`${classes.bar}${variant === 'marketplace' ? ` ${classes.marketCount}` : ''}`}>
         <div className={classes.count}>
           {ok && (
@@ -240,6 +256,7 @@ export const Directory: React.FC<{
           />
         </div>
       )}
+      </>}
     </Shell>
   )
 }

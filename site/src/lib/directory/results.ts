@@ -89,14 +89,24 @@ export type MarketSample = {
   withServices: number
 }
 
+const FIND_FIELDS = [...DIRECTORY_ROW_FIELDS, 'description', 'keywords', 'erc8004__reputation.ratings', 'openagent', 'x402Support', 'x402support',
+  'erc8004__snapshot.metadata.description', 'erc8004__snapshot.metadata.services', 'erc8004__snapshot.metadata.openagent',
+  'erc8004__snapshot.metadata.x402Support', 'erc8004__snapshot.metadata.x402support',
+  'erc8004__snapshot.registrationFile.description', 'erc8004__snapshot.registrationFile.openagent',
+  'erc8004__snapshot.registrationFile.x402Support', 'erc8004__snapshot.registrationFile.x402support']
+const hasCallableService = (record: Record<string, unknown>) => {
+  const services = (record.erc8004__snapshot as { metadata?: { services?: unknown } } | undefined)?.metadata?.services
+  return Array.isArray(services) && services.some((s) => s && typeof s.name === 'string' && /^(mcp|a2a)$/i.test(s.name) && typeof s.endpoint === 'string' && s.endpoint.trim())
+}
+
 const featured = unstable_cache(
-  async (): Promise<{ ids: string[]; stats: MarketSample | null }> => {
+  async (): Promise<{ ids: string[]; stats: MarketSample | null; callable: Record<string, unknown>[]; callableCount: number }> => {
     const db = await database()
     if (!db) {
-      return { ids: [], stats: null }
+      return { ids: [], stats: null, callable: [], callableCount: 0 }
     }
     const col = db.collection(COLLECTION)
-    const projection = Object.fromEntries(FEATURE_FIELDS.map((f) => [f, 1]))
+    const projection = Object.fromEntries([...new Set([...FEATURE_FIELDS.filter((f) => !FIND_FIELDS.some((parent) => f.startsWith(`${parent}.`))), ...FIND_FIELDS])].map((f) => [f, 1]))
     const [rated, newest] = await Promise.all([
       // Agents rated by five or more wallets are few; 8004-sync's partial index holds just them.
       col
@@ -137,11 +147,13 @@ const featured = unstable_cache(
       ]
     })
     return {
+      callable: newest.filter(hasCallableService).slice(0, 60).map(({ _id, ...record }) => record),
+      callableCount: newest.filter(hasCallableService).length,
       ids: pickFeatured(candidates, (MAX_PAGE_INDEX + 1) * Math.max(...PER_PAGE_OPTIONS)),
       stats: { checkedOwners: kyc.size, fullProfiles: ownPictures.size, sample: seen.size, withServices },
     }
   },
-  ['directory-featured-v5'],
+  ['directory-featured-v6'],
   { revalidate: 600 },
 )
 
@@ -216,6 +228,10 @@ export async function getAgentRecord(agentId: string): Promise<null | Record<str
         _id: 0,
         name: 1,
         description: 1,
+        keywords: 1,
+        openagent: 1,
+        x402Support: 1,
+        x402support: 1,
         avatar: 1,
         image: 1,
         birthdate: 1,
@@ -260,4 +276,17 @@ export async function getOwnedAgents(owner: string): Promise<DirectoryResults> {
     console.error('[directory] owned list failed:', err instanceof Error ? err.name : 'unknown')
     return { status: 'unavailable' }
   }
+}
+
+/** Find candidates share the directory's single cached newest-20,000 read; the index remains read-only. */
+export async function getFindCandidates(task: string): Promise<{ records: Record<string, unknown>[]; found: number }> {
+  if (!task.trim()) {
+    const pool = await featured()
+    if (!pool.stats) throw new Error('Agent Corporation index is unavailable.')
+    return { records: pool.callable, found: pool.callableCount }
+  }
+  const db = await database()
+  if (!db) throw new Error('Agent Corporation index is unavailable.')
+  const records = await db.collection(COLLECTION).aggregate(buildPipeline({ q: task, sort: 'best', page: 0, limit: 40 }, FIND_FIELDS), { maxTimeMS: SEARCH_MAX_MS }).toArray()
+  return { records, found: records.length }
 }

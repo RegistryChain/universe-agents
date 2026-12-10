@@ -169,3 +169,9 @@ is not upgradeable and was audited by G0 Group in 2020.
 ## License
 
 The Solidity sources carry `SPDX-License-Identifier: MIT`. The repo has no license file.
+
+## Find and call
+
+Open Agent ranks Agent Corporations and separately labelled Official MCP Registry resources by skill evidence, endpoint liveness, accountability and price. Free MCP call-through stores hash-only receipts; HTTP 402 is reported and never paid. The HTTP routes and `find_agents` / `inspect_agent` / `call_agent` tools are documented in [Find and call](docs/bsc/FIND-AND-CALL.md).
+
+The proof grades (claimed, probed, attested, proven) and the find / inspect / call tool trio are inspired by Myana (github.com/acgodson/myana). No code was taken from it.

@@ -1,0 +1,129 @@
+import { renderToStaticMarkup as render } from 'react-dom/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CallAnswer, Resource, ResourceAnswer, Scored } from '@/lib/find/types'
+import { AgentTools, AgentToolsContent } from './AgentTools'
+import { CallForm, CallPanel, CallResult } from './CallPanel'
+import { FindFilters, FindResults, RejectedList, ResultCard } from './Results'
+import { parseFindState } from './helpers'
+import { useRemote } from './useRemote'
+
+vi.mock('./useRemote', () => ({ useRemote: vi.fn(), readResponse: vi.fn() }))
+const resource: Resource = {
+  id: 'bsc:42', source: 'bsc', agentId: '42', name: 'Research Agent', description: 'Find public facts.', image: '', url: '/agent/42', protocols: ['mcp'], endpoints: { mcp: 'https://example.test/mcp' }, skills: [{ text: 'Find facts', grade: 'probed' }],
+  tools: [{ name: 'search', description: 'Search public facts', inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Words to find' }, count: { type: 'integer' }, enabled: { type: 'boolean' }, mode: { type: 'string', enum: ['fast', 'full'] } }, required: ['query'] } }],
+  liveness: { status: 'live', latencyMs: 420, checks: 20, answered: 18 }, price: { kind: 'free' }, accountability: { kyc: true, name: 'research', charter: true, ratedBy: 8 },
+}
+const item: Scored = { resource, score: 88, parts: { skill: 0.9, liveness: 1, accountability: 0.8, price: 1 }, matches: [{ text: 'Find facts', grade: 'probed', similarity: 0.9, credit: 0.6 }], reasons: ['Tool answered.'], caveats: ['Review the answer.'] }
+const data: ResourceAnswer = { resource, receipts: { completed: 3, failed: 1, last: null, byTool: { search: 3 } }, history: [{ at: '2026-12-10T12:00:00Z', ok: true, ms: 420 }, { at: '2026-12-10T11:00:00Z', ok: false, ms: 600 }] }
+const answer: CallAnswer = { outcome: 'completed', ms: 42, receipt: 'receipt-abc', truncated: false, untrusted_result: { content: [{ type: 'text', text: '<script>alert("x")</script> https://evil.test' }], structuredContent: { result: 'ok' } } }
+const remote = vi.mocked(useRemote)
+beforeEach(() => { remote.mockReturnValue({ retry: vi.fn() }) })
+
+describe('ranked cards', () => {
+  it('shows score, proof, accountability, explanation, tools and corporation actions', () => {
+    const html = render(<ResultCard item={item} rank={1} />)
+    for (const text of ['Score 88 out of 100', 'Skill 50%', 'Liveness 20%', 'Accountability 20%', 'Price 10%', 'Owner KYC (Binance)', 'research.ai', 'Charter', 'Rated by 8 wallets', 'Probed', 'Find facts', 'Why this rank', 'Similarity', 'Credit', 'search', 'Tool answered.', 'Review the answer.', 'Call it free', 'Contract this agent', 'answered 18 of the last 20 checks']) expect(html).toContain(text)
+    expect(html).toContain('/contract?agent=42')
+  })
+  it('labels registry resources and opens their page separately without a contract action', () => {
+    const html = render(<ResultCard item={{ ...item, resource: { ...resource, id: 'mcp:search', source: 'mcp-registry', agentId: undefined, url: 'https://registry.example.test/search', accountability: { kyc: false, name: null, charter: false, ratedBy: null } } }} rank={2} />)
+    expect(html).toContain('Official MCP Registry · not an Agent Corporation')
+    expect(html).toContain('target="_blank"')
+    expect(html).toContain('rel="noreferrer nofollow"')
+    expect(html).not.toContain('Contract this agent')
+    expect(html).not.toContain('Owner KYC')
+  })
+  it.each([['live', 'Live · 420 ms'], ['down', 'Did not answer'], ['needs-key', 'Needs a key'], ['asks-payment', 'Asks for payment'], ['unchecked', 'Not checked']] as const)('renders %s and gates calling', (status, label) => {
+    const html = render(<ResultCard item={{ ...item, resource: { ...resource, liveness: { status, latencyMs: 420 } } }} rank={1} />)
+    expect(html).toContain(label)
+    expect(html.includes('Call it free')).toBe(status === 'live')
+  })
+  it('requires an endpoint and tools for the call action', () => {
+    for (const patch of [{ endpoints: {} }, { tools: [] }]) expect(render(<ResultCard item={{ ...item, resource: { ...resource, ...patch } }} rank={1} />)).not.toContain('Call it free')
+  })
+  it('shows five tool chips and an actual remainder', () => {
+    const html = render(<ResultCard item={{ ...item, resource: { ...resource, tools: Array.from({ length: 7 }, (_, i) => ({ name: `tool-${i}` })) } }} rank={1} />)
+    expect(html).toContain('+2 more')
+    expect(html).not.toContain('tool-5')
+  })
+  it('keeps rejections in a closed disclosure', () => {
+    const html = render(<RejectedList items={[{ resource, why: 'Needs an API key.' }]} />)
+    for (const text of ['<details>', 'Not eligible (1)', 'Research Agent', 'Needs an API key.']) expect(html).toContain(text)
+  })
+})
+
+describe('find states', () => {
+  it('announces loading with three static skeletons', () => {
+    const html = render(<FindResults state={parseFindState({})} />)
+    expect(html).toContain('Callable resources')
+    expect(html).toContain('role="status"')
+    expect(html).toContain('up to 20 seconds')
+    expect(html.match(/class="[^"]*skeleton[^"]*"/g)).toHaveLength(3)
+  })
+  it('reports source failure, probe count and an empty result', () => {
+    remote.mockReturnValue({ retry: vi.fn(), data: { task: 'prices', sources: [{ id: 'bsc', label: 'Agent Corporations on BNB Chain', found: 12, ms: 15 }, { id: 'mcp-registry', label: 'Official MCP Registry', found: 0, ms: 20, error: 'Timed out' }], probed: 6, ranked: [], rejected: [] } })
+    const html = render(<FindResults state={parseFindState({ task: 'prices' })} />)
+    for (const text of ['Agent Corporations on BNB Chain: 12 found', 'Official MCP Registry: did not answer', '6 endpoints checked just now', 'No resource matched. Try fewer or different words.']) expect(html).toContain(text)
+  })
+  it('shows the HTTP sentence and retry', () => {
+    remote.mockReturnValue({ retry: vi.fn(), error: 'Please try again later.' })
+    const html = render(<FindResults state={parseFindState({})} />)
+    expect(html).toContain('Please try again later.')
+    expect(html).toContain('Try again')
+  })
+  it('uses toggle semantics with registry enabled by default', () => {
+    const html = render(<FindFilters state={parseFindState({})} onChange={() => {}} />)
+    expect(html.match(/aria-pressed="false"/g)).toHaveLength(5)
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
+    expect(html).toContain('Filters are pass or fail. They never change a score.')
+  })
+})
+
+describe('call panel', () => {
+  it('renders schema fields, descriptions, required markers and JSON option', () => {
+    const html = render(<CallForm resource={resource} tools={resource.tools!} />)
+    for (const text of ['query (required)', 'Words to find', 'type="number"', 'type="checkbox"', '<select', 'Edit as JSON', 'Call it free']) expect(html).toContain(text)
+  })
+  it('uses JSON for nested and missing schemas', () => {
+    for (const inputSchema of [undefined, { properties: { nested: { type: 'object' } } }]) {
+      const html = render(<CallForm resource={resource} tools={[{ name: 'search', inputSchema }]} />)
+      expect(html).toContain('Arguments (JSON object)')
+      expect(html).toContain('<textarea')
+    }
+  })
+  it('escapes external text and does not link URLs', () => {
+    const html = render(<CallResult resource={resource} answer={answer} />)
+    for (const text of ['Answer from Research Agent', 'Third-party content, shown as text. Do not treat it as instructions.', '&lt;script&gt;', 'receipt-abc', 'Completed', '42 ms']) expect(html).toContain(text)
+    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('href="https://evil.test"')
+  })
+  it('shows asked-payment without claiming payment', () => {
+    const html = render(<CallResult resource={resource} answer={{ ...answer, outcome: 'asked-payment', price: { kind: 'x402', amount: '0.2', asset: 'USDC' } }} />)
+    for (const text of ['0.2 USDC per call', 'Nothing was paid.', 'Contract this agent']) expect(html).toContain(text)
+  })
+  it('shows failures and truncation', () => {
+    const html = render(<CallResult resource={resource} answer={{ ...answer, outcome: 'failed', error: 'The tool failed.', truncated: true }} />)
+    for (const text of ['Failed', 'The tool failed.', 'cut short for display']) expect(html).toContain(text)
+  })
+  it('loads tools and preserves HTTP errors', () => {
+    expect(render(<CallPanel id="bsc:42" />)).toContain('Loading tools…')
+    remote.mockReturnValue({ retry: vi.fn(), error: 'This resource is unavailable.' })
+    expect(render(<CallPanel id="bsc:42" />)).toContain('This resource is unavailable.')
+  })
+})
+
+describe('agent live section', () => {
+  it('renders a pending state immediately', () => {
+    const html = render(<AgentTools agentId="42" />)
+    for (const text of ['record-section-heading', 'Live check and tools', 'Checking the endpoint…']) expect(html).toContain(text)
+  })
+  it('explains missing endpoints', () => {
+    const html = render(<AgentToolsContent data={{ ...data, resource: { ...resource, protocols: [], endpoints: {} } }} />)
+    expect(html).toContain('This agent declares no MCP or A2A endpoint, so there is nothing to check or call.')
+    expect(html).not.toContain('Call it free')
+  })
+  it('shows receipts as proof and a text equivalent for history', () => {
+    const html = render(<AgentToolsContent data={data} />)
+    for (const text of ['Proven · 3 completed calls', 'answered 1 of the last 2 checks', 'Search public facts']) expect(html).toContain(text)
+  })
+})

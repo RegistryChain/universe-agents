@@ -12,6 +12,7 @@ import { Treasury, TreasuryLoading } from '@/components/agent/Treasury'
 import styles from '@/components/agent/Corporation.module.css'
 import { check } from '@/lib/bsc/check'
 import { agentNumber, httpsUrl, preferredHolder } from '@/components/agent/presentation'
+import { AgentTools } from '@/components/find/AgentTools'
 import { Avatar } from '@/components/Avatar'
 import { BscScanLink } from '@/components/BscScan'
 import { CopyText } from '@/components/CopyText'
@@ -319,6 +320,8 @@ export default async function AgentPage({ params }: Params) {
           </div>
         )}
       </section>
+
+      <AgentTools agentId={row.agentId} />
 
       <section className="record-section" aria-labelledby="agent-file">
         <div className="record-section-heading">

@@ -1,0 +1,2 @@
+import type { Resource } from './types'
+export const resource = (patch: Partial<Resource> = {}): Resource => ({ id: 'bsc:1', source: 'bsc', agentId: '1', name: 'Agent One', description: 'token price', image: '', url: '/agent/1', protocols: ['mcp'], endpoints: { mcp: 'https://example.com/mcp' }, skills: [{ text: 'token price', grade: 'claimed' }], liveness: { status: 'unchecked' }, price: { kind: 'unknown' }, accountability: { kyc: false, name: null, charter: false, ratedBy: null }, ...patch })
