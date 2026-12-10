@@ -5,7 +5,7 @@ import { PART_WEIGHTS } from '@/lib/find/rank'
 import { useState } from 'react'
 import { Avatar } from '@/components/Avatar'
 import type { FindAnswer, Liveness, Rejected, Scored } from '@/lib/find/types'
-import { CallPanel } from './CallPanel'
+import { CallDialog } from './CallPanel'
 import { checkedAgo, gradeLabel, historyLabel, livenessLabel, priceLabel, serializeFindState, type FindState } from './helpers'
 import { useRemote } from './useRemote'
 import styles from './find.module.scss'
@@ -31,11 +31,11 @@ export function ResultCard({ item, rank, task = '' }: { item: Scored; rank?: num
     <LiveBadge live={resource.liveness} detailed={false} />
     <div className={styles.price}><span>Provider price</span><strong>{priceLabel(resource.price)}</strong></div>
     <div className={styles.actions}>
-      {canCall && <button className="btn" aria-expanded={calling} onClick={() => setCalling(!calling)}>{calling ? 'Close tool panel' : CALL_LABEL}</button>}
+      {canCall && <button className="btn" aria-haspopup="dialog" onClick={() => setCalling(true)}>{CALL_LABEL}</button>}
       {resource.source === 'bsc' && resource.agentId && <a className={`btn ${canCall ? 'btn-ghost' : ''}`} href={`/contract?agent=${encodeURIComponent(resource.agentId)}`}>Contract this agent</a>}
       <a className={styles.profileLink} href={resource.url} {...external}>View profile <span aria-hidden>↗</span></a>
     </div>
-    {calling && <CallPanel id={resource.id} />}
+    {calling && <CallDialog id={resource.id} name={resource.name} onClose={() => setCalling(false)} />}
     <details className={styles.evidence}><summary>Evidence &amp; ranking details</summary>
       <div className={styles.score} aria-label={`Score ${Math.round(item.score)} out of 100`}><strong>{Math.round(item.score)}<small> / 100</small></strong><span>{task ? 'Task match & evidence score' : 'Evidence score'} · <a href="/ranking">How ranking works</a></span></div>
       <div className={styles.meters}>{parts.map(([key, label, weight]) => <div key={key}><span>{label} {weight}% · {Math.round(item.parts[key] * 100)}%</span><meter min={0} max={1} value={item.parts[key]} aria-label={`${label}, weight ${weight} percent: ${Math.round(item.parts[key] * 100)} percent`}>{item.parts[key]}</meter></div>)}</div>

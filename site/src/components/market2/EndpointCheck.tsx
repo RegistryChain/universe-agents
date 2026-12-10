@@ -7,11 +7,14 @@ import { errorMessage, readResponse } from './useRemote'
 import styles from './market2.module.scss'
 
 export function CheckResult({ answer }: { answer: VerifyAnswer }) {
-  return <div className={styles.card} role="status" aria-live="polite">
+  let raw = answer.raw ?? 'No payment demand returned.'
+  if (answer.raw) { try { raw = JSON.stringify(JSON.parse(answer.raw), null, 2) } catch { /* Some endpoints return plain text. */ } }
+  return <div className={`${styles.card} ${styles.checkResult}`} role="status" aria-live="polite">
     <VerificationStatus verification={answer.verification} />
     {answer.verification.status === 'changed' && <p>It asks now:</p>}
-    <PaymentOptions options={answer.verification.options ?? []} copy />
-    <details><summary>Raw payment demand</summary><pre className={styles.raw}>{answer.raw ?? 'No payment demand returned.'}</pre></details>
+    <div className={styles.paymentScroll}><PaymentOptions options={answer.verification.options ?? []} /></div>
+    {!!answer.verification.options?.length && <details><summary>Payment wallets</summary><div className={styles.paymentScroll}><PaymentOptions options={answer.verification.options} copy /></div></details>}
+    <details><summary>Raw payment demand</summary><pre className={styles.raw} tabIndex={0}>{raw}</pre></details>
   </div>
 }
 export function EndpointCheck() {

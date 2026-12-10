@@ -92,7 +92,23 @@ describe('find states', () => {
 describe('call panel', () => {
   it('renders schema fields, descriptions, required markers and JSON option', () => {
     const html = render(<CallForm resource={resource} tools={resource.tools!} />)
-    for (const text of ['query (required)', 'Words to find', 'type="number"', 'type="checkbox"', '<select', 'Edit as JSON', 'Call it · free during launch']) expect(html).toContain(text)
+    for (const text of ['query (required)', 'Words to find', 'type="number"', 'type="checkbox"', '<select', 'Edit as JSON', 'Run tool']) expect(html).toContain(text)
+  })
+  it('separates tool choices from request fields and keeps the response inactive initially', () => {
+    const html = render(<CallForm resource={resource} tools={[...resource.tools!, { name: 'read_status', description: 'A long explanation '.repeat(40), inputSchema: { type: 'object', properties: {} } }]} />)
+    expect(html).toContain('aria-label="Search tools"')
+    expect(html).toContain('aria-label="Available tools"')
+    expect(html).not.toMatch(/<option[^>]*>.*A long explanation/)
+    expect(html).toMatch(/role="tab" aria-selected="true"[^>]*>Request/)
+    expect(html).toMatch(/role="tabpanel"[^>]*hidden=""/)
+    expect(html).toContain('Your response will appear here')
+    expect(render(<ResultCard item={item} />)).toContain('aria-haspopup="dialog"')
+  })
+  it('shows a direct run action for tools with no inputs', () => {
+    const html = render(<CallForm resource={resource} tools={[{ name: 'status', inputSchema: { type: 'object', properties: {} } }]} />)
+    expect(html).toContain('This tool needs no inputs.')
+    expect(html).toContain('Run tool')
+    expect(html).not.toContain('<textarea')
   })
   it('uses JSON for nested and missing schemas', () => {
     for (const inputSchema of [undefined, { properties: { nested: { type: 'object' } } }]) {

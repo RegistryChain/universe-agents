@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { CopyText } from '@/components/CopyText'
 import type { PaidEndpoint, PayTo, ServiceAnswer, VerifyAnswer } from '@/lib/x402/types'
 import { categoryLabel, count, curlText, domainHref, endpointPath, networkList, networkName, priceLabel, statusLabel, timeAgo } from './helpers'
 import { Failure, Loading, PaymentOptions, ServiceImage, VerificationStatus } from './Shared'
+import { CheckResult } from './EndpointCheck'
 import { errorMessage, readResponse, useRemote } from './useRemote'
 import styles from './market2.module.scss'
 
@@ -25,53 +26,77 @@ export function Payees({ payTo }: { payTo: PayTo[] }) {
   </section>
 }
 export function EndpointCard({ endpoint, serviceId }: { endpoint: PaidEndpoint; serviceId: string }) {
+  const panelId = useId()
+  const [activeTab, setActiveTab] = useState('request')
   const [answer, setAnswer] = useState<VerifyAnswer>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const verification = answer?.verification ?? endpoint.verification
   const listedOption = endpoint.options.find(option => option.amount !== null)
-  return <details className={styles.endpoint}>
-    <summary className={styles.endpointSummary}>
-      <span className={styles.endpointTitle}><span className={styles.method}>{endpoint.method}</span><span className={styles.endpointPath}>{endpointPath(endpoint.url)}</span><span className={styles.endpointDescription}>{endpoint.description || 'View request details and payment options.'}</span></span>
-      <span className={styles.endpointSummaryMeta}><span className={styles.cellNote}>Listed price per call</span><span className={styles.price}>{listedOption ? `${listedOption.amount} ${listedOption.symbol ?? listedOption.asset}` : 'Price not readable'}</span><span className={styles.cellNote}>{statusLabel(verification.status)}</span></span>
-    </summary>
-    <div className={styles.endpointBody}>
-      <div className={styles.checkStrip}><div aria-live="polite" role="status"><VerificationStatus verification={verification} /></div><button className="btn btn-ghost" type="button" disabled={busy} onClick={async () => {
+  const tabs = [{ id: 'request', label: 'Request' }, { id: 'payment', label: 'Payment' }, { id: 'check', label: 'Live check' }]
+  return <section className={styles.endpointWorkspace} aria-label={`${endpoint.method} ${endpointPath(endpoint.url)} workspace`}>
+    <header className={styles.workspaceHeader}>
+      <div className={styles.workspaceTitle}><span className={styles.method}>{endpoint.method}</span><h3>{endpointPath(endpoint.url)}</h3></div>
+      <p className={styles.workspaceDescription}>{endpoint.description || 'View request details and payment options.'}</p>
+      <div className={styles.workspaceMeta}><div><span className={styles.cellNote}>Listed price per call</span><span className={styles.price}>{listedOption ? `${listedOption.amount} ${listedOption.symbol ?? listedOption.asset}` : 'Price not readable'}</span></div><button className="btn btn-ghost" type="button" disabled={busy} onClick={async () => {
         if (busy) return
-        setBusy(true); setError('')
+        setActiveTab('check'); setBusy(true); setError('')
         try {
           const response = await fetch('/api/x402/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: serviceId, endpoint: endpoint.id }) })
           setAnswer(await readResponse<VerifyAnswer>(response))
         } catch (error) { setError(errorMessage(error)) } finally { setBusy(false) }
       }}>{busy ? 'Checking…' : 'Check now'}</button></div>
+    </header>
+    <div className={styles.workspaceTabs} role="tablist" aria-label="Endpoint details">{tabs.map((tab, index) => <button key={tab.id} type="button" role="tab" id={`${panelId}-${tab.id}-tab`} aria-controls={`${panelId}-${tab.id}`} aria-selected={activeTab === tab.id} tabIndex={activeTab === tab.id ? 0 : -1} onClick={() => setActiveTab(tab.id)} onKeyDown={event => {
+      const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1
+      if (next < 0) return
+      event.preventDefault(); setActiveTab(tabs[next].id)
+      event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
+    }}>{tab.label}{tab.id === 'check' && answer && <span className={styles.resultDot} aria-label="Result available" />}</button>)}</div>
+    <div className={styles.workspacePanel} role="tabpanel" id={`${panelId}-request`} aria-labelledby={`${panelId}-request-tab`} hidden={activeTab !== 'request'} tabIndex={0}>
+      <h3>Request URL</h3><div className={styles.requestUrl}><CopyText text={endpoint.url} /></div>
+      <h3>Parameters</h3>
+      {!endpoint.params.length ? <p className="muted">No parameters are listed.</p> : <dl className={`${styles.params} ${styles.parameterScroll}`} tabIndex={0} aria-label="Endpoint parameters">{endpoint.params.map((param, i) => <div key={`${param.in}:${param.name}:${i}`}>
+        <dt><span className={styles.mono}>{param.name}</span><span className={styles.paramRequired}>{param.required ? 'Required' : 'Optional'}</span></dt><dd><span className={styles.cellNote}>{param.in} · {param.type}</span><p>{param.description}</p>{param.example !== undefined && <><span className={styles.cellNote}>Example</span><pre className={styles.raw}>{typeof param.example === 'string' ? param.example : JSON.stringify(param.example, null, 2)}</pre></>}</dd>
+      </div>)}</dl>}
+      <details className={styles.codeExample}><summary>Unpaid cURL example</summary><CopyText text={curlText(endpoint.url, endpoint.method)} /><p className={styles.cellNote}>Start with the endpoint&apos;s required parameters. A payment-gated endpoint should answer 402 with its current price; this example sends no payment.</p></details>
+    </div>
+    <div className={styles.workspacePanel} role="tabpanel" id={`${panelId}-payment`} aria-labelledby={`${panelId}-payment-tab`} hidden={activeTab !== 'payment'} tabIndex={0}>
+      <h3>Listed price and payment network</h3><div className={styles.paymentScroll}><PaymentOptions options={endpoint.options} /></div>
+      {verification.status === 'changed' && <div className={styles.changedPrice}><p>It asks now:</p><div className={styles.paymentScroll}><PaymentOptions options={verification.options ?? []} /></div></div>}
+      <p className={styles.cellNote}>Pay using an x402-compatible client. Open Agent does not make payments for you.</p>
+      <details><summary>Payment wallets and protocol</summary><div className={styles.paymentScroll}><PaymentOptions options={verification.options ?? endpoint.options} copy /></div><p className={styles.cellNote}>Payment schemes: {[...new Set((verification.options ?? endpoint.options).map(option => option.scheme))].join(', ') || 'Not listed'}</p></details>
+    </div>
+    <div className={styles.workspacePanel} role="tabpanel" id={`${panelId}-check`} aria-labelledby={`${panelId}-check-tab`} hidden={activeTab !== 'check'} tabIndex={0}>
       <p className={styles.cellNote}>Checks the payment demand without spending funds. A live check is not a completed paid call.</p>
       {busy && <p role="status">Checking the endpoint without paying…</p>}
       {error && <Failure error={error} />}
-      <h3>Listed price and payment network</h3>
-      <PaymentOptions options={endpoint.options} />
-      {verification.status === 'changed' && <div className={styles.changedPrice}><p>It asks now:</p><PaymentOptions options={verification.options ?? []} /></div>}
-      <h3>Request URL</h3><CopyText text={endpoint.url} />
-      <h3>Parameters</h3>
-      {!endpoint.params.length ? <p className="muted">No parameters are listed.</p> : <dl className={styles.params}>{endpoint.params.map((param, i) => <div key={`${param.in}:${param.name}:${i}`}>
-        <dt><span className={styles.mono}>{param.name}</span><span className={styles.paramRequired}>{param.required ? 'Required' : 'Optional'}</span></dt><dd><span className={styles.cellNote}>{param.in} · {param.type}</span><p>{param.description}</p>{param.example !== undefined && <><span className={styles.cellNote}>Example</span><pre className={styles.raw}>{typeof param.example === 'string' ? param.example : JSON.stringify(param.example, null, 2)}</pre></>}</dd>
-      </div>)}</dl>}
-      <details><summary>Try the unpaid call</summary><CopyText text={curlText(endpoint.url, endpoint.method)} /><p>Start with the endpoint&apos;s required parameters. A payment-gated endpoint should answer 402 with its current price; this example sends no payment.</p></details>
-      <details><summary>Payment wallets and protocol</summary><PaymentOptions options={verification.options ?? endpoint.options} copy /><p className={styles.cellNote}>Payment schemes: {[...new Set((verification.options ?? endpoint.options).map(option => option.scheme))].join(', ') || 'Not listed'}</p></details>
+      {answer ? <CheckResult answer={answer} /> : <><VerificationStatus verification={verification} /><p className={styles.cellNote}>Use Check now to inspect the current payment demand.</p></>}
       {endpoint.usage.calls30d != null && endpoint.usage.payers30d != null ? <p className={styles.cellNote}>{count(endpoint.usage.calls30d)} calls and {count(endpoint.usage.payers30d)} payers in 30 days</p> : endpoint.usage.calls30d != null ? <p className={styles.cellNote}>{count(endpoint.usage.calls30d)} calls in 30 days</p> : endpoint.usage.payers30d != null ? <p className={styles.cellNote}>{count(endpoint.usage.payers30d)} payers in 30 days</p> : null}
     </div>
-  </details>
+  </section>
 }
 export function EndpointList({ endpoints, serviceId }: { endpoints: PaidEndpoint[]; serviceId: string }) {
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(20)
+  const [selectedId, setSelectedId] = useState(endpoints[0]?.id ?? '')
+  const workspaceId = useId()
   const normalized = query.trim().toLowerCase()
   const matches = normalized ? endpoints.filter(endpoint => `${endpoint.method} ${endpoint.url} ${endpoint.description}`.toLowerCase().includes(normalized)) : endpoints
-  return <>
-    {endpoints.length > 5 && <div className={styles.endpointSearch}><label><span className={styles.srOnly}>Search available endpoints</span><input type="search" aria-label="Search available endpoints" placeholder="Find an endpoint by path, method, or task…" value={query} onChange={event => { setQuery(event.target.value); setShown(20) }} /></label><p role="status" className={styles.cellNote}>{count(matches.length)} matching endpoints</p></div>}
-    {matches.slice(0, shown).map(endpoint => <EndpointCard key={endpoint.id} endpoint={endpoint} serviceId={serviceId} />)}
-    {!matches.length && <p className="notice">{endpoints.length ? 'No endpoints match this search.' : 'No endpoints are listed.'}</p>}
-    {matches.length > shown && <button type="button" className="btn btn-ghost" onClick={() => setShown(value => value + 20)}>Show more endpoints ({count(matches.length - shown)} remaining)</button>}
-  </>
+  const selected = matches.find(endpoint => endpoint.id === selectedId) ?? matches[0]
+  return <div className={styles.endpointBrowser}>
+    <aside className={styles.endpointRail} aria-label="Choose an endpoint">
+      <div className={styles.endpointSearch}><label><span className={styles.srOnly}>Search available endpoints</span><input type="search" aria-label="Search available endpoints" placeholder="Find an endpoint…" value={query} onChange={event => { setQuery(event.target.value); setShown(20) }} /></label><p role="status" className={styles.cellNote}>{count(matches.length)} matching endpoints</p></div>
+      <label className={styles.mobileEndpointSelect}>Endpoint<select aria-label="Select endpoint" value={selected?.id ?? ''} onChange={event => setSelectedId(event.target.value)}>{!matches.length && <option value="">No matching endpoints</option>}{matches.map(endpoint => <option key={endpoint.id} value={endpoint.id}>{endpoint.method} {endpointPath(endpoint.url)}</option>)}</select></label>
+      <div className={styles.endpointChoices}>{matches.slice(0, shown).map(endpoint => <button className={styles.endpointChoice} type="button" key={endpoint.id} aria-pressed={endpoint.id === selected?.id} aria-controls={workspaceId} onClick={() => setSelectedId(endpoint.id)}>
+        <span className={styles.endpointChoiceTitle}><span className={styles.method}>{endpoint.method}</span><span className={styles.endpointPath} title={endpointPath(endpoint.url)}>{endpointPath(endpoint.url)}</span></span>
+        <span className={styles.endpointChoiceDescription}>{endpoint.description || 'View request details'}</span>
+        <span className={styles.cellNote}>{statusLabel(endpoint.verification.status)}</span>
+      </button>)}
+      {matches.length > shown && <button type="button" className={styles.moreEndpoints} onClick={() => setShown(value => value + 20)}>Show more endpoints ({count(matches.length - shown)} remaining)</button>}</div>
+    </aside>
+    <div id={workspaceId} className={styles.selectedEndpoint}>{selected ? <EndpointCard key={selected.id} endpoint={selected} serviceId={serviceId} /> : <p className="notice">{endpoints.length ? 'No endpoints match this search.' : 'No endpoints are listed.'}</p>}</div>
+  </div>
 }
 export function DetailContent({ data }: { data: ServiceAnswer }) {
   const { service, endpoints, payTo, endpointsShown } = data
