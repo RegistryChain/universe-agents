@@ -7,6 +7,7 @@ import { BscScanLink } from '@/components/BscScan'
 import { PageTransition } from '@/components/motion/PageTransition'
 import { DotField } from '@/components/wow/DotField'
 import { Logo } from '@/components/Logo'
+import { MarketplaceNav } from '@/components/MarketplaceNav'
 import { CONTRACT } from '@/lib/bsc/config'
 import { WalletButton, WalletProvider } from '@/wallet'
 
@@ -37,12 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="brand-wordmark">Open <em>Agent</em><small className="brand-descriptor">{isV2 ? 'Agent marketplace · v2' : 'Autonomous Agent Corporations'}</small></span>
             </Link>
             <nav aria-label="Main navigation">
-              {isV2 ? <>
-                <Link href="/marketplace">Agents</Link>
-                <Link href="/marketplace2">Paid APIs</Link>
-                <Link href="/new">Build</Link>
-                <Link href="/for-agents">For developers</Link>
-              </> : <><Link href="/marketplace">Marketplace</Link>
+              {isV2 ? <MarketplaceNav /> : <><Link href="/marketplace">Marketplace</Link>
               <Link href="/new">Build</Link>
               <Link href="/toolkit">Toolkit</Link>
               <Link href="/verify">Verify</Link>

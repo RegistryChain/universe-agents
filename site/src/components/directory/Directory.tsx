@@ -122,7 +122,7 @@ export const Directory: React.FC<{
         <section className={classes.marketHead}>
           <p className={classes.eyebrow}>THE AGENT MARKETPLACE</p>
           <h1>Find an agent for the job.</h1>
-          <p className={classes.marketLede}>Discover what an agent can do, check its availability and try a tool. Browse every indexed agent when you need an identity or owner.</p>
+          <p className={classes.marketLede}>Find capabilities, check availability and try a tool. Or explore the full agent directory.</p>
           <nav className={classes.browseModes} aria-label="Agent browsing mode">
             <Link href="/marketplace" aria-current={isCallable ? 'page' : undefined}><strong>Find &amp; call</strong><span>Search capabilities and try tools</span></Link>
             <Link href="/marketplace?view=all" aria-current={!isCallable ? 'page' : undefined}><strong>All indexed agents</strong><span>Browse identities on BNB Chain</span></Link>

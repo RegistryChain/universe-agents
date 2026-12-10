@@ -2028,9 +2028,12 @@ header.site-header nav a:hover { color: var(--text); }
 .names-more[open] > summary { margin-bottom: 14px; }
 
 /* The v2 marketplace puts discovery first and keeps the application header compact. */
-.marketplace-v2 main { padding-top: 28px; }
-.marketplace-v2 .site-header { box-shadow: none; }
+.marketplace-v2 main { padding-top: 24px; }
+.marketplace-v2 h1, .marketplace-v2 h2 { text-transform: none; }
+.marketplace-v2 .site-header { box-shadow: none; padding-block: 14px; }
 .marketplace-v2 .site-header nav { font-size: 14px; }
+.marketplace-v2 .site-header nav a[aria-current='page'] { color: var(--accent); }
+.marketplace-v2 nav[aria-label='Marketplaces'] { display: none; }
 @media (min-width: 901px) {
   .marketplace-v2 .site-header nav { order: initial; flex-basis: auto; justify-content: center; }
 }

@@ -95,12 +95,13 @@
 .filters button { padding: 8px 12px; background: transparent; }
 .filters button[aria-pressed='true'] { background: rgb(240 185 11 / 8%); }
 .filterLabel { margin-right: 6px; color: var(--d-muted); }
-.filterMore { position: relative; margin-left: auto; }
+.filterMore { position: relative; }
 .filterMore summary { display: flex; align-items: center; padding: 8px 4px; color: var(--d-muted); gap: 8px; }
 .filterMore summary::after { content: '+'; }
 .filterMore[open] summary::after { content: '−'; }
 .filterMore > div { position: absolute; right: 0; top: 100%; z-index: 5; width: min(310px, 78vw); padding: 16px; border: 1px solid var(--d-border); border-radius: 10px; background: var(--d-surface); box-shadow: 0 10px 30px rgb(0 0 0 / 20%); }
 .filterMore p { font-size: 12px; line-height: 1.6; color: var(--d-muted); }
+.filterMore > div > button { display: block; margin-bottom: 8px; }
 .filterRoot :is(button, summary, select):focus-visible { outline: 2px solid var(--d-primary); outline-offset: 3px; }
 @media (max-width: 780px) {
   .grid { grid-template-columns: 1fr; }

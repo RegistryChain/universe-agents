@@ -89,13 +89,15 @@ export function FindResults({ state }: { state: FindState }) {
   </section>
 }
 export function FindFilters({ state, onChange }: { state: FindState; onChange: (state: FindState) => void }) {
+  const moreActive = [state.free, state.kyc, state.corp, !state.registry].filter(Boolean).length
   return <div className={styles.filterRoot}><div className={styles.filters} aria-label="Resource filters">
     <span className={styles.filterLabel}>Filter</span>
     <button type="button" aria-pressed={state.live} onClick={() => onChange({ ...state, live: !state.live })}>Live now</button>
     <select aria-label="Resource protocol" value={state.protocol} onChange={event => onChange({ ...state, protocol: event.target.value as FindState['protocol'] })}>
       <option value="">All protocols</option><option value="mcp">MCP tools</option><option value="a2a">A2A agents</option>
     </select>
-    {([['free', 'No payment observed'], ['kyc', 'Owner KYC'], ['corp', 'BNB agents only']] as const).map(([key, label]) => <button type="button" aria-pressed={state[key]} key={key} onClick={() => onChange({ ...state, [key]: !state[key] })}>{label}</button>)}
-    <details className={styles.filterMore}><summary>Sources</summary><div><button type="button" aria-pressed={state.registry} onClick={() => onChange({ ...state, registry: !state.registry })}>Include Official MCP Registry</button><p>Used for task searches. Browse shows BNB Chain agents.</p><p>Filters are pass or fail. They never change a score.</p></div></details>
+    <details className={styles.filterMore}><summary>More filters{moreActive > 0 && ` (${moreActive})`}</summary><div>
+      {([['free', 'No payment observed'], ['kyc', 'Owner KYC'], ['corp', 'BNB agents only']] as const).map(([key, label]) => <button type="button" aria-pressed={state[key]} key={key} onClick={() => onChange({ ...state, [key]: !state[key] })}>{label}</button>)}
+      <button type="button" aria-pressed={state.registry} onClick={() => onChange({ ...state, registry: !state.registry })}>Include Official MCP Registry</button><p>Registry servers are included in task searches. Browse shows BNB Chain agents.</p><p>Filters are pass or fail. They never change a score.</p></div></details>
   </div></div>
 }
