@@ -9,7 +9,7 @@ export const fresh = (p: Probe | null, r: Resource, now = Date.now(), maxAge = 6
 export const storedProbe = (r: Resource) => readBlob<Probe>(`probes/${safeId(r.id)}.json`)
 export function applyProbe(r: Resource, p: Probe): Resource {
   const { tools, skills = [], price, ...liveness } = p.last
-  return { ...r, liveness, ...(tools ? { tools } : {}), skills: [...r.skills, ...skills], price: price ?? r.price }
+  return { ...r, liveness, ...(tools ? { tools } : {}), skills: [...r.skills, ...skills], price: price?.kind === 'x402' ? price : liveness.status === 'asks-payment' ? { kind: 'x402' } : r.price }
 }
 export function historyAfter(old: Probe | null, at: string, ok: boolean, ms: number) {
   return [...(old?.history ?? []), { at, ok, ms }].sort((a, b) => a.at.localeCompare(b.at)).slice(-20)
@@ -45,7 +45,7 @@ export async function probe(r: Resource, old?: Probe | null): Promise<Probe> {
   try {
     if (r.endpoints.mcp) {
       const tools = await listTools(r.endpoints.mcp)
-      last = { status: 'live', tools, skills: tools.map((t) => ({ text: `${t.name.replace(/[_-]/g, ' ')}: ${t.description ?? ''}`, grade: 'probed', ref: `mcp:${t.name}` })), price: { kind: 'free' } }
+      last = { status: 'live', tools, skills: tools.map((t) => ({ text: `${t.name.replace(/[_-]/g, ' ')}: ${t.description ?? ''}`, grade: 'probed', ref: `mcp:${t.name}` })) }
     } else if (r.endpoints.a2a) last = { status: 'live', skills: await a2a(r.endpoints.a2a) }
     else last = { status: 'unchecked', error: 'No MCP or A2A endpoint is published.' }
   } catch (error) {

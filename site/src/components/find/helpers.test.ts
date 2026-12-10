@@ -70,9 +70,9 @@ describe('resource labels', () => {
     expect(checkedAgo(undefined, now)).toBe('')
   })
   it('uses only published price information', () => {
-    expect(priceLabel({ kind: 'free' })).toBe('Free')
+    expect(priceLabel({ kind: 'free' })).toBe('Answered a call without payment')
     expect(priceLabel({ kind: 'x402', amount: '0.1', asset: 'USDC' })).toBe('Asks 0.1 USDC per call (x402)')
-    expect(priceLabel({ kind: 'x402' })).toBe('Asks for payment (x402)')
+    expect(priceLabel({ kind: 'x402' })).toBe('Says it charges per call (x402)')
     expect(priceLabel({ kind: 'unknown' })).toBe('Price not published')
   })
 })
@@ -94,4 +94,10 @@ describe('untrusted answer text', () => {
   it('keeps the exact HTTP error sentence', async () => {
     await expect(readResponse(new Response(JSON.stringify({ error: 'This tool is not available.' }), { status: 404 }))).rejects.toThrow('This tool is not available.')
   })
+})
+
+it('formats counts and latency with a stable thousands separator', () => {
+  expect(livenessLabel({ status: 'live', latencyMs: 1500 })).toBe('Live · 1,500 ms')
+  expect(historyLabel({ status: 'live', checks: 7365, answered: 6481 })).toBe('answered 6,481 of the last 7,365 checks')
+  expect(checkedAgo('2026-12-09T12:00:00Z', Date.parse('2026-12-10T12:00:00Z'))).toBe('checked 1,440 min ago')
 })

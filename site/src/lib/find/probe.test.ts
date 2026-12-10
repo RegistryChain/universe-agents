@@ -6,9 +6,12 @@ import { applyProbe, historyAfter, probe, type Probe } from './probe'
 import { readBlob, writeBlob } from './store'
 import { resource } from './fixtures'
 beforeEach(() => { vi.resetAllMocks(); vi.mocked(readBlob).mockResolvedValue(null); vi.mocked(listTools).mockResolvedValue([{ name: 'get_price', description: 'Latest price' }]) })
-it('stores tools, successful counters and free price', async () => {
+it('stores tools and successful counters without claiming a price', async () => {
   const p = await probe(resource())
-  expect(p.last).toMatchObject({ status: 'live', checks: 1, answered: 1, price: { kind: 'free' } })
+  expect(p.last).toMatchObject({ status: 'live', checks: 1, answered: 1 })
+  expect(p.last.price).toBeUndefined()
+  expect(applyProbe(resource(), p).price).toEqual({ kind: 'unknown' })
+  expect(applyProbe(resource({ price: { kind: 'x402' } }), p).price).toEqual({ kind: 'x402' })
   expect(applyProbe(resource(), p).skills).toContainEqual({ text: 'get price: Latest price', grade: 'probed', ref: 'mcp:get_price' })
   expect(writeBlob).toHaveBeenCalledWith('probes/bsc:1.json', p, true)
 })
@@ -28,4 +31,14 @@ it('keeps twenty newest checks and updates answered after failure', async () => 
 it('never requests or stores a probe for a resource without a usable endpoint', async () => {
   expect(await probe(resource({ protocols: [], endpoints: {} }))).toMatchObject({ last: { status: 'unchecked' }, history: [] })
   expect(readBlob).not.toHaveBeenCalled(); expect(listTools).not.toHaveBeenCalled(); expect(writeBlob).not.toHaveBeenCalled()
+})
+
+it('ignores legacy free discovery prices and keeps payment evidence', () => {
+  const p: Probe = { v: 1, endpoint: 'https://example.com/mcp', last: { status: 'live', price: { kind: 'free' } }, history: [] }
+  expect(applyProbe(resource(), p).price).toEqual({ kind: 'unknown' })
+  expect(applyProbe(resource({ price: { kind: 'x402' } }), p).price).toEqual({ kind: 'x402' })
+  p.last = { status: 'asks-payment' }
+  expect(applyProbe(resource(), p).price).toEqual({ kind: 'x402' })
+  p.last.price = { kind: 'x402', amount: '0.2', asset: 'USDC' }
+  expect(applyProbe(resource(), p).price).toEqual(p.last.price)
 })

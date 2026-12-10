@@ -30,3 +30,8 @@ it('keeps the usable protocol beside an unusable declaration', () => {
   const r = fromRecord({ erc8004__agentId: '1', erc8004__snapshot: { metadata: { services: [{ name: 'MCP', endpoint: 'https://public.example/{id}' }, { name: 'A2A', endpoint: 'https://public.example/card' }] } } }).resource
   expect(r.endpoints).toEqual({ a2a: 'https://public.example/card' }); expect(r.protocols).toEqual(['a2a'])
 })
+
+it('retains the owner wallet for operator grouping', () => {
+  const owner = '0x' + 'a'.repeat(40)
+  expect(fromRecord({ erc8004__agentId: '1', owner }).resource.owner).toBe(owner)
+})

@@ -42,8 +42,9 @@ describe('lexical ranking', () => {
     expect(ineligible(r, { task: '', ...q })).toBe(reason)
     const result = rank([r], { task: '', ...q }); expect(result.ranked).toHaveLength(0); expect(result.rejected[0].why).toBe(reason)
   })
-  it('does not reject unpublished prices as a payment request, and explains evidence', () => {
-    expect(ineligible(resource(), { task: '', free: true })).toBeNull()
+  it('requires a completed free call for the free filter, and explains evidence', () => {
+    expect(ineligible(resource(), { task: '', free: true })).toBe('No completed call without payment in the last 30 days.')
+    expect(ineligible(resource({ price: { kind: 'free' } }), { task: '', free: true })).toBeNull()
     const result = rank([resource()], { task: 'price' }, { 'bsc:1': { distinct: 3 } }).ranked[0]
     expect(result.caveats).toContain('relevant skills are self-declared only')
     expect(result.caveats).toContain('price not published')
@@ -81,4 +82,36 @@ it('uses singular and plural for call, wallet and check evidence', () => {
     expect(result.reasons).toContain(`${n} completed anonymous ${n === 1 ? 'call' : 'calls'}`)
     expect(result.reasons.some(r => r.endsWith(`${n} ${n === 1 ? 'check' : 'checks'}`))).toBe(true)
   }
+})
+
+it.each(['', 'price'])('defers operators after two results without changing scores for task %j', task => {
+  const rows = [
+    resource({ id: 'a', owner: '0xABC', endpoints: { mcp: 'https://api.alpharc.app/a' } }),
+    resource({ id: 'b', owner: '0xdef', endpoints: { mcp: 'https://tools.alpharc.app./b' } }),
+    resource({ id: 'c', owner: '0xabc', endpoints: { a2a: 'https://different.test/c' } }),
+    resource({ id: 'd', endpoints: { mcp: 'https://independent.test/d' } }),
+    resource({ id: 'e', owner: '0xDEF', endpoints: {} }),
+    resource({ id: 'f', endpoints: {} }),
+  ]
+  const result = rank(rows.slice().reverse(), { task }).ranked
+  expect(result.map(r => r.resource.id)).toEqual(['a', 'b', 'd', 'f', 'c', 'e'])
+  for (const item of result) expect(item.score).toBe(rank([item.resource], { task }).ranked[0].score)
+})
+it.each(['', 'price'])('breaks equal scores by tools, answer speed, and id for task %j', task => {
+  const rows = [
+    resource({ id: 'a', tools: [], liveness: { status: 'live', latencyMs: 1 } }),
+    resource({ id: 'b', tools: [{ name: 'price' }], liveness: { status: 'live', latencyMs: 500 } }),
+    resource({ id: 'c', tools: [{ name: 'price' }], liveness: { status: 'live', latencyMs: 100 } }),
+    resource({ id: 'd', tools: [{ name: 'price' }], liveness: { status: 'live', latencyMs: 100 } }),
+  ]
+  expect(rank(rows, { task }).ranked.map(r => r.resource.id)).toEqual(['c', 'd', 'b', 'a'])
+  expect(rank(rows.reverse(), { task }).ranked.map(r => r.resource.id)).toEqual(['c', 'd', 'b', 'a'])
+  expect(rank([resource({ id: 'b' }), resource({ id: 'a' })], { task }).ranked.map(r => r.resource.id)).toEqual(['a', 'b'])
+})
+it('formats evidence counts and latency for display', () => {
+  const r = resource({ liveness: { status: 'live', latencyMs: 1500, checks: 7365, answered: 6481 } })
+  const item = rank([r], { task: 'price' }, { [r.id]: { distinct: 1234, anonymous: 2345 } }).ranked[0]
+  expect(item.reasons).toContain('answered in 1,500 ms, 6,481 of the last 7,365 checks')
+  expect(item.reasons).toContain('completed calls from 1,234 distinct wallets through Open Agent')
+  expect(item.reasons).toContain('2,345 completed anonymous calls')
 })

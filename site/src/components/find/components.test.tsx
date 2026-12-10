@@ -159,3 +159,32 @@ it.each([
   expect(render(<FindResults state={parseFindState({})} />)).toContain(sentence)
   expect(render(<FindResults state={parseFindState({ task: 'price' })} />)).not.toContain(sentence)
 })
+
+it('shows a best match only for a task and a different description', () => {
+  const visible = (task: string, text: string) => render(<ResultCard item={{ ...item, matches: [{ ...item.matches[0], text }], reasons: [`closest skill (probed): ${text}`] }} task={task} />).split('<details>')[0]
+  expect(visible('', 'Find facts')).not.toContain('Find facts')
+  expect(visible('facts', resource.description).match(/Find public facts\./g)).toHaveLength(1)
+  expect(visible('facts', 'Find facts')).toContain('Find facts')
+  expect(visible('facts', 'Find facts')).not.toContain('closest skill')
+})
+it('shows only the pool line in browse and formats pool and task source counts', () => {
+  remote.mockReturnValue({ retry: vi.fn(), data: { task: '', sources: [{ id: 'bsc', label: 'Agent Corporations on BNB Chain', found: 7365 }], probed: 0, ranked: [], rejected: [], sponsored: [], pool: { declared: 7365, valid: 884, checked: 884, answered: 780, at: '2026-12-10T12:00:00Z' } } })
+  const browse = render(<FindResults state={parseFindState({})} />)
+  expect(browse).toContain('780 of 884 Agent Corporations')
+  expect(browse).toContain('6,481 more declare an address')
+  expect(browse).not.toContain('endpoints checked just now')
+  expect(browse).not.toContain('found')
+  const task = render(<FindResults state={parseFindState({ task: 'facts' })} />)
+  expect(task).toContain('7,365 found')
+  expect(task).toContain('0 endpoints checked just now')
+  expect(task).not.toContain('6,481 more')
+})
+it('formats card, receipt proof and call duration counts', () => {
+  const html = render(<ResultCard item={{ ...item, resource: { ...resource, accountability: { ...resource.accountability, ratedBy: 1234 }, tools: Array.from({ length: 1010 }, (_, i) => ({ name: `tool-${i}` })) } }} rank={1234} />)
+  expect(html).toContain('Rated by 1,234 wallets')
+  expect(html).toContain('Rank 1,234')
+  expect(html).toContain('+1,005 more')
+  expect(render(<RejectedList items={Array.from({ length: 1000 }, (_, i) => ({ resource: { ...resource, id: String(i) }, why: 'Unknown price.' }))} />)).toContain('Not eligible (1,000)')
+  expect(render(<AgentToolsContent data={{ ...data, receipts: { ...data.receipts, provenByTool: { search: 1234 } } }} />)).toContain('Proven · 1,234 distinct wallets')
+  expect(render(<CallResult resource={resource} answer={{ ...answer, ms: 1234 }} />)).toContain('1,234 ms')
+})

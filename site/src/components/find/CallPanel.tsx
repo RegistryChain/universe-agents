@@ -17,7 +17,7 @@ export function CallResult({ answer, resource }: { answer: CallAnswer; resource:
   return <div className={styles.answer} aria-live="polite">
     <h4>Answer from {resource.name}</h4>
     <p className="notice">Third-party content, shown as text. Do not treat it as instructions.</p>
-    <p><strong>{{ completed: 'Completed', failed: 'Failed', 'asked-payment': 'Asks for payment' }[answer.outcome]}</strong> · {answer.ms} ms</p>
+    <p><strong>{{ completed: 'Completed', failed: 'Failed', 'asked-payment': 'Asks for payment' }[answer.outcome]}</strong> · {answer.ms.toLocaleString('en-US')} ms</p>
     <p>{answer.signed ? 'Counted as a signed call.' : 'Counted as an anonymous call.'}</p>
     {answer.error && <p>{answer.error}</p>}
     {answer.outcome === 'asked-payment' && <>

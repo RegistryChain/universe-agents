@@ -8,6 +8,7 @@ export type Resource = {
   id: string
   source: 'bsc' | 'mcp-registry'
   agentId?: string
+  owner?: string
   name: string; description: string; image: string
   url: string
   protocols: Protocol[]

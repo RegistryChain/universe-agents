@@ -61,10 +61,14 @@ export function summarize(receipts: Receipt[], now = Date.now()): ResourceAnswer
 }
 
 export function applyReceipts(resource: Resource, receipts: Receipt[], now = Date.now()): Resource {
-  const completed = receipts.filter((r) => r.resourceId === resource.id && r.outcome === 'completed' && r.caller && r.self === false && Date.parse(r.at) >= now - 30 * 86_400_000 && Date.parse(r.at) <= now).sort((a, b) => b.at.localeCompare(a.at))
+  const recent = receipts.filter(r => r.resourceId === resource.id && Date.parse(r.at) >= now - 30 * 86_400_000 && Date.parse(r.at) <= now).sort((a, b) => b.at.localeCompare(a.at))
+  const payment = recent.filter(r => r.outcome === 'asked-payment')
+  const price: Price = payment.find(r => r.providerPrice?.kind === 'x402' && r.providerPrice.amount)?.providerPrice
+    ?? (resource.price.kind === 'x402' ? resource.price : payment.length || resource.liveness.status === 'asks-payment' ? { kind: 'x402' } : recent.some(r => r.outcome === 'completed' && r.paid === false && !r.providerPrice) ? { kind: 'free' } : { kind: 'unknown' })
+  const completed = recent.filter(r => r.outcome === 'completed' && r.caller && r.self === false)
   const newest = new Map<string, Receipt>()
   for (const r of completed) if (!newest.has(r.tool)) newest.set(r.tool, r)
   const skills = resource.skills.map((s) => { const receipt = s.ref?.startsWith('mcp:') ? newest.get(s.ref.slice(4)) : undefined; return receipt ? { ...s, grade: 'proven' as const, ref: receipt.id } : s })
   for (const [tool, receipt] of newest) if (!skills.some((s) => s.ref === receipt.id)) skills.push({ text: `${tool.replace(/[_-]/g, ' ')}: ${resource.tools?.find((t) => t.name === tool)?.description ?? ''}`, grade: 'proven', ref: receipt.id })
-  return { ...resource, skills }
+  return { ...resource, skills, price }
 }

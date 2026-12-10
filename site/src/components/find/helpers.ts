@@ -15,16 +15,16 @@ export function serializeFindState(state: FindState) {
 export function checkedAgo(at?: string, now = Date.now()) {
   if (!at || !Number.isFinite(Date.parse(at))) return ''
   const minutes = Math.max(0, Math.floor((now - Date.parse(at)) / 60000))
-  return minutes === 0 ? 'checked just now' : `checked ${minutes} min ago`
+  return minutes === 0 ? 'checked just now' : `checked ${minutes.toLocaleString('en-US')} min ago`
 }
 export function livenessLabel(live: Liveness) {
-  return live.status === 'live' ? `Live${live.latencyMs === undefined ? '' : ` · ${live.latencyMs} ms`}` : ({ down: 'Did not answer', 'needs-key': 'Needs a key', 'asks-payment': 'Asks for payment', unchecked: 'Not checked' })[live.status]
+  return live.status === 'live' ? `Live${live.latencyMs === undefined ? '' : ` · ${live.latencyMs.toLocaleString('en-US')} ms`}` : ({ down: 'Did not answer', 'needs-key': 'Needs a key', 'asks-payment': 'Asks for payment', unchecked: 'Not checked' })[live.status]
 }
 export function historyLabel(live: Liveness) {
-  return live.checks !== undefined && live.checks >= 5 && live.answered !== undefined ? `answered ${live.answered} of the last ${live.checks} checks` : ''
+  return live.checks !== undefined && live.checks >= 5 && live.answered !== undefined ? `answered ${live.answered.toLocaleString('en-US')} of the last ${live.checks.toLocaleString('en-US')} checks` : ''
 }
 export function priceLabel(price: Price) {
-  return price.kind === 'free' ? 'Free' : price.kind === 'x402' ? price.amount ? `Asks ${price.amount}${price.asset ? ` ${price.asset}` : ''} per call (x402)` : 'Asks for payment (x402)' : 'Price not published'
+  return price.kind === 'free' ? 'Answered a call without payment' : price.kind === 'x402' ? price.amount ? `Asks ${price.amount}${price.asset ? ` ${price.asset}` : ''} per call (x402)` : 'Says it charges per call (x402)' : 'Price not published'
 }
 export const gradeLabel = (grade: string) => grade.charAt(0).toUpperCase() + grade.slice(1)
 export const plainObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)

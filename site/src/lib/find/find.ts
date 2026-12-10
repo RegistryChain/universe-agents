@@ -53,7 +53,7 @@ export async function find(request: FindRequest): Promise<FindAnswer> {
   for (const [i, c] of candidates.entries()) {
     const entry = answered.get(c.resource.id)
     if (fresh(stored[i], c.resource, Date.now(), DAY)) c.resource = applyProbe(c.resource, stored[i]!)
-    else if (entry && !stored[i]) c.resource = { ...c.resource, liveness: { status: entry.status, latencyMs: entry.latencyMs, checkedAt: entry.checkedAt }, tools: entry.tools, skills: [...c.resource.skills, ...entry.tools.map(t => ({ text: t.name.replace(/[_-]/g, ' '), grade: 'probed' as const, ref: `mcp:${t.name}` }))], ...(c.resource.endpoints.mcp ? { price: { kind: 'free' } as const } : {}), caveats: [...(c.resource.caveats ?? []), 'stored probe details could not be read'] }
+    else if (entry && !stored[i]) c.resource = { ...c.resource, liveness: { status: entry.status, latencyMs: entry.latencyMs, checkedAt: entry.checkedAt }, tools: entry.tools, skills: [...c.resource.skills, ...entry.tools.map(t => ({ text: t.name.replace(/[_-]/g, ' '), grade: 'probed' as const, ref: `mcp:${t.name}` }))], caveats: [...(c.resource.caveats ?? []), 'stored probe details could not be read'] }
   }
   const completed = Object.fromEntries(resources.map((r) => [r.id, summarize(receipts.filter((x) => x.resourceId === r.id))]))
   for (const c of candidates) c.resource = applyReceipts(c.resource, receipts)

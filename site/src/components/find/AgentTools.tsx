@@ -16,7 +16,7 @@ export function AgentToolsContent({ data }: { data: ResourceAnswer }) {
       <div className={styles.history} aria-hidden="true">{history.map((check, i) => <span key={i} title={`${check.at}: ${check.ok ? 'answered' : 'did not answer'}`}>{check.ok ? '✓' : '×'}</span>)}</div>
       <p className="hint">answered {history.filter(check => check.ok).length} of the last {history.length} {history.length === 1 ? 'check' : 'checks'}</p>
     </>}
-    {!!resource.tools?.length && <div className={styles.scroll} tabIndex={0} aria-label="MCP tools"><table><thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">Proof</th></tr></thead><tbody>{resource.tools.map(tool => <tr key={tool.name}><td>{tool.name}</td><td>{tool.description || 'No description published.'}</td><td>{(receipts.provenByTool?.[tool.name] ?? 0) > 0 ? `Proven · ${receipts.provenByTool![tool.name]} distinct ${receipts.provenByTool![tool.name] === 1 ? 'wallet' : 'wallets'}` : 'Probed'}</td></tr>)}</tbody></table></div>}
+    {!!resource.tools?.length && <div className={styles.scroll} tabIndex={0} aria-label="MCP tools"><table><thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">Proof</th></tr></thead><tbody>{resource.tools.map(tool => <tr key={tool.name}><td>{tool.name}</td><td>{tool.description || 'No description published.'}</td><td>{(receipts.provenByTool?.[tool.name] ?? 0) > 0 ? `Proven · ${(receipts.provenByTool![tool.name]).toLocaleString('en-US')} distinct ${receipts.provenByTool![tool.name] === 1 ? 'wallet' : 'wallets'}` : 'Probed'}</td></tr>)}</tbody></table></div>}
     <CallPanel id={resource.id} loaded={data} />
   </div>
 }

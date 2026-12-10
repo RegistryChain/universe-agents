@@ -19,3 +19,19 @@ it('rank cannot import pricing or billing and its weights add to one', () => {
   expect(source).not.toContain('caller')
   expect(Object.values(PART_WEIGHTS).reduce((sum, n) => sum + n, 0)).toBeCloseTo(1)
 })
+
+it('documents operator order, ties, receipt prices and free eligibility consistently', () => {
+  const html = render(<RankingPage />).replaceAll('&#x27;', "'")
+  const doc = readFileSync(new URL('../../../../docs/bsc/FIND-AND-CALL.md', import.meta.url), 'utf8')
+  const llms = readFileSync(new URL('../../../public/llms.txt', import.meta.url), 'utf8')
+  for (const text of [html, doc, llms]) {
+    expect(text).toContain("Each operator's first two results keep their place and its others go to the end.")
+    expect(text).toContain('more tools')
+    expect(text).toContain('faster answer')
+    expect(text).toContain('last 30 days')
+  }
+  expect(html).toContain('Listing tools does not prove a price.')
+  expect(html).toContain('The free filter requires a completed call without payment')
+  expect(doc).toContain('Unknown and x402 prices fail the free filter.')
+  expect(llms).toContain('free=1 accepts only free.')
+})

@@ -17,6 +17,9 @@ export function sortServices(rows: IndexedService[], sort: Sort): IndexedService
   })
 }
 export function operators(rows: IndexedService[]) {
+  return operatorGroups(rows.map(s => ({ id: s.id, keys: s.wallets.length ? s.wallets.map(w => `wallet:${w.toLowerCase()}`) : [`domain:${s.domain ? registrableDomain(s.domain) : s.id}`] })))
+}
+export function operatorGroups(rows: { id: string; keys: string[] }[]) {
   const parent = new Map(rows.map(s => [s.id, s.id])), keys = new Map<string, string>()
   function root(id: string): string {
     let r = id
@@ -25,7 +28,7 @@ export function operators(rows: IndexedService[]) {
     return r
   }
   for (const s of rows) {
-    for (const key of s.wallets.length ? s.wallets.map(w => `wallet:${w.toLowerCase()}`) : [`domain:${s.domain ? registrableDomain(s.domain) : s.id}`]) {
+    for (const key of s.keys) {
       const seen = keys.get(key)
       if (seen) parent.set(root(s.id), root(seen)); else keys.set(key, s.id)
     }

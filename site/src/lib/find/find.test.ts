@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 vi.mock('./sources', () => ({ bscCandidates: vi.fn(), registryCandidates: vi.fn(), accountability: vi.fn(), resolveResource: vi.fn() }))
 vi.mock('./probe', async original => ({ ...await original<typeof import('./probe')>(), storedProbe: vi.fn(), probe: vi.fn() }))
-vi.mock('./receipts', () => ({ receiptEvidence: vi.fn(), applyReceipts: (r: unknown) => r, summarize: () => ({ completed: 0 }) }))
+vi.mock('./receipts', async original => ({ ...await original<typeof import('./receipts')>(), receiptEvidence: vi.fn() }))
 vi.mock('./summary', async original => ({ ...await original<typeof import('./summary')>(), readSummary: vi.fn() }))
 vi.mock('./store', async original => ({ ...await original<typeof import('./store')>(), listDay: vi.fn() }))
 import { readSummary, type ProbeSummary } from './summary'
@@ -75,7 +75,7 @@ it('keeps tools and latency from the summary when individual evidence is unavail
   vi.mocked(bscCandidates).mockResolvedValue({ candidates: candidates(80), found: 80 })
   vi.mocked(readSummary).mockResolvedValue(summary())
   const result = await find({ task: '', sources: ['bsc'], limit: 1 })
-  expect(result.ranked[0].resource).toMatchObject({ id: 'bsc:79', tools: [{ name: 'weather' }], liveness: { status: 'live', latencyMs: 7 }, price: { kind: 'free' } })
+  expect(result.ranked[0].resource).toMatchObject({ id: 'bsc:79', tools: [{ name: 'weather' }], liveness: { status: 'live', latencyMs: 7 }, price: { kind: 'unknown' } })
   expect(result.ranked[0].resource.skills).toContainEqual({ text: 'weather', grade: 'probed', ref: 'mcp:weather' })
   expect(result.ranked[0].caveats).toContain('stored probe details could not be read')
 })
@@ -94,4 +94,21 @@ it('uses existing browse ranking among answers before unchecked resources', asyn
   const result = await find({ task: '', sources: ['bsc'], limit: 3 })
   expect(result.ranked.map(r => r.resource.id)).toEqual(['bsc:1', 'bsc:0', 'bsc:2'])
   expect(probe).not.toHaveBeenCalled()
+})
+
+it.each(['', 'price'])('diversifies before the result limit for task %j', async task => {
+  const rows = candidates(5)
+  rows[4].resource.endpoints = { mcp: 'https://independent.test/mcp' }
+  vi.mocked(bscCandidates).mockResolvedValue({ candidates: rows, found: 5 })
+  vi.mocked(storedProbe).mockImplementation(async r => ({ v: 1, endpoint: r.endpoints.mcp!, last: { status: 'live', checkedAt: new Date().toISOString(), tools: [{ name: 'price' }] }, history: [] }))
+  expect((await find({ task, sources: ['bsc'], limit: 3 })).ranked.map(r => r.resource.id)).toEqual(['bsc:0', 'bsc:1', 'bsc:4'])
+})
+it('requires a receipt for free browse eligibility even with legacy free probes', async () => {
+  vi.mocked(bscCandidates).mockImplementation(async () => ({ candidates: candidates(3), found: 3 }))
+  vi.mocked(storedProbe).mockImplementation(async r => ({ v: 1, endpoint: r.endpoints.mcp!, last: { status: 'live', checkedAt: new Date().toISOString(), price: { kind: 'free' } }, history: [] }))
+  expect((await find({ task: '', sources: ['bsc'], free: true })).ranked).toEqual([])
+  vi.mocked(receiptEvidence).mockResolvedValue([{ v: 1, id: 'receipt', resourceId: 'bsc:1', tool: 'price', outcome: 'completed', ms: 1, at: new Date().toISOString(), argsHash: '', via: 'web', caller: null, self: false, providerPrice: null, paid: false }])
+  const result = await find({ task: '', sources: ['bsc'], free: true })
+  expect(result.ranked.map(r => r.resource.id)).toEqual(['bsc:1'])
+  expect(result.ranked[0].resource.price.kind).toBe('free')
 })

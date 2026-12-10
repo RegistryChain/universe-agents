@@ -1,4 +1,6 @@
 import type { FindRequest, Grade, Liveness, Rejected, Resource, Scored } from './types'
+import { operatorGroups, registrableDomain } from '@/lib/x402/ranking'
+export const OPERATOR_RULE = "Each operator's first two results keep their place and its others go to the end."
 export const SCORE_VERSION = 1
 export const SCORE_DATE = '2026-12-10'
 export const PART_WEIGHTS = { skill: 0.5, liveness: 0.2, accountability: 0.2, price: 0.1 } as const
@@ -27,7 +29,7 @@ export function livenessScore(l: Liveness): number {
 export function ineligible(r: Resource, q: FindRequest): string | null {
   if (q.protocol && !r.protocols.includes(q.protocol)) return `Does not offer ${q.protocol.toUpperCase()}.`
   if (q.live && r.liveness.status !== 'live') return r.liveness.status === 'unchecked' ? 'Endpoint has not been checked.' : 'Endpoint did not answer a free probe.'
-  if (q.free && (r.price.kind === 'x402' || r.liveness.status === 'asks-payment')) return 'Asks for payment.'
+  if (q.free && r.price.kind !== 'free') return r.price.kind === 'x402' ? 'Asks for payment.' : 'No completed call without payment in the last 30 days.'
   if (q.kyc && !r.accountability.kyc) return 'No Binance KYC token on record.'
   if (q.corp && r.source !== 'bsc') return 'Not an Agent Corporation.'
   if (!q.task.trim() && !['live', 'unchecked'].includes(r.liveness.status)) return 'Last endpoint check did not succeed.'
@@ -46,7 +48,7 @@ export function rank(resources: Resource[], q: FindRequest, evidence: Record<str
     if (q.task.trim() && matches[0]?.credit > 0) reasons.push(`closest skill (${matches[0].grade}): ${matches[0].text}`)
     else if (q.task.trim()) caveats.push('no skill clearly matches the task')
     if (matches.some((m) => m.credit > 0) && matches.filter((m) => m.credit > 0).every((m) => m.grade === 'claimed')) caveats.push('relevant skills are self-declared only')
-    if (l.status === 'live') reasons.push(`answered in ${l.latencyMs ?? 0} ms${l.checks ? `, ${l.answered ?? 0} of the last ${l.checks} ${l.checks === 1 ? 'check' : 'checks'}` : ''}`)
+    if (l.status === 'live') reasons.push(`answered in ${(l.latencyMs ?? 0).toLocaleString('en-US')} ms${l.checks ? `, ${(l.answered ?? 0).toLocaleString('en-US')} of the last ${l.checks.toLocaleString('en-US')} ${l.checks === 1 ? 'check' : 'checks'}` : ''}`)
     if (l.status === 'down') caveats.push('endpoint did not answer')
     if (l.status === 'unchecked') caveats.push('endpoint has not been checked')
     if (l.status === 'needs-key') caveats.push('endpoint needs a key')
@@ -55,11 +57,22 @@ export function rank(resources: Resource[], q: FindRequest, evidence: Record<str
     if (a.name) reasons.push('owner or agent wallet has a claimed Agent ID name')
     if (a.charter) reasons.push('publishes an Agent Corporation charter')
     if ((a.ratedBy ?? 0) >= 5) reasons.push('rated by at least five distinct wallets')
-    if (evidence[resource.id]?.distinct) reasons.push(`completed ${evidence[resource.id].signedCompleted === 1 ? 'call' : 'calls'} from ${evidence[resource.id].distinct} distinct ${evidence[resource.id].distinct === 1 ? 'wallet' : 'wallets'} through Open Agent`)
-    if (evidence[resource.id]?.anonymous) reasons.push(`${evidence[resource.id].anonymous} completed anonymous ${evidence[resource.id].anonymous === 1 ? 'call' : 'calls'}`)
+    if (evidence[resource.id]?.distinct) reasons.push(`completed ${evidence[resource.id].signedCompleted === 1 ? 'call' : 'calls'} from ${(evidence[resource.id].distinct!).toLocaleString('en-US')} distinct ${evidence[resource.id].distinct === 1 ? 'wallet' : 'wallets'} through Open Agent`)
+    if (evidence[resource.id]?.anonymous) reasons.push(`${(evidence[resource.id].anonymous!).toLocaleString('en-US')} completed anonymous ${evidence[resource.id].anonymous === 1 ? 'call' : 'calls'}`)
     if (p.kind === 'x402') caveats.push('asks for payment over x402; nothing is paid through Open Agent yet')
     if (p.kind === 'unknown' || p.kind === 'x402' && !p.amount) caveats.push('price not published')
     return { resource, score: 100 * (PART_WEIGHTS.skill * parts.skill + PART_WEIGHTS.liveness * parts.liveness + PART_WEIGHTS.accountability * parts.accountability + PART_WEIGHTS.price * parts.price), parts, matches, reasons, caveats }
   })
-  return { ranked: scored.filter(({ resource }) => { const why = ineligible(resource, q); if (why) { rejected.push({ resource, why }); return false } return true }).sort((a, b) => (!q.task.trim() ? Number(b.resource.liveness.status === 'live') - Number(a.resource.liveness.status === 'live') : 0) || b.score - a.score || a.resource.id.localeCompare(b.resource.id)), rejected }
+  const sorted = scored.filter(({ resource }) => { const why = ineligible(resource, q); if (why) { rejected.push({ resource, why }); return false } return true }).sort((a, b) => (!q.task.trim() ? Number(b.resource.liveness.status === 'live') - Number(a.resource.liveness.status === 'live') : 0) || b.score - a.score || (b.resource.tools?.length ?? 0) - (a.resource.tools?.length ?? 0) || (a.resource.liveness.latencyMs ?? Infinity) - (b.resource.liveness.latencyMs ?? Infinity) || a.resource.id.localeCompare(b.resource.id))
+  const groups = operatorGroups(resources.map(r => ({ id: r.id, keys: [
+    ...(r.owner ? [`wallet:${r.owner.toLowerCase()}`] : []),
+    ...Object.values(r.endpoints).map(endpoint => `domain:${registrableDomain(new URL(endpoint).hostname)}`),
+  ] })))
+  const counts = new Map<string, number>(), first: Scored[] = [], deferred: Scored[] = []
+  for (const item of sorted) {
+    const id = groups.get(item.resource.id)!, count = counts.get(id) ?? 0
+    if (count < 2) first.push(item); else deferred.push(item)
+    counts.set(id, count + 1)
+  }
+  return { ranked: [...first, ...deferred], rejected }
 }

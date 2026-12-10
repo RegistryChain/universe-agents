@@ -68,3 +68,22 @@ it('paginates daily receipts so wallets do not inherit a site-wide listing cap',
   await reserveReceipt('bsc:1', 'price', {}, 'web')
   expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: 'next' }))
 })
+
+it('uses thirty-day completed calls for free pricing, including anonymous and self calls', () => {
+  const now = Date.now(), day = 86400000
+  const base: Receipt = { v: 1, id: 'price', resourceId: 'bsc:1', tool: 'price', outcome: 'completed', ms: 10, at: new Date(now).toISOString(), argsHash: 'abc', via: 'web', caller: null, self: false, providerPrice: null, paid: false }
+  for (const patch of [{}, { caller: 'wallet', self: true }, { at: new Date(now - 30 * day).toISOString() }]) {
+    const r = applyReceipts(resource(), [{ ...base, ...patch }], now)
+    expect(r.price).toEqual({ kind: 'free' })
+    expect(r.skills.some(s => s.grade === 'proven')).toBe(false)
+  }
+  for (const patch of [{ outcome: 'failed' as const }, { resourceId: 'bsc:2' }, { at: new Date(now - 30 * day - 1).toISOString() }, { at: new Date(now + 1).toISOString() }, { providerPrice: { kind: 'x402' as const } }]) {
+    expect(applyReceipts(resource(), [{ ...base, ...patch }], now).price).toEqual({ kind: 'unknown' })
+  }
+  expect(applyReceipts(resource({ price: { kind: 'free' } }), [], now).price).toEqual({ kind: 'unknown' })
+  expect(applyReceipts(resource({ price: { kind: 'x402' } }), [base], now).price).toEqual({ kind: 'x402' })
+  const demand = { ...base, outcome: 'asked-payment' as const }
+  expect(applyReceipts(resource(), [base, demand], now).price).toEqual({ kind: 'x402' })
+  const price = { kind: 'x402' as const, amount: '0.2', asset: 'USDC' }
+  expect(applyReceipts(resource(), [base, { ...demand, providerPrice: price }], now).price).toEqual(price)
+})

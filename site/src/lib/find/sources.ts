@@ -29,7 +29,7 @@ export function fromRecord(record: Record<string, unknown>): Candidate {
     }
   }
   return { wallets: [row.owner, row.agentWallet].filter(Boolean), resource: {
-    id: `bsc:${row.agentId}`, source: 'bsc', agentId: row.agentId, name: row.name.slice(0, 200), description, image: row.image,
+    id: `bsc:${row.agentId}`, source: 'bsc', agentId: row.agentId, owner: row.owner, name: row.name.slice(0, 200), description, image: row.image,
     url: `/agent/${row.agentId}`, ...(caveats.length ? { caveats: [...new Set(caveats)] } : {}), protocols: Object.keys(endpoints) as Resource['protocols'], endpoints, skills: skills.slice(0, 120), liveness: { status: 'unchecked' },
     price: { kind: [meta.x402Support, meta.x402support, file.x402Support, file.x402support, record.x402Support, record.x402support].some((v) => v === true) ? 'x402' : 'unknown' },
     accountability: { kyc: false, name: null, charter: !!readCharter(meta.openagent ?? file.openagent ?? record.openagent), ratedBy: readReputation(record.erc8004__reputation).wallets },
