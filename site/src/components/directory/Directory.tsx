@@ -184,7 +184,7 @@ export const Directory: React.FC<{
         <div className={classes.count}>
           {ok && (
             <>
-              <b>{total === null ? 'Many' : fmt(total)}</b> corporations
+              <b>{total === null ? 'Many' : fmt(total)}</b> agents
               <span className={classes.muted}>
                 {query.q ? ' · best match first' : ` · ${SORT_LABELS[query.sort].toLowerCase()} first`}
               </span>

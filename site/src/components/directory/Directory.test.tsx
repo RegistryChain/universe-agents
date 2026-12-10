@@ -38,7 +38,7 @@ describe('marketplace directory', () => {
     expect(html).toContain('Search by name, keyword or description')
     expect(html).toContain('href="/agent/1"')
     expect(html).toContain('href="/agent/2"')
-    expect(html).toContain('<b>2</b> corporations')
+    expect(html).toContain('<b>2</b> agents')
     expect(html).not.toContain('Build Your Agent Corp')
     expect(html).not.toContain('corporation-diagram')
     expect(html).not.toContain('Open Agent activity')
