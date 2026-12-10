@@ -26,8 +26,8 @@ export async function find(request: FindRequest): Promise<FindAnswer> {
   const evidenceSignal = AbortSignal.timeout(3000)
   let evidenceUnavailable = false
   const [stored, receipts] = await Promise.all([Promise.all(resources.map((r) => abortable(storedProbe(r), evidenceSignal).catch(() => null))), abortable(receiptEvidence(resources, Date.now(), evidenceSignal), evidenceSignal).catch(() => { evidenceUnavailable = true; return [] })])
-  for (const [i, c] of candidates.entries()) if (fresh(stored[i], c.resource)) c.resource = applyProbe(c.resource, stored[i]!)
-  const completed = Object.fromEntries(resources.map((r) => [r.id, summarize(receipts.filter((x) => x.resourceId === r.id)).completed]))
+  for (const [i, c] of candidates.entries()) if (fresh(stored[i], c.resource, Date.now(), 86_400_000)) c.resource = applyProbe(c.resource, stored[i]!)
+  const completed = Object.fromEntries(resources.map((r) => [r.id, summarize(receipts.filter((x) => x.resourceId === r.id))]))
   for (const c of candidates) c.resource = applyReceipts(c.resource, receipts)
   // Probe before eligibility filtering: unchecked candidates must be able to pass a live-only search.
   const leading = rank(candidates.map((c) => c.resource), { task: request.task }).ranked.filter(({ resource }) => {
@@ -43,7 +43,7 @@ export async function find(request: FindRequest): Promise<FindAnswer> {
   const result = rank(candidates.map((c) => c.resource), request, completed)
   if (evidenceUnavailable) for (const scored of result.ranked) scored.caveats.push('stored call evidence could not be read')
   for (const r of [...result.ranked.map((s) => s.resource), ...result.rejected.map((s) => s.resource)]) if (r.tools) r.tools = r.tools.map(({ name, description }) => ({ name, description }))
-  return { task: request.task, sources, probed, ranked: result.ranked.slice(0, request.limit ?? 10), rejected: result.rejected }
+  return { sponsored: [], task: request.task, sources, probed, ranked: result.ranked.slice(0, request.limit ?? 10), rejected: result.rejected }
 }
 export async function inspect(rawId: unknown): Promise<ResourceAnswer> {
   const candidate = await resolveResource(rawId)

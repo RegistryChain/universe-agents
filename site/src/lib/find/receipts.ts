@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { entitlement } from './pricing'
 import { FindError } from './shared'
 import { listDay, readBlob, safeId, writeBlob } from './store'
-import type { CallAnswer, Resource, ResourceAnswer } from './types'
-export type Receipt = { v: 1; id: string; resourceId: string; tool: string; outcome: CallAnswer['outcome']; ms: number; at: string; argsHash: string; resultHash?: string; via: 'web' | 'mcp' }
+import type { CallAnswer, Resource, ResourceAnswer, Price, Usage } from './types'
+export type Receipt = { v: 1; id: string; resourceId: string; tool: string; outcome: CallAnswer['outcome']; ms: number; at: string; argsHash: string; resultHash?: string; via: 'web' | 'mcp'; caller: string | null; self: boolean; providerPrice: Price | null; paid: false }
 export const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex')
 export const dayPrefix = (now: number) => `calls/${new Date(now).toISOString().slice(0, 10).replaceAll('-', '')}/`
 // shortcut: Blob quotas are non-atomic across instances; use an atomic store before scaling call traffic.
@@ -12,20 +13,27 @@ async function serial<T>(run: () => Promise<T>): Promise<T> {
   pending = new Promise<void>((resolve) => { release = resolve }); await before
   try { return await run() } finally { release() }
 }
-export async function reserveReceipt(resourceId: string, tool: string, args: Record<string, unknown>, via: 'web' | 'mcp') {
+export async function reserveReceipt(resourceId: string, tool: string, args: Record<string, unknown>, via: 'web' | 'mcp', identity: { caller: string | null; quotaHash: string | null; self: boolean } = { caller: null, quotaHash: null, self: false }) {
   return serial(async () => {
     const now = Date.now(), prefix = dayPrefix(now), folder = `${prefix}${safeId(resourceId)}/`
     const blobs = await listDay(prefix)
-    if (blobs.length >= 500 || blobs.filter((b) => b.pathname.startsWith(folder)).length >= 30) throw new FindError('Call limit reached. Try again tomorrow.', 429)
-    const path = `${folder}${now}-${randomBytes(4).toString('hex')}.json`
-    const receipt: Receipt = { v: 1, id: hash(path).slice(0, 12), resourceId, tool, outcome: 'failed', ms: 0, at: new Date(now).toISOString(), argsHash: hash(args), via }
+    const plan = entitlement(identity.quotaHash), walletTag = identity.quotaHash?.slice(0, 12)
+    const count = walletTag ? blobs.filter((b) => b.pathname.endsWith(`-${walletTag}.json`)).length : blobs.filter((b) => !/-[a-f0-9]{12}\.json$/.test(b.pathname)).length
+    const limit = 'callsPerDay' in plan ? plan.callsPerDay : plan.sitePoolPerDay
+    const reset = Math.ceil((Date.parse(new Date(now + 86_400_000).toISOString().slice(0, 10)) - now) / 1000)
+    const personal: Usage = { limit, remaining: Math.max(0, limit - count), reset }
+    const resource: Usage = { limit: plan.perResourcePerDay, remaining: Math.max(0, plan.perResourcePerDay - blobs.filter((b) => b.pathname.startsWith(folder)).length), reset }
+    const usage = personal.remaining <= resource.remaining ? personal : resource
+    if (!usage.remaining) throw new FindError('Call limit reached. Try again tomorrow.', 429, usage)
+    const path = `${folder}${now}-${randomBytes(4).toString('hex')}${walletTag ? `-${walletTag}` : ''}.json`
+    const receipt: Receipt = { v: 1, id: hash(path).slice(0, 12), resourceId, tool, outcome: 'failed', ms: 0, at: new Date(now).toISOString(), argsHash: hash(args), via, caller: identity.caller, self: identity.self, providerPrice: null, paid: false }
     // Reserve before contacting a provider: an interrupted call still counts and leaves a receipt.
     await writeBlob(path, receipt)
-    return { path, receipt }
+    return { path, receipt, usage: { ...usage, remaining: usage.remaining - 1 } }
   })
 }
-export async function finishReceipt(reserved: Awaited<ReturnType<typeof reserveReceipt>>, outcome: Receipt['outcome'], ms: number, result?: unknown) {
-  const receipt = { ...reserved.receipt, outcome, ms, ...(result === undefined ? {} : { resultHash: hash(result) }) }
+export async function finishReceipt(reserved: Awaited<ReturnType<typeof reserveReceipt>>, outcome: Receipt['outcome'], ms: number, result?: unknown, providerPrice: Price | null = null) {
+  const receipt = { ...reserved.receipt, outcome, ms, providerPrice, ...(result === undefined ? {} : { resultHash: hash(result) }) }
   await writeBlob(reserved.path, receipt, true)
   return receipt.id
 }
@@ -43,14 +51,17 @@ export async function receiptEvidence(resources: Resource[], now = Date.now(), s
   }
   return receipts
 }
-export function summarize(receipts: Receipt[]): ResourceAnswer['receipts'] {
+export function summarize(receipts: Receipt[], now = Date.now()): ResourceAnswer['receipts'] {
+  receipts = receipts.filter(r => Date.parse(r.at) >= now - 30 * 86_400_000 && Date.parse(r.at) <= now)
   const byTool: Record<string, number> = Object.create(null)
   for (const r of receipts) if (r.outcome === 'completed') byTool[r.tool] = (byTool[r.tool] ?? 0) + 1
-  return { completed: receipts.filter((r) => r.outcome === 'completed').length, failed: receipts.filter((r) => r.outcome !== 'completed').length, last: receipts.map((r) => r.at).sort().at(-1) ?? null, byTool }
+  const proven = receipts.filter((r) => r.outcome === 'completed' && r.caller && r.self === false)
+  const provenByTool = Object.fromEntries([...new Set(proven.map((r) => r.tool))].map((tool) => [tool, new Set(proven.filter((r) => r.tool === tool).map((r) => r.caller)).size]))
+  return { completed: receipts.filter((r) => r.outcome === 'completed').length, failed: receipts.filter((r) => r.outcome !== 'completed').length, last: receipts.map((r) => r.at).sort().at(-1) ?? null, byTool, provenByTool, signedCompleted: proven.length, distinct: new Set(proven.map((r) => r.caller)).size, anonymous: receipts.filter((r) => r.outcome === 'completed' && !r.caller).length }
 }
-// shortcut: receipts are not tied to distinct callers, so a provider can make its own; count distinct signed callers once calls need a wallet.
+
 export function applyReceipts(resource: Resource, receipts: Receipt[], now = Date.now()): Resource {
-  const completed = receipts.filter((r) => r.resourceId === resource.id && r.outcome === 'completed' && Date.parse(r.at) >= now - 30 * 86_400_000 && Date.parse(r.at) <= now).sort((a, b) => b.at.localeCompare(a.at))
+  const completed = receipts.filter((r) => r.resourceId === resource.id && r.outcome === 'completed' && r.caller && r.self === false && Date.parse(r.at) >= now - 30 * 86_400_000 && Date.parse(r.at) <= now).sort((a, b) => b.at.localeCompare(a.at))
   const newest = new Map<string, Receipt>()
   for (const r of completed) if (!newest.has(r.tool)) newest.set(r.tool, r)
   const skills = resource.skills.map((s) => { const receipt = s.ref?.startsWith('mcp:') ? newest.get(s.ref.slice(4)) : undefined; return receipt ? { ...s, grade: 'proven' as const, ref: receipt.id } : s })

@@ -20,7 +20,14 @@ export async function writeBlob(path: string, value: unknown, overwrite = false)
   await put(path, JSON.stringify(value), { access: 'private', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: overwrite, token: storageToken() })
 }
 export async function listDay(prefix: string) {
-  const result = await list({ prefix, limit: 1000, token: storageToken() })
-  if (result.hasMore) throw new FindError('Call storage has reached its daily limit. Try again tomorrow.', 429)
-  return result.blobs
+  const blobs = []
+  let cursor: string | undefined
+  do {
+    const result = await list({ prefix, limit: 1000, cursor, token: storageToken() })
+    blobs.push(...result.blobs)
+    if (!result.hasMore) return blobs
+    if (!result.cursor || result.cursor === cursor) throw new FindError('Call storage could not be counted. Try again later.')
+    cursor = result.cursor
+  } while (cursor)
+  return blobs
 }

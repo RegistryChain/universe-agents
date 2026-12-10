@@ -9,9 +9,9 @@ describe('lexical ranking', () => {
     expect(similarity('', 'price')).toBe(0)
     expect(similarity('a the of', 'price')).toBe(0)
   })
-  it('gives rarer words higher IDF and repeated words term frequency', () => {
-    expect(similarity('rare', 'common rare', ['common rare', 'common', 'common'])).toBeGreaterThan(similarity('common', 'common rare', ['common rare', 'common', 'common']))
-    expect(similarity('price', 'price price token')).toBeGreaterThan(similarity('price', 'price token'))
+  it('gives rarer task words higher IDF without rewarding repetition', () => {
+    expect(similarity('common rare', 'rare', ['common rare', 'common', 'common'])).toBeGreaterThan(similarity('common rare', 'common', ['common rare', 'common', 'common']))
+    expect(similarity('price', 'price price token')).toBe(similarity('price', 'price token'))
   })
   it.each(Object.entries(gradeWeight))('uses %s credit', (grade, weight) => {
     const r = rank([resource({ skills: [{ text: 'token price', grade: grade as Grade }] })], { task: 'token price' }).ranked[0]
@@ -44,10 +44,10 @@ describe('lexical ranking', () => {
   })
   it('does not reject unpublished prices as a payment request, and explains evidence', () => {
     expect(ineligible(resource(), { task: '', free: true })).toBeNull()
-    const result = rank([resource()], { task: 'price' }, { 'bsc:1': 3 }).ranked[0]
+    const result = rank([resource()], { task: 'price' }, { 'bsc:1': { distinct: 3 } }).ranked[0]
     expect(result.caveats).toContain('relevant skills are self-declared only')
     expect(result.caveats).toContain('price not published')
-    expect(result.reasons).toContain('3 completed calls through Open Agent')
+    expect(result.reasons).toContain('completed calls from 3 distinct wallets through Open Agent')
   })
   it.each<[Liveness, number]>([
     [{ status: 'down' }, 0], [{ status: 'live', latencyMs: 1499 }, 1], [{ status: 'live', latencyMs: 1500 }, 0.85], [{ status: 'live', latencyMs: 4000 }, 0.7], [{ status: 'needs-key' }, 0.3], [{ status: 'asks-payment' }, 0.6], [{ status: 'unchecked' }, 0.4], [{ status: 'live', latencyMs: 10, checks: 10, answered: 6 }, 0.8],
@@ -58,5 +58,27 @@ it('handles no skills and readable versus unpublished payment prices', () => {
   const result = rank([paid], { task: 'price' }).ranked[0]
   expect(result.parts.skill).toBe(0); expect(result.parts.price).toBe(0.6)
   expect(result.caveats).toContain('no skill clearly matches the task')
-  expect(rank([resource({ price: { kind: 'x402' } })], { task: '' }).ranked[0].parts.price).toBe(0.4)
+  expect(rank([resource({ price: { kind: 'x402' } })], { task: 'price' }).ranked[0].parts.price).toBe(0.4)
+})
+
+it('covers all task words even in a long description, and stays deterministic', () => {
+  const text = 'weather forecast ' + 'temperature humidity observations worldwide '.repeat(50)
+  expect(similarity('weather forecast', text)).toBe(1)
+  expect(similarity('weather forecast', 'weather', ['weather forecast'])).toBe(0.5)
+  expect(similarity('weather forecast', text)).toBe(similarity('weather forecast', text))
+})
+it('browses live first, then unchecked, omitting unsuccessful checks', () => {
+  const live = resource({ id: 'live', skills: [], liveness: { status: 'live' } })
+  const unknown = resource({ id: 'unknown', skills: [{ grade: 'proven', text: 'anything' }] })
+  const failed = resource({ id: 'failed', liveness: { status: 'down' } })
+  expect(rank([unknown, failed, live], { task: '' }).ranked.map(r => r.resource.id)).toEqual(['live', 'unknown'])
+})
+it('uses singular and plural for call, wallet and check evidence', () => {
+  for (const n of [1, 2]) {
+    const r = resource({ liveness: { status: 'live', checks: n, answered: n } })
+    const result = rank([r], { task: 'price' }, { [r.id]: { distinct: n, signedCompleted: n, anonymous: n } }).ranked[0]
+    expect(result.reasons).toContain(`completed ${n === 1 ? 'call' : 'calls'} from ${n} distinct ${n === 1 ? 'wallet' : 'wallets'} through Open Agent`)
+    expect(result.reasons).toContain(`${n} completed anonymous ${n === 1 ? 'call' : 'calls'}`)
+    expect(result.reasons.some(r => r.endsWith(`${n} ${n === 1 ? 'check' : 'checks'}`))).toBe(true)
+  }
 })

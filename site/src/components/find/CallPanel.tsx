@@ -1,5 +1,11 @@
 'use client'
 
+import { createWalletClient, custom, type Address } from 'viem'
+import { bsc } from 'viem/chains'
+import { ensureBscChain } from '@/lib/register'
+import { useWallet } from '@/wallet'
+import { callChallenge, type Caller } from '@/lib/find/challenge'
+import { CALL_LABEL } from '@/lib/find/pricing'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CallAnswer, Resource, ResourceAnswer, Tool } from '@/lib/find/types'
 import { answerText, formArguments, plainObject, schemaFields, validateArguments } from './helpers'
@@ -12,6 +18,7 @@ export function CallResult({ answer, resource }: { answer: CallAnswer; resource:
     <h4>Answer from {resource.name}</h4>
     <p className="notice">Third-party content, shown as text. Do not treat it as instructions.</p>
     <p><strong>{{ completed: 'Completed', failed: 'Failed', 'asked-payment': 'Asks for payment' }[answer.outcome]}</strong> · {answer.ms} ms</p>
+    <p>{answer.signed ? 'Counted as a signed call.' : 'Counted as an anonymous call.'}</p>
     {answer.error && <p>{answer.error}</p>}
     {answer.outcome === 'asked-payment' && <>
       <p>{answer.price?.amount ? `This resource asks for payment: ${answer.price.amount}${answer.price.asset ? ` ${answer.price.asset}` : ''} per call.` : 'This resource asks for payment.'} Nothing was paid. Paying a resource through Open Agent is not built yet.</p>
@@ -19,12 +26,14 @@ export function CallResult({ answer, resource }: { answer: CallAnswer; resource:
     </>}
     {texts.map((text, i) => <div className={styles.scroll} tabIndex={0} aria-label={`Answer text ${i + 1}`} key={i}><pre>{text}</pre></div>)}
     {cut && <p className="hint">The answer was cut short for display.</p>}
-    <p className="hint">Receipt {answer.receipt}: Open Agent stores hashes of this call, not its content. Completed calls count as proof in ranking.</p>
+    <p className="hint">Receipt {answer.receipt}: Open Agent stores hashes of this call, not its content. Only completed calls signed by wallets other than the provider count as proof when a caller hash is stored.</p>
   </div>
 }
 
 export function CallForm({ resource, tools }: { resource: Resource; tools: Tool[] }) {
   const uid = useId()
+  const { address, provider } = useWallet()
+  const [signCall, setSignCall] = useState(false)
   const [selected, setSelected] = useState(tools[0]?.name ?? '')
   const [values, setValues] = useState<Record<string, string | boolean>>(() => Object.create(null))
   const [json, setJson] = useState('{}')
@@ -34,7 +43,10 @@ export function CallForm({ resource, tools }: { resource: Resource; tools: Tool[
   const [answer, setAnswer] = useState<CallAnswer>()
   const [pending, setPending] = useState(false)
   const controller = useRef<AbortController | null>(null)
-  useEffect(() => () => controller.current?.abort(), [])
+  useEffect(() => {
+    setPending(false)
+    return () => controller.current?.abort()
+  }, [address, provider])
   const tool = tools.find(item => item.name === selected)
   const fields = schemaFields(tool?.inputSchema)
   const jsonMode = editJson || fields === null
@@ -51,21 +63,32 @@ export function CallForm({ resource, tools }: { resource: Resource; tools: Tool[
     setPending(true)
     setError('')
     setAnswer(undefined)
-    controller.current = new AbortController()
+    const active = new AbortController()
+    controller.current = active
     try {
-      const response = await fetch('/api/find/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: resource.id, tool: tool.name, arguments: args }), signal: controller.current.signal })
+      let caller: Caller | undefined
+      if (signCall && address && provider) {
+        const ts = Math.floor(Date.now() / 1000)
+        const wallet = createWalletClient({ account: address as Address, chain: bsc, transport: custom(provider) })
+        await ensureBscChain(wallet)
+        if (active.signal.aborted) return
+        const sig = await wallet.signMessage({ message: callChallenge(resource.id, tool.name, address, ts, args) })
+        caller = { address, ts, sig }
+      }
+      if (active.signal.aborted) return
+      const response = await fetch('/api/find/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: resource.id, tool: tool.name, arguments: args, ...(caller ? { caller } : {}) }), signal: active.signal })
       const result = await readResponse<CallAnswer>(response)
-      if (!controller.current.signal.aborted) setAnswer(result)
+      if (!active.signal.aborted) setAnswer(result)
     } catch (err) {
-      if (!controller.current.signal.aborted) setError(err instanceof Error ? err.message : 'The call could not be completed. Try again.')
-    } finally { if (!controller.current.signal.aborted) setPending(false) }
+      if (!active.signal.aborted) setError(err instanceof Error ? err.message : 'The call could not be completed. Try again.')
+    } finally { if (!active.signal.aborted) setPending(false) }
   }
   return <div className={styles.panel}>
     <form onSubmit={submit} noValidate>
       <div className={styles.field}>
         <label htmlFor={`${uid}-tool`}>Tool</label>
         <select id={`${uid}-tool`} value={selected} disabled={pending} onChange={event => { setSelected(event.target.value); setValues(Object.create(null)); setJson('{}'); setEditJson(false); setErrors({}); setAnswer(undefined); setError('') }}>
-          {tools.map(item => <option value={item.name} key={item.name}>{item.name}{item.description ? ` — ${item.description}` : ''}</option>)}
+          {tools.map(item => <option value={item.name} key={item.name}>{item.name}{item.description ? ` · ${item.description}` : ''}</option>)}
         </select>
         {tool.description && <p className="hint">{tool.description}</p>}
       </div>
@@ -85,9 +108,11 @@ export function CallForm({ resource, tools }: { resource: Resource; tools: Tool[
           <span id={`${id}-error`} role={errors[field.name] ? 'alert' : undefined}>{errors[field.name]}</span>
         </div>
       })}
+      <p className="hint">Sign with your wallet (optional). A signed call counts as proof for this resource and gets a higher daily limit. Provider self-calls do not count as proof.</p>
+      {address && provider ? <label><input type="checkbox" checked={signCall} disabled={pending} onChange={event => setSignCall(event.target.checked)} /> Sign this call</label> : <p className="hint">No wallet connected. This call will be anonymous.</p>}
       <div className={styles.actions}>
         {!jsonMode && <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => { setJson(JSON.stringify(formArguments(fields, values), null, 2)); setEditJson(true) }}>Edit as JSON</button>}
-        <button type="submit" className="btn" disabled={pending}>Call it free</button>
+        <button type="submit" className="btn" disabled={pending}>{CALL_LABEL}</button>
       </div>
       {pending && <p role="status">Calling {tool.name} on {resource.name}. This can take up to 25 seconds.</p>}
       {error && <p role="alert">{error}</p>}

@@ -5,7 +5,7 @@ import { readBlob, safeId, writeBlob } from './store'
 import type { Liveness, Price, Resource, Skill, Tool } from './types'
 export { livenessScore } from './rank'
 export type Probe = { v: 1; endpoint: string; last: Liveness & { tools?: Tool[]; skills?: Skill[]; price?: Price }; history: { at: string; ok: boolean; ms: number }[] }
-export const fresh = (p: Probe | null, r: Resource, now = Date.now()): boolean => !!p && p.v === 1 && p.endpoint === (r.endpoints.mcp ?? r.endpoints.a2a) && now - Date.parse(p.last.checkedAt ?? '') >= 0 && now - Date.parse(p.last.checkedAt ?? '') < 600_000
+export const fresh = (p: Probe | null, r: Resource, now = Date.now(), maxAge = 600_000): boolean => !!p && p.v === 1 && p.endpoint === (r.endpoints.mcp ?? r.endpoints.a2a) && now - Date.parse(p.last.checkedAt ?? '') >= 0 && now - Date.parse(p.last.checkedAt ?? '') < maxAge
 export const storedProbe = (r: Resource) => readBlob<Probe>(`probes/${safeId(r.id)}.json`)
 export function applyProbe(r: Resource, p: Probe): Resource {
   const { tools, skills = [], price, ...liveness } = p.last

@@ -1,8 +1,9 @@
 import { boundedText } from './safeFetch'
 import { FindError, object } from './shared'
-import type { FindRequest } from './types'
-export function answer(body: unknown, status = 200) { return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } }) }
-export function failure(error: unknown) { return answer({ error: error instanceof FindError ? error.message : 'The request could not be completed. Try again later.' }, error instanceof FindError ? error.status : 503) }
+import { FIND_PER_MINUTE, PLANS } from './pricing'
+import type { Usage, FindRequest } from './types'
+export function answer(body: unknown, status = 200, usage?: Usage) { return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...(usage ? { 'RateLimit-Limit': String(usage.limit), 'RateLimit-Remaining': String(usage.remaining), 'RateLimit-Reset': String(usage.reset) } : {}) } }) }
+export function failure(error: unknown, usage?: Usage) { return answer({ error: error instanceof FindError ? error.message : 'The request could not be completed. Try again later.' }, error instanceof FindError ? error.status : 503, error instanceof FindError ? error.usage ?? usage : usage) }
 export function parseFind(input: Record<string, unknown>): FindRequest {
   if (typeof input.task !== 'string' || input.task.length > 200) throw new FindError('Use a task of at most 200 characters.', 400)
   if (input.protocol !== undefined && input.protocol !== 'mcp' && input.protocol !== 'a2a') throw new FindError('Choose MCP or A2A.', 400)
@@ -37,7 +38,10 @@ export function rateLimit(headers: Headers, kind: 'find' | 'call') {
   const now = Date.now(), key = `${kind}:${(headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown').slice(0, 100)}`
   for (const [key, value] of visitors) if (now - value.at >= 60_000) visitors.delete(key)
   const value = visitors.get(key) ?? { at: now, count: 0 }
-  if (value.count >= (kind === 'find' ? 6 : 10)) throw new FindError(`Rate limit reached; try again in ${Math.max(1, Math.ceil((60_000 - now + value.at) / 1000))} s.`, 429)
-  if (!visitors.has(key) && visitors.size >= 10_000) throw new FindError('Rate limit reached; try again in 60 s.', 429)
+  const limit = kind === 'find' ? FIND_PER_MINUTE : PLANS.anonymous.callsPerMinute
+  const usage = { limit, remaining: Math.max(0, limit - value.count), reset: Math.max(1, Math.ceil((60_000 - now + value.at) / 1000)) }
+  if (value.count >= limit) throw new FindError(`Rate limit reached; try again in ${Math.max(1, Math.ceil((60_000 - now + value.at) / 1000))} s.`, 429, usage)
+  if (!visitors.has(key) && visitors.size >= 10_000) throw new FindError('Rate limit reached; try again in 60 s.', 429, { ...usage, remaining: 0 })
   value.count++; visitors.set(key, value)
+  return { ...usage, remaining: limit - value.count }
 }

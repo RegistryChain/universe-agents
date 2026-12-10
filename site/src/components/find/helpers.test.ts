@@ -78,7 +78,7 @@ describe('resource labels', () => {
 })
 
 describe('untrusted answer text', () => {
-  const base: CallAnswer = { outcome: 'completed', ms: 30, receipt: 'receipt', truncated: false }
+  const base: CallAnswer = { signed: false, charge: { provider: null, fee: null, paid: false }, outcome: 'completed', ms: 30, receipt: 'receipt', truncated: false }
   it('extracts text and structured JSON without interpreting content', () => {
     expect(answerText({ ...base, untrusted_result: { content: [{ type: 'text', text: '<script>bad()</script>' }, { type: 'image' }], structuredContent: { price: 12 } } })).toEqual({ texts: ['<script>bad()</script>', '{\n  "price": 12\n}'], cut: false })
   })
