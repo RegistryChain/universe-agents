@@ -65,7 +65,7 @@ export function formArguments(fields: FormField[], values: Record<string, string
   const args: Record<string, unknown> = Object.create(null)
   for (const field of fields) {
     const value = Object.hasOwn(values, field.name) ? values[field.name] : undefined
-    if (value === undefined || value === '') { if (field.type === 'boolean') args[field.name] = false; continue }
+    if (value === undefined || value === '') continue
     args[field.name] = field.options ? JSON.parse(String(value)) : field.type === 'number' || field.type === 'integer' ? Number(value) : value
   }
   return args

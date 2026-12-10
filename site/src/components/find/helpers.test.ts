@@ -41,6 +41,13 @@ describe('schema arguments', () => {
     expect(args).toEqual({ query: 'BNB', count: 2, ratio: 0.5, enabled: false, mode: 'fast' })
     expect(validateArguments(args, schema)).toEqual({})
   })
+  it('preserves omitted booleans and distinguishes explicit false when editing JSON as fields', () => {
+    const fields = schemaFields({ properties: { enabled: { type: 'boolean' } }, required: ['enabled'] })!
+    expect(formArguments(fields, {})).toEqual({})
+    expect(formArguments(fields, { enabled: '' })).toEqual({})
+    expect(formArguments(fields, { enabled: false })).toEqual({ enabled: false })
+    expect(validateArguments(formArguments(fields, {}), { required: ['enabled'] })).toEqual({ enabled: 'This field is required.' })
+  })
   it('reports missing fields, type errors and enum violations', () => {
     expect(validateArguments({ query: ' ', count: 1.5, enabled: 'false', mode: 'other' }, schema)).toEqual({ query: 'This field is required.', count: 'Enter a whole number.', enabled: 'Enter a boolean value.', mode: 'Choose a listed value.' })
     expect(validateArguments([], schema)).toEqual({ _json: 'Arguments must be a JSON object.' })

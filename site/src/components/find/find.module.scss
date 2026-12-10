@@ -104,120 +104,108 @@
 .filterMore > div > button { display: block; margin-bottom: 8px; }
 .filterRoot :is(button, summary, select):focus-visible { outline: 2px solid var(--d-primary); outline-offset: 3px; }
 
-/* A tool is a workspace, rather than an expanding marketplace card. */
+/* Keep controls and results visible together, with one compact tool picker. */
 .callDialog.callDialog {
-  width: min(1080px, calc(100vw - 48px));
-  max-width: none;
-  height: min(760px, calc(100dvh - 48px));
-  max-height: none;
-  margin: auto;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--bg, #181b20);
-  color: var(--text);
-  box-shadow: 0 32px 100px rgb(0 0 0 / 45%);
-  overflow: hidden;
+  width: min(1160px, calc(100vw - 48px)); max-width: none;
+  height: min(780px, calc(100dvh - 48px)); max-height: none;
+  margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--bg, #181b20); color: var(--text);
+  box-shadow: 0 32px 100px rgb(0 0 0 / 45%); overflow: hidden;
 }
 .callDialog::backdrop { background: rgb(0 0 0 / 65%); backdrop-filter: blur(5px); }
 .callDialog[open] { display: flex; flex-direction: column; }
-.dialogHeading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
-.dialogHeading > div > span, .toolHeading > span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.dialogHeading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 24px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.dialogHeading > div > span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .dialogHeading h2 { margin: 4px 0 0; font-size: 21px; letter-spacing: -.025em; line-height: 1.3; text-transform: none; }
 .closeDialog { flex-shrink: 0; width: 44px; height: 44px; padding: 0; font-size: 26px !important; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--text); }
 .callDialog > .root { margin: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
 .callDialog > .root > [role='status'], .callDialog > .root > [role='alert'] { margin: 24px; }
-.toolWorkspace { display: grid; grid-template-columns: 260px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 14px; height: 650px; max-height: 80dvh; overflow: hidden; background: var(--bg, #181b20); }
+.toolWorkspace { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; height: 650px; max-height: 80dvh; overflow: hidden; background: var(--bg, #181b20); }
 .callDialog .toolWorkspace { flex: 1; height: 100%; max-height: none; border: 0; border-radius: 0; }
-.toolRail { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; padding: 18px 12px 8px; }
-.toolRailHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 14px; font-size: 13px; }
-.toolRailHeading > span { font-family: var(--d-mono); color: var(--muted); }
-.toolSearch { display: block; margin-bottom: 12px; }
-.toolSearch input { font-size: 13px !important; }
-.toolChoices { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; overscroll-behavior: contain; }
-.toolChoices > button { flex-shrink: 0; display: grid; gap: 7px; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 8px; padding: 12px; color: var(--text); background: transparent; }
+.workspaceStatus { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; padding: 12px 20px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; flex-shrink: 0; }
+.workspaceStatus strong { color: var(--text); font-family: var(--d-mono); font-weight: 500; }
+.workspaceBody { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+.workspaceTabs { display: none; }
+.requestPane { min-height: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; }
+.requestPane > form { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.requestFields { padding: 20px; overflow-y: auto; min-height: 0; flex: 1; overscroll-behavior: contain; }
+.toolPickerLabel { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.toolPickerLabel > span { font-family: var(--d-mono); }
+.toolPicker { position: relative; margin-bottom: 12px; }
+.toolPicker > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: 12px/1.6 var(--d-mono); list-style: none; overflow-wrap: anywhere; }
+.toolPicker > summary::-webkit-details-marker { display: none; }
+.toolPicker > summary::after { content: '⌄'; font-family: var(--font-sans, sans-serif); font-size: 18px; flex-shrink: 0; color: var(--muted); }
+.toolPicker[open] > summary { border-color: var(--accent); }
+.toolPickerMenu { position: absolute; z-index: 3; top: calc(100% + 6px); left: 0; right: 0; padding: 8px; background: var(--bg, #181b20); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 36px rgb(0 0 0 / 30%); }
+.toolPickerMenu input { font-size: 13px !important; margin-bottom: 6px; }
+.toolChoices { overflow-y: auto; max-height: 260px; display: flex; flex-direction: column; gap: 4px; overscroll-behavior: contain; }
+.toolChoices > button { flex-shrink: 0; display: grid; gap: 5px; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 7px; padding: 10px; color: var(--text); background: transparent; }
 .toolChoices > button:hover { background: rgb(255 255 255 / 4%); }
 .toolChoices > button[aria-pressed='true'] { border-color: rgb(240 185 11 / 35%); background: rgb(240 185 11 / 8%); }
 .toolChoices strong { font: 12px/1.5 var(--d-mono); overflow-wrap: anywhere; }
 .toolChoices > button[aria-pressed='true'] strong { color: var(--accent); }
-.toolChoices > button > span { color: var(--muted); font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.toolEditor { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.toolHeading { padding: 20px 24px 14px; flex-shrink: 0; }
-.toolHeading h3 { font: 600 18px/1.4 var(--d-mono); margin: 5px 0 9px; overflow-wrap: anywhere; }
-.toolHeading > p, .toolDescription { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.toolDescription { max-height: 130px; overflow: auto; }
+.toolChoices > button > span { color: var(--muted); font-size: 11px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.toolHeading { margin-bottom: 22px; }
+.toolHeading > p, .toolDescription { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .toolDescription > summary { min-height: 0 !important; padding: 0 !important; list-style: none; }
 .toolDescription > summary::-webkit-details-marker { display: none; }
 .toolDescription summary > span { color: var(--accent); white-space: nowrap; }
 .toolDescription[open] summary { display: block; }
 .toolDescription[open] summary > span { display: none; }
 .toolDescription p { margin: 10px 0 0; }
-.workspaceTabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); padding-inline: 24px; flex-shrink: 0; }
-.workspaceTabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); padding: 10px 0; font-size: 13px !important; }
-.workspaceTabs button[aria-selected='true'] { color: var(--accent); border-bottom-color: var(--accent); }
-.requestPane, .responsePane { min-height: 0; flex: 1; }
-.requestPane:not([hidden]) { display: flex; flex-direction: column; }
-.requestPane > form { min-height: 0; flex: 1; display: flex; flex-direction: column; }
-.requestFields { padding: 18px 24px; overflow-y: auto; min-height: 0; flex: 1; overscroll-behavior: contain; }
-.inputHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.inputHeading h4 { margin: 0; font-size: 14px; }
-.textButton { padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 12px !important; }
+.inputHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.inputHeading h4 { margin: 0; font-size: 12px; font-weight: 500; color: var(--muted); }
+.textButton { padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 11px !important; }
 .textButton:hover { color: var(--accent); }
-.requestFields .field { margin: 12px 0 20px; }
-.requestFields .field label { font-size: 13px; min-height: 0; }
-.requestFields .field :global(.hint) { font-size: 12px; line-height: 1.6; max-height: 100px; overflow: auto; }
-.requestFields .field input, .requestFields .field select { font-size: 14px; }
-.requestFields .field textarea { height: 190px; resize: vertical; max-height: 350px; }
-.signatureDetails { border-top: 1px solid var(--line); margin-top: 24px; font-size: 12px; color: var(--muted); }
+.requestFields .field { margin: 8px 0 16px; }
+.requestFields .field label { font: 12px/1.5 var(--d-mono); min-height: 0; justify-content: space-between; }
+.requestFields .field label > span { color: var(--muted); font: 10px/1.5 var(--font-sans, sans-serif); }
+.requestFields .field :global(.hint) { font-size: 11px; line-height: 1.6; max-height: 100px; overflow: auto; }
+.requestFields .field input, .requestFields .field select { font-size: 13px; }
+.requestFields .field textarea { height: 190px; resize: vertical; max-height: 350px; font-size: 12px; }
+.signatureDetails, .connectionDetails { border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: var(--muted); }
 .signatureDetails > label { display: flex; align-items: center; gap: 8px; }
-.noInputs { color: var(--muted); font-size: 14px; padding-block: 16px; }
-.runBar { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding: 14px 24px; background: var(--panel); flex-shrink: 0; }
-.runBar > span { font-size: 12px; color: var(--muted); }
-.runBar > button { font-size: 14px !important; min-width: 110px; }
-.responsePane { overflow-y: auto; padding: 20px 24px; overscroll-behavior: contain; }
-.responseEmpty { padding: 40px 12px; text-align: center; font-size: 14px; }
-.responseEmpty p { color: var(--muted); line-height: 1.7; }
-.responseHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.responseHeading h4 { margin: 0 0 8px; font-size: 14px; }
-.responseHeading p { font-size: 12px; color: var(--muted); margin: 0; }
-.responseHeading button { font-size: 12px !important; padding-inline: 12px; flex-shrink: 0; }
-.responseNotice { color: var(--muted); font-size: 11px; line-height: 1.6; margin-block: 14px; }
-.responseText { overflow: auto; max-height: 380px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overscroll-behavior: contain; }
-.responseText pre { white-space: pre-wrap !important; overflow-wrap: anywhere; line-height: 1.7; font-size: 12px !important; }
-.responseText pre + pre { border-top: 1px solid var(--line); }
-.receiptDetails { font-size: 12px; color: var(--muted); margin-top: 12px; }
-.receiptDetails summary { overflow-wrap: anywhere; }
-.paymentNotice { font-size: 13px; line-height: 1.6; }
+.connectionDetails code { display: block; font-size: 11px; overflow-wrap: anywhere; color: var(--text); }
+.noInputs { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 4px 0 20px; }
+.runBar { display: grid; gap: 10px; border-top: 1px solid var(--line); padding: 16px 20px; background: var(--panel); flex-shrink: 0; }
+.runBar > span { font-size: 10px; text-align: center; color: var(--muted); }
+.runBar > button { width: 100%; font-size: 13px !important; }
+.responsePane { min-height: 0; overflow-y: auto; padding: 22px 24px; overscroll-behavior: contain; }
+.resultTitle { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 24px; }
+.resultTitle h3 { font-size: 13px; font-weight: 500; margin: 0; }
+.resultTitle > span { font: 11px/1.5 var(--d-mono); color: var(--muted); overflow-wrap: anywhere; }
+.responseEmpty { padding: 56px 12px; text-align: center; font-size: 14px; }
+.responseEmpty > span { display: block; color: var(--muted); font-size: 24px; margin-bottom: 14px; }
+.responseEmpty p { color: var(--muted); line-height: 1.8; font-size: 12px; }
+.mobileSetup { display: none; }
 .proofList { max-height: 240px; overflow: auto; }
-.proofList > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.proofList > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-top: 1px solid var(--d-border); font-size: 12px; }
 .proofList strong { font-family: var(--d-mono); }
-@media (max-width: 680px) {
-  .callDialog.callDialog { width: 100%; height: 100dvh; border-radius: 0; border: 0; }
-  .dialogHeading { padding: 14px 16px; }
-  .dialogHeading h2 { font-size: 18px; }
-  .toolWorkspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 700px; max-height: 90dvh; }
-  .toolRail { padding: 12px 16px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .toolRailHeading { display: none; }
-  .toolSearch { margin-bottom: 8px; }
-  .toolSearch input, .requestFields .field input, .requestFields .field select, .requestFields .field textarea { font-size: 16px !important; }
-  .toolChoices { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
-  .toolChoices > button { width: auto; max-width: 220px; padding: 9px 12px; }
-  .toolChoices strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .toolChoices > button > span { display: none; }
-  .toolHeading { padding: 14px 16px 10px; }
-  .toolHeading h3 { font-size: 15px; }
-  .toolHeading > p, .toolDescription { font-size: 12px; max-height: 78px; overflow: auto; }
-  .workspaceTabs { padding-inline: 16px; }
-  .requestFields, .responsePane { padding: 12px 16px; }
-  .runBar { padding: 12px 16px; gap: 12px; }
-  .runBar > span { max-width: 140px; line-height: 1.5; }
-  .responseHeading { flex-wrap: wrap; gap: 10px; }
-  .responseText { max-height: 320px; }
-}
 @media (max-width: 780px) {
   .grid { grid-template-columns: 1fr; }
   .description { min-height: 0; }
+  .workspaceBody { grid-template-columns: 290px minmax(0, 1fr); }
 }
+@media (max-width: 680px) {
+  .callDialog.callDialog { width: 100%; height: 100dvh; border-radius: 0; border: 0; }
+  .dialogHeading { padding: 12px 16px; }
+  .dialogHeading h2 { font-size: 18px; }
+  .workspaceStatus { padding: 10px 16px; }
+  .workspaceStatus > span:last-child { font-size: 10px; }
+  .toolWorkspace { height: 650px; max-height: 90dvh; }
+  .workspaceBody { display: flex; flex-direction: column; }
+  .workspaceTabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); padding-inline: 16px; flex-shrink: 0; }
+  .workspaceTabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); padding: 10px 0; font-size: 13px !important; }
+  .workspaceTabs button[aria-pressed='true'] { color: var(--accent); border-bottom-color: var(--accent); }
+  .requestPane, .responsePane { flex: 1; border: 0; }
+  .workspaceBody > [data-active='false'] { display: none; }
+  .requestFields, .responsePane { padding: 16px; }
+  .toolPickerMenu input, .requestFields .field input, .requestFields .field select, .requestFields .field textarea { font-size: 16px !important; }
+  .toolChoices { max-height: 230px; }
+  .runBar { padding: 12px 16px; }
+  .mobileSetup { display: inline-flex; }
+}
+
 @media (max-width: 500px) {
   .card { padding: 18px; }
   .sectionHeading { flex-wrap: wrap; }
