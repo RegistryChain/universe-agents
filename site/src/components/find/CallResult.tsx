@@ -8,7 +8,7 @@ import styles from './callResult.module.scss'
 type ValueNode = { kind: 'value'; text: string } | { kind: 'limit'; text: string }
   | { kind: 'object'; entries: { label: string; value: ValueNode }[]; total: number }
   | { kind: 'array'; items: ValueNode[]; total: number }
-export type ResponsePresentation = { blocks: ValueNode[]; text: string; json: string; cut: boolean; jsonCut: boolean; nonText: number }
+export type ResponsePresentation = { blocks: ValueNode[]; additional: ValueNode[]; text: string; json: string; cut: boolean; jsonCut: boolean; nonText: number }
 type Budget = { nodes: number; characters: number; cut: boolean }
 type View = 'readable' | 'json'
 const MAX_ENTRIES = 12
@@ -57,8 +57,10 @@ export function presentResponse(answer: CallAnswer): ResponsePresentation {
   const result = answer.untrusted_result
   const budget: Budget = { nodes: 120, characters: 20000, cut: answer.truncated }
   const values: unknown[] = []
+  const notes: unknown[] = []
   const seen = new Set<string>()
-  if (result?.structuredContent !== undefined) {
+  const hasStructured = result?.structuredContent !== undefined
+  if (hasStructured) {
     values.push(result.structuredContent)
     const key = canonical(result.structuredContent)
     if (key !== undefined) seen.add(key)
@@ -67,19 +69,23 @@ export function presentResponse(answer: CallAnswer): ResponsePresentation {
   for (const item of result?.content ?? []) {
     if (typeof item.text !== 'string') { nonText++; continue }
     if (!item.text.trim()) continue
-    if (values.length >= MAX_BLOCKS) { budget.cut = true; break }
+    if (values.length + notes.length >= MAX_BLOCKS) { budget.cut = true; break }
     let value: unknown = item.text
     try { value = JSON.parse(item.text) } catch { /* Plain text remains plain text. */ }
     const key = canonical(value)
     if (key !== undefined && seen.has(key)) continue
     if (key !== undefined) seen.add(key)
-    values.push(value)
+    // Providers often repeat structured data in prose plus JSON. Keep those
+    // notes available without allowing them to overwhelm the readable fields.
+    if (hasStructured) notes.push(value)
+    else values.push(value)
   }
   const blocks = values.map(value => toNode(value, budget))
+  const additional = notes.map(value => toNode(value, budget))
   let raw: string
   try { raw = JSON.stringify(result ?? null, null, 2) } catch { raw = 'The result could not be represented as JSON.' }
   const jsonCut = raw.length > 100000
-  return { blocks, text: blocks.map(readableText).join('\n\n'), json: jsonCut ? `${raw.slice(0, 100000)}\n…` : raw, cut: budget.cut, jsonCut, nonText }
+  return { blocks, additional, text: [...blocks, ...additional].map(readableText).join('\n\n'), json: jsonCut ? `${raw.slice(0, 100000)}\n…` : raw, cut: budget.cut, jsonCut, nonText }
 }
 
 function Value({ node }: { node: ValueNode }) {
@@ -104,6 +110,7 @@ export function CallResponseBody({ response, view }: { response: ResponsePresent
   </>
   return <div className={styles.readable} aria-label="Readable tool response">
     {response.blocks.map((block, i) => <div className={styles.block} key={i}><Value node={block} /></div>)}
+    {!!response.additional.length && <details className={`${styles.details} ${styles.additional}`}><summary>Additional provider text<span>{response.additional.length} {response.additional.length === 1 ? 'block' : 'blocks'}</span></summary><div className={styles.detailBody}>{response.additional.map((block, i) => <div className={styles.block} key={i}><Value node={block} /></div>)}</div></details>}
     {!response.blocks.length && <p className={styles.empty}>No text or structured data was returned.</p>}
     {response.nonText > 0 && <p className={styles.limit}>{response.nonText} non-text {response.nonText === 1 ? 'block is' : 'blocks are'} available in JSON.</p>}
     {response.cut && <p className={styles.limit}>The answer was cut short for display. JSON may contain more detail.</p>}

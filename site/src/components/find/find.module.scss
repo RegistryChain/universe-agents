@@ -120,7 +120,7 @@
 .closeDialog { flex-shrink: 0; width: 44px; height: 44px; padding: 0; font-size: 26px !important; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--text); }
 .callDialog > .root { margin: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
 .callDialog > .root > [role='status'], .callDialog > .root > [role='alert'] { margin: 24px; }
-.toolWorkspace { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; height: 650px; max-height: 80dvh; overflow: hidden; background: var(--bg, #181b20); }
+.toolWorkspace { min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; height: 650px; max-height: 80dvh; overflow: hidden; background: var(--bg, #181b20); }
 .callDialog .toolWorkspace { flex: 1; height: 100%; max-height: none; border: 0; border-radius: 0; }
 .workspaceStatus { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; padding: 12px 20px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; flex-shrink: 0; }
 .workspaceStatus strong { color: var(--text); font-family: var(--d-mono); font-weight: 500; }
@@ -170,7 +170,7 @@
 .runBar { display: grid; gap: 10px; border-top: 1px solid var(--line); padding: 16px 20px; background: var(--panel); flex-shrink: 0; }
 .runBar > span { font-size: 10px; text-align: center; color: var(--muted); }
 .runBar > button { width: 100%; font-size: 13px !important; }
-.responsePane { min-height: 0; overflow-y: auto; padding: 22px 24px; overscroll-behavior: contain; }
+.responsePane { position: relative; min-height: 0; overflow-y: auto; padding: 22px 24px; overscroll-behavior: contain; }
 .resultTitle { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 24px; }
 .resultTitle h3 { font-size: 13px; font-weight: 500; margin: 0; }
 .resultTitle > span { font: 11px/1.5 var(--d-mono); color: var(--muted); overflow-wrap: anywhere; }

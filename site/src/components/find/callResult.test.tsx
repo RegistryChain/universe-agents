@@ -20,9 +20,32 @@ describe('readable tool responses', () => {
   it('parses JSON text and deduplicates structured content even when keys are reordered', () => {
     const answer = { ...base, untrusted_result: { structuredContent: { price: 1, name: 'Sample' }, content: [{ type: 'text', text: '{"name":"Sample","price":1}' }, { type: 'text', text: 'Provider note' }] } }
     const response = presentResponse(answer)
-    expect(response.blocks).toHaveLength(2)
+    expect(response.blocks).toHaveLength(1)
+    expect(response.additional).toHaveLength(1)
     expect(response.text).toBe('Price: 1\nName: Sample\n\nProvider note')
     expect(body({ ...base, untrusted_result: { content: [{ type: 'text', text: '{"count":3}' }] } })).toContain('Count')
+  })
+  it('collapses prose plus repeated JSON beside structured fields while retaining notes for copying', () => {
+    const note = 'How the agent works\n\n{"name":"Example","status":"ready"}'
+    const answer = { ...base, untrusted_result: { structuredContent: { name: 'Example', status: 'ready' }, content: [{ type: 'text', text: note }] } }
+    const response = presentResponse(answer)
+    const html = body(answer)
+    expect(html.split('<details')[0]).toContain('Example')
+    expect(html.split('<details')[0]).not.toContain('How the agent works')
+    expect(html).toContain('Additional provider text')
+    expect(html).toContain('How the agent works')
+    expect(html).not.toMatch(/<details[^>]*\bopen(?:=|[ >])/)
+    expect(response.text).toContain(note)
+    expect(response.additional).toHaveLength(1)
+  })
+  it('keeps plaintext-only responses directly visible and bounds additional provider notes', () => {
+    const plain = body({ ...base, untrusted_result: { content: [{ type: 'text', text: 'A direct answer.' }] } })
+    expect(plain).toContain('A direct answer.')
+    expect(plain).not.toContain('<details')
+    const answer = { ...base, untrusted_result: { structuredContent: { status: 'ok' }, content: [{ type: 'text', text: 'n'.repeat(50000) }] } }
+    expect(presentResponse(answer).cut).toBe(true)
+    expect(body(answer)).toContain('Additional provider text')
+    expect(body(answer)).not.toContain('n'.repeat(2001))
   })
   it('renders provider HTML and URLs as escaped text and never executable links or media', () => {
     const html = body({ ...base, untrusted_result: { content: [{ type: 'text', text: '<script>alert(1)</script>\nhttps://example.test' }, { type: 'image' }], structuredContent: { '<img onerror="bad()">': '<b>untrusted</b>' } } })

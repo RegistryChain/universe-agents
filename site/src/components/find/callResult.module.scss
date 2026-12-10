@@ -8,7 +8,7 @@
 .payment p { margin: 0 0 10px; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; }
 .tabs { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-.tabs button, .copy { font: inherit; font-size: 12px; cursor: pointer; }
+.tabs button, .copy { font: inherit; font-size: 12px !important; cursor: pointer; }
 .tabs button { padding: 7px 12px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
 .tabs button[aria-selected='true'] { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
 .tabs button:focus-visible, .copy:focus-visible, .details summary:focus-visible, .receipt summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -22,8 +22,9 @@
 .field > dt { color: var(--muted); font-size: 11px; line-height: 1.5; margin-bottom: 6px; overflow-wrap: anywhere; }
 .fields dd { margin: 0; min-width: 0; }
 .value { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.65; }
-.nestedField { grid-column: 1 / -1; min-width: 0; }
+.nestedField { position: relative; grid-column: 1 / -1; min-width: 0; }
 .details { border: 1px solid var(--line); border-radius: 9px; }
+.additional { margin-top: 14px; }
 .details > summary { cursor: pointer; padding: 12px 14px; font-size: 12px; overflow-wrap: anywhere; }
 .details > summary > span { color: var(--muted); font-size: 11px; margin-left: 12px; white-space: nowrap; }
 .detailBody { padding: 0 12px 12px; }
