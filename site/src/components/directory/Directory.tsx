@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import React, { useEffect, useRef, useState, useTransition } from 'react'
 
+import { MarketSwitch } from '@/components/market2/MarketSwitch'
 import { FindFilters, FindResults } from '@/components/find/Results'
 import { parseFindState, serializeFindState, type FindState } from '@/components/find/helpers'
 
@@ -112,6 +113,7 @@ export const Directory: React.FC<{
 
   return (
     <Shell>
+      {variant === 'marketplace' && <MarketSwitch current="marketplace" />}
       {variant === 'marketplace' ? (
         <section className={classes.marketHead}>
           <p className={classes.eyebrow}>OPEN FOR BUSINESS</p>

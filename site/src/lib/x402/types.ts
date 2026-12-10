@@ -1,0 +1,10 @@
+export type Category = 'Data' | 'Search' | 'Inference' | 'Media' | 'Infra' | 'Social' | 'Storage' | 'Trading' | 'Travel' | 'Other'
+export type PayOption = { network: string; networkName: string; asset: string; symbol: string | null; decimals: number | null; amountRaw: string; amount: string | null; payTo: string; scheme: string }
+export type Verification = { status: 'verified' | 'changed' | 'no-payment-asked' | 'down' | 'unchecked'; checkedAt?: string; latencyMs?: number; note?: string; options?: PayOption[] }
+export type Param = { name: string; in: 'query' | 'body' | 'path' | 'header'; type: string; required: boolean; description: string; example?: unknown }
+export type PaidEndpoint = { id: string; url: string; method: string; description: string; options: PayOption[]; price: number | null; params: Param[]; lastUpdated: string | null; usage: { calls30d: number | null; payers30d: number | null }; verification: Verification }
+export type PayTo = { address: string; networks: string[]; kyc: boolean | null; name: string | null; agentId: string | null }
+export type PaidService = { id: string; source: 'bazaar' | 'bsc'; name: string; domain: string; description: string; image: string; category: Category; tags: string[]; networks: string[]; endpointCount: number; priceMin: number | null; priceMax: number | null; currency: string | null; calls30d: number | null; verified: number; checked: number; lastChecked: string | null; acceptsBnb: boolean; payToKyc: boolean; agentId: string | null }
+export type ServicesAnswer = { total: number; services: PaidService[]; facets: { categories: Record<string, number>; networks: Record<string, number> }; stats: { services: number; endpoints: number; verified: number; acceptBnb: number; agentCorps: number; indexedAt: string | null } }
+export type ServiceAnswer = { service: PaidService; endpoints: PaidEndpoint[]; endpointsShown: number; payTo: PayTo[] }
+export type VerifyAnswer = { url: string; method: string; verification: Verification; raw: string | null }
