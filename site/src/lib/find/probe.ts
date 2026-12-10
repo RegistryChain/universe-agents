@@ -37,6 +37,7 @@ async function a2a(endpoint: string): Promise<Skill[]> {
   throw failure
 }
 export async function probe(r: Resource, old?: Probe | null): Promise<Probe> {
+  if (!r.endpoints.mcp && !r.endpoints.a2a) return { v: 1, endpoint: '', last: { status: 'unchecked', error: 'No MCP or A2A endpoint is published.' }, history: [] }
   const previous = old === undefined ? await storedProbe(r) : old
   if (previous && fresh(previous, r)) return previous
   const started = Date.now(), endpoint = r.endpoints.mcp ?? r.endpoints.a2a ?? ''

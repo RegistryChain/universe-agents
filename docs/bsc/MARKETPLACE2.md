@@ -146,6 +146,8 @@ The preview originally reported 3,837 services, including 1,453 Trading and 179 
 
 The audit printed the largest 20 rows in each category before and after. The stricter threshold leaves ambiguous services in Other. No service met the final Storage rule in this snapshot. Nansen moved from Trading to Data. The faucet and broad utility hosts no longer match Travel through incidental booking or flight text.
 
+Network `eip155:999` is displayed as its raw id because more than one network uses that chain id. The manual "Check now" action reuses a check only when it is younger than two minutes; the scheduled batch still uses its 24-hour freshness window.
+
 ## Tests and scope
 
 From `site/`, run `./node_modules/.bin/tsc --noEmit` and `./node_modules/.bin/vitest run`. The x402 tests mock Blob, chain and endpoint requests. `X402_LIVE=1 ./node_modules/.bin/vitest run src/lib/x402/live.test.ts` opts into one real discovery-page read. `X402_AUDIT=1 ./node_modules/.bin/vitest run src/lib/x402/live.test.ts` reads the full official feed, prints category counts, the largest 20 rows per category, network IDs and a raw duplicate payment demand. `X402_AUDIT_SAVE=<path>` saves that public snapshot; `X402_AUDIT_FILE=<path>` reuses it for comparisons. These opt-in tests never write Blob. `X402_MEASURE_FILE=<local-crawl-json>` optionally measures a saved official crawl and reads BNB token metadata without writing Blob.

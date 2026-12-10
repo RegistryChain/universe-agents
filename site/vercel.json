@@ -1,1 +1,1 @@
-{"crons":[{"path":"/api/x402/reindex","schedule":"17 */6 * * *"}]}
+{"crons":[{"path":"/api/x402/reindex","schedule":"17 */6 * * *"},{"path":"/api/find/recheck","schedule":"43 */6 * * *"}]}

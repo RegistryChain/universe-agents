@@ -149,3 +149,13 @@ it('reports signed status and never labels anonymous completions as proven', () 
   expect(render(<CallResult resource={resource} answer={answer} />)).toContain('Counted as an anonymous call.')
   expect(render(<AgentToolsContent data={{ ...data, receipts: { ...data.receipts, provenByTool: {} } }} />)).not.toContain('Proven ·')
 })
+
+it.each([
+  [undefined, 'The first check of all declared addresses has not run yet.'],
+  [{ declared: 17, valid: 12, checked: 9, answered: 0, at: '2026-12-10T12:00:00Z' }, 'No Agent Corporation answered in the last 24 hours.'],
+  [{ declared: 17, valid: 12, checked: 9, answered: 4, at: '2026-12-10T12:00:00Z' }, '4 of 12 Agent Corporations with a usable address answered in the last 24 hours. 5 more declare an address that cannot work.'],
+])('shows the stored browse pool state', (pool, sentence) => {
+  remote.mockReturnValue({ retry: vi.fn(), data: { task: '', sources: [], probed: 0, ranked: [], rejected: [], sponsored: [], pool } })
+  expect(render(<FindResults state={parseFindState({})} />)).toContain(sentence)
+  expect(render(<FindResults state={parseFindState({ task: 'price' })} />)).not.toContain(sentence)
+})

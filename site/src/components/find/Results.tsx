@@ -71,12 +71,13 @@ export function FindResults({ state }: { state: FindState }) {
   if (!state.task.trim()) params.set('browse', 'auto')
   const { data, error, retry } = useRemote<FindAnswer>(`/api/find?${params}`)
   return <section className={styles.root} aria-label={state.task ? 'Task results' : 'Callable resources'}>
-    {!state.task && <><h2>Callable resources</h2><p className="hint">Agent Corporations that declare an MCP or A2A endpoint, checked live.</p></>}
+    {!state.task && <><h2>Callable resources</h2><p className="hint">Agent Corporations with an MCP or A2A endpoint.</p></>}
     {error ? <div role="alert"><p>{error}</p><button className="btn btn-ghost" onClick={retry}>Try again</button></div> : !data ? <>
       <p role="status">Searching Agent Corporations on BNB Chain and the Official MCP Registry, then checking the leading endpoints live. This can take up to 20 seconds.</p>
       <div aria-hidden="true">{[0, 1, 2].map(i => <div className={styles.skeleton} key={i} />)}</div>
     </> : <>
       <p role="status">{data.sources.map(source => source.error ? `${source.label}: did not answer` : `${source.label}: ${source.found} found`).join(' · ')} · {data.probed} endpoints checked just now</p>
+      {!state.task.trim() && <p>{!data.pool?.at ? 'The first check of all declared addresses has not run yet.' : data.pool.answered === 0 ? 'No Agent Corporation answered in the last 24 hours.' : `${data.pool.answered} of ${data.pool.valid} Agent Corporations with a usable address answered in the last 24 hours. ${data.pool.declared - data.pool.valid} more declare an address that cannot work.`}</p>}
       <SponsoredResults items={data.sponsored ?? []} />
       {!data.ranked.length && <p>No resource matched. Try fewer or different words.</p>}
       {data.ranked.map((item, index) => <ResultCard item={item} rank={index + 1} key={item.resource.id} />)}

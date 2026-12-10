@@ -52,3 +52,15 @@ it('caps response bytes while still accepting a valid demand header', async () =
   fetchMock.mockResolvedValueOnce(new Response('x'.repeat(262145),{status:402,headers:{'payment-required':Buffer.from(body).toString('base64')}}))
   expect((await verifyEndpoint('https://public.example','GET')).verification.status).toBe('verified')
 })
+
+it.each([[119_999, false], [120_000, true], [3_600_000, true]])('Check now reuses a stored check aged %s ms only below two minutes', async (age, asksAgain) => {
+  const now = Date.now(); vi.spyOn(Date, 'now').mockReturnValue(now)
+  try {
+    const endpoint = { id: 'b'.repeat(64), url: 'https://public.example', method: 'GET', options: [] } as unknown as PaidEndpoint
+    vi.mocked(readBlob).mockResolvedValue({ v: 1, last: { url: endpoint.url, method: 'GET', verification: { status: 'down', checkedAt: new Date(now - age).toISOString() } }, history: [] })
+    fetchMock.mockResolvedValue(new Response('{}'))
+    await checkEndpoint(endpoint, 120_000)
+    expect(fetchMock).toHaveBeenCalledTimes(asksAgain ? 1 : 0)
+    expect(writeBlob).toHaveBeenCalledTimes(asksAgain ? 1 : 0)
+  } finally { vi.restoreAllMocks() }
+})

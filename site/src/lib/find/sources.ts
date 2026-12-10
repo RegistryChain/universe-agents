@@ -5,21 +5,24 @@ import { readReputation } from '@/lib/directory/reputation'
 import { getAgentRecord, getFindCandidates } from '@/lib/directory/results'
 import { mapDirectoryRow } from '@/lib/directory/rows'
 import { tokens } from './rank'
-import { abortable, boundedText, RESPONSE_LIMIT, safeFetch } from './safeFetch'
+import { abortable, boundedText, RESPONSE_LIMIT, safeFetch, staticUrl } from './safeFetch'
 import { FindError, object, resourceId, text } from './shared'
 import type { Resource, Skill } from './types'
 export type Candidate = { resource: Resource; wallets: string[] }
 export function fromRecord(record: Record<string, unknown>): Candidate {
   const row = mapDirectoryRow(record), snapshot = object(record.erc8004__snapshot), meta = object(snapshot.metadata), file = object(snapshot.registrationFile)
   const services = Array.isArray(meta.services) ? meta.services.slice(0, 60) : []
-  const endpoints: Resource['endpoints'] = {}, skills: Skill[] = []
+  const endpoints: Resource['endpoints'] = {}, skills: Skill[] = [], caveats: string[] = []
   const description = text(record.description || meta.description || file.description)
   if (description) skills.push({ text: description, grade: (readReputation(record.erc8004__reputation).wallets ?? 0) >= 5 ? 'attested' : 'claimed' })
   const keywords = Array.isArray(record.keywords) ? record.keywords : typeof record.keywords === 'string' ? record.keywords.split(',') : []
   for (const keyword of keywords.slice(0, 40)) if (text(keyword, 200)) skills.push({ text: text(keyword, 200), grade: 'claimed' })
   for (const entry of services) {
     const service = object(entry), name = text(service.name, 30).toLowerCase(), endpoint = text(service.endpoint, 2048)
-    if ((name === 'mcp' || name === 'a2a') && endpoint && !endpoints[name]) endpoints[name] = endpoint
+    if ((name === 'mcp' || name === 'a2a') && endpoint) {
+      try { staticUrl(endpoint); endpoints[name] ??= endpoint }
+      catch { caveats.push(/[{}]/.test(endpoint) ? 'declared address is an unfilled template' : 'declared address is not a public https address') }
+    }
     for (const tool of [...(Array.isArray(service.mcpTools) ? service.mcpTools : []), ...(Array.isArray(service.a2aSkills) ? service.a2aSkills : [])].slice(0, 60)) {
       const label = typeof tool === 'string' ? text(tool, 400) : `${text(object(tool).name ?? object(tool).id, 128)}: ${text(object(tool).description, 400)}`
       if (label.replace(/[:\s]/g, '')) skills.push({ text: label.replace(/[_-]/g, ' '), grade: 'claimed' })
@@ -27,7 +30,7 @@ export function fromRecord(record: Record<string, unknown>): Candidate {
   }
   return { wallets: [row.owner, row.agentWallet].filter(Boolean), resource: {
     id: `bsc:${row.agentId}`, source: 'bsc', agentId: row.agentId, name: row.name.slice(0, 200), description, image: row.image,
-    url: `/agent/${row.agentId}`, protocols: Object.keys(endpoints) as Resource['protocols'], endpoints, skills: skills.slice(0, 120), liveness: { status: 'unchecked' },
+    url: `/agent/${row.agentId}`, ...(caveats.length ? { caveats: [...new Set(caveats)] } : {}), protocols: Object.keys(endpoints) as Resource['protocols'], endpoints, skills: skills.slice(0, 120), liveness: { status: 'unchecked' },
     price: { kind: [meta.x402Support, meta.x402support, file.x402Support, file.x402support, record.x402Support, record.x402support].some((v) => v === true) ? 'x402' : 'unknown' },
     accountability: { kyc: false, name: null, charter: !!readCharter(meta.openagent ?? file.openagent ?? record.openagent), ratedBy: readReputation(record.erc8004__reputation).wallets },
   } }

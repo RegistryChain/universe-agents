@@ -42,7 +42,7 @@ export function rank(resources: Resource[], q: FindRequest, evidence: Record<str
     const skill = !q.task.trim() ? Math.max(0, ...resource.skills.map((s) => gradeWeight[s.grade])) : matches.reduce((n, s, i) => n + s.credit * weights[i], 0) / weights.slice(0, matches.length).reduce((a, b) => a + b, 0) || 0
     const a = resource.accountability, l = resource.liveness, p = resource.price
     const parts = { skill, liveness: livenessScore(l), accountability: resource.source === 'bsc' ? (a.kyc ? 0.4 : 0) + (a.name ? 0.25 : 0) + (a.charter ? 0.2 : 0) + ((a.ratedBy ?? 0) >= 5 ? 0.15 : 0) : 0, price: p.kind === 'free' ? 1 : p.kind === 'x402' && p.amount ? 0.6 : 0.4 }
-    const reasons: string[] = [], caveats: string[] = []
+    const reasons: string[] = [], caveats: string[] = [...(resource.caveats ?? [])]
     if (q.task.trim() && matches[0]?.credit > 0) reasons.push(`closest skill (${matches[0].grade}): ${matches[0].text}`)
     else if (q.task.trim()) caveats.push('no skill clearly matches the task')
     if (matches.some((m) => m.credit > 0) && matches.filter((m) => m.credit > 0).every((m) => m.grade === 'claimed')) caveats.push('relevant skills are self-declared only')

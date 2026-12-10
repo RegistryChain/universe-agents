@@ -64,7 +64,7 @@ export async function verifyListed(request: Request) {
   if (!validId(body.endpoint)) throw new CatalogueError('Use a valid endpoint id.',400)
   const { endpoints } = await resolveService(body.id), endpoint = endpoints.find(e => e.id === body.endpoint)
   if (!endpoint) throw new CatalogueError('That endpoint was not found.',404)
-  return checkEndpoint(endpoint,6 * 60 * 60_000)
+  return checkEndpoint(endpoint,2 * 60_000)
 }
 export async function checkSeller(request: Request) {
   rateLimit(request,true); checksEnabled()

@@ -18,9 +18,14 @@ export function publicAddress(address: string): boolean {
   // Only global unicast; excludes unspecified, loopback, ULA, link-local and multicast, plus transition ranges.
   return words[0] >= 0x2000 && words[0] <= 0x3fff && words[0] !== 0x2002 && !(words[0] === 0x2001 && (words[1] === 0 || words[1] === 0xdb8))
 }
-export async function checkUrl(raw: string, signal?: AbortSignal): Promise<URL> {
+export function staticUrl(raw: string): URL {
   const url = new URL(raw), host = url.hostname.toLowerCase().replace(/\.$/, '')
   if (url.protocol !== 'https:' || url.username || url.password || isIP(host.replace(/^\[|\]$/g, '')) || host === 'localhost' || /\.(localhost|local|internal)$/.test(host)) throw new Error('Endpoint must use a public HTTPS host.')
+  if (/[{}]/.test(raw)) throw new Error('Endpoint contains an unfilled template.')
+  return url
+}
+export async function checkUrl(raw: string, signal?: AbortSignal): Promise<URL> {
+  const url = staticUrl(raw), host = url.hostname.toLowerCase().replace(/\.$/, '')
   const resolution = lookup(host, { all: true })
   const addresses = signal ? await abortable(resolution, signal) : await resolution
   if (!addresses.length || addresses.some(({ address }) => !publicAddress(address))) throw new Error('Endpoint resolves to a non-public address.')

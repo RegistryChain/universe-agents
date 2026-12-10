@@ -8,11 +8,11 @@ export function storageToken() {
   if (!token) throw new FindError('Find and call storage is not set up here.')
   return token
 }
-export async function readBlob<T>(path: string): Promise<T | null> {
+export async function readBlob<T>(path: string, maxBytes = 512 * 1024): Promise<T | null> {
   const result = await get(path, { access: 'private', token: storageToken(), useCache: false })
   if (!result) return null
   if (result.statusCode !== 200) throw new Error('Stored evidence could not be read.')
-  const raw = await boundedText(result.stream, 512 * 1024)
+  const raw = await boundedText(result.stream, maxBytes)
   if (raw === null) throw new Error('Stored evidence is too large.')
   return JSON.parse(raw) as T
 }

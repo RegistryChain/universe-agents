@@ -99,6 +99,18 @@ const hasCallableService = (record: Record<string, unknown>) => {
   return Array.isArray(services) && services.some((s) => s && typeof s.name === 'string' && /^(mcp|a2a)$/i.test(s.name) && typeof s.endpoint === 'string' && s.endpoint.trim())
 }
 
+const POOL_PROJECTION = Object.fromEntries([...new Set([...FEATURE_FIELDS.filter((f) => !FIND_FIELDS.some((parent) => f.startsWith(`${parent}.`))), ...FIND_FIELDS])].map((f) => [f, 1]))
+// shortcut: the full browse pool is cached per instance to stay below Next's 2 MB entry limit; use a shared paged cache when cold-instance reads become costly.
+let newestPool: { at: number; records: Promise<Record<string, unknown>[]> } | undefined
+async function readNewestPool(db: Db) {
+  if (!newestPool || Date.now() - newestPool.at >= 600_000) {
+    const records = db.collection(COLLECTION).find(buildMatch('best'), { hint: HINTS._id, maxTimeMS: POOL_MAX_MS, projection: POOL_PROJECTION }).sort({ _id: -1 }).limit(POOL).toArray()
+    newestPool = { at: Date.now(), records }
+    records.catch(() => { if (newestPool?.records === records) newestPool = undefined })
+  }
+  return newestPool.records
+}
+
 const featured = unstable_cache(
   async (): Promise<{ ids: string[]; stats: MarketSample | null; callable: Record<string, unknown>[]; callableCount: number }> => {
     const db = await database()
@@ -106,14 +118,14 @@ const featured = unstable_cache(
       return { ids: [], stats: null, callable: [], callableCount: 0 }
     }
     const col = db.collection(COLLECTION)
-    const projection = Object.fromEntries([...new Set([...FEATURE_FIELDS.filter((f) => !FIND_FIELDS.some((parent) => f.startsWith(`${parent}.`))), ...FIND_FIELDS])].map((f) => [f, 1]))
+    const projection = POOL_PROJECTION
     const [rated, newest] = await Promise.all([
       // Agents rated by five or more wallets are few; 8004-sync's partial index holds just them.
       col
         .find({ 'erc8004__reputation.trust.ranked': true, ...buildMatch('best') }, { hint: RANKED_INDEX, maxTimeMS: LIST_MAX_MS, projection })
         .toArray()
         .catch(() => []),
-      col.find(buildMatch('best'), { hint: HINTS._id, maxTimeMS: POOL_MAX_MS, projection }).sort({ _id: -1 }).limit(POOL).toArray(),
+      readNewestPool(db),
     ])
     const pool = [...rated, ...newest]
     // Owners and agent wallets that hold a Binance KYC token; a failed read only leaves that part of the score out.
@@ -281,9 +293,10 @@ export async function getOwnedAgents(owner: string): Promise<DirectoryResults> {
 /** Find candidates share the directory's single cached newest-20,000 read; the index remains read-only. */
 export async function getFindCandidates(task: string): Promise<{ records: Record<string, unknown>[]; found: number }> {
   if (!task.trim()) {
-    const pool = await featured()
-    if (!pool.stats) throw new Error('Agent Corporation index is unavailable.')
-    return { records: pool.callable, found: pool.callableCount }
+    const db = await database()
+    if (!db) throw new Error('Agent Corporation index is unavailable.')
+    const records = (await readNewestPool(db)).filter(hasCallableService).map(({ _id, ...record }) => record)
+    return { records, found: records.length }
   }
   const db = await database()
   if (!db) throw new Error('Agent Corporation index is unavailable.')

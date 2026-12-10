@@ -61,7 +61,7 @@ it('returns stored checks and resolves pay-to KYC, opted-in name and a linked Ag
 })
 it('verify resolves only a listed endpoint and rejects caller URLs',async()=>{
  expect((await verify(request('',{id,endpoint:eid,url:'https://evil.example'}))).status).toBe(400);expect(checkEndpoint).not.toHaveBeenCalled()
- expect((await verify(request('',{id,endpoint:eid}))).status).toBe(200);expect(checkEndpoint).toHaveBeenCalledWith(endpoint,6 * 60 * 60_000)
+ expect((await verify(request('',{id,endpoint:eid}))).status).toBe(200);expect(checkEndpoint).toHaveBeenCalledWith(endpoint,2 * 60_000)
  expect((await verify(request('',{id,endpoint:'f'.repeat(64)}))).status).toBe(404)
 })
 it('seller check rejects private, HTTP, invalid methods and oversized input before any request',async()=>{

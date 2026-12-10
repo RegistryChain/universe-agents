@@ -24,3 +24,8 @@ it('keeps twenty newest checks and updates answered after failure', async () => 
   expect(p.history).toHaveLength(20); expect(p.last).toMatchObject({ status: 'down', checks: 20, answered: 19 })
   expect(historyAfter(old, new Date().toISOString(), true, 1)[0]).toEqual(old.history[1])
 })
+
+it('never requests or stores a probe for a resource without a usable endpoint', async () => {
+  expect(await probe(resource({ protocols: [], endpoints: {} }))).toMatchObject({ last: { status: 'unchecked' }, history: [] })
+  expect(readBlob).not.toHaveBeenCalled(); expect(listTools).not.toHaveBeenCalled(); expect(writeBlob).not.toHaveBeenCalled()
+})

@@ -25,3 +25,9 @@ describe('outbound address boundary', () => {
     expect(fetcher.mock.calls[1][1]?.headers).not.toHaveProperty('mcp-session-id')
   })
 })
+
+it('rejects unfilled templates before DNS', async () => {
+  vi.mocked(lookup).mockClear()
+  await expect(checkUrl('https://public.example/agents/{agentId}/card')).rejects.toThrow('unfilled template')
+  expect(lookup).not.toHaveBeenCalled()
+})
