@@ -21,6 +21,7 @@ describe('unregistered Agent ID name', () => {
     vi.mocked(usePathname).mockReturnValue(path)
     const html = renderToStaticMarkup(<NamePageNotFound />)
     expect(html).toContain('Nothing registered here.')
+    expect(html).toContain('href="/marketplace"')
     expect(html).not.toContain('is not a registered Agent ID name.')
   })
 })

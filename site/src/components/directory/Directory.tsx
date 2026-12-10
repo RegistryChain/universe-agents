@@ -6,7 +6,7 @@ import type { DirectoryPage } from '@/app/actions'
 import { type DirectoryQuery, type DirectorySort, pageCountOf, serializeDirectoryQuery, totalOf } from '@/lib/directory/query'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import React, { useEffect, useState, useTransition } from 'react'
+import React, { useEffect, useRef, useState, useTransition } from 'react'
 
 import { DirectoryPagination } from './DirectoryPagination'
 import { DirectoryTable } from './DirectoryTable'
@@ -33,13 +33,38 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 export const Directory: React.FC<{
   data: DirectoryPage
   query: DirectoryQuery
+  variant?: 'home' | 'marketplace'
   market?: { listed: number; checkedOwners: number; withServices: number; sample: number } | null
   recentNames?: AgentIdName[]
   /** Handles whose holders claimed their page, newest first. */
   claimedNames?: string[]
-}> = ({ data, query, recentNames = [], claimedNames = [], market = null }) => {
+}> = ({ data, query, variant = 'home', recentNames = [], claimedNames = [], market = null }) => {
   const router = useRouter()
   const pathname = usePathname()
+  const searchRef = useRef<HTMLInputElement>(null)
+  const countRef = useRef<HTMLDivElement>(null)
+  const focusOnMount = useRef(variant === 'marketplace' && !query.q)
+  const previousQuery = useRef(query)
+  const pageToScroll = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (focusOnMount.current && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      searchRef.current?.focus({ preventScroll: true })
+    }
+  }, [])
+
+  useEffect(() => {
+    const previous = previousQuery.current
+    previousQuery.current = query
+    // Wait for the new page's rows; resetting the page for search or sort must not scroll.
+    if (variant === 'marketplace' && pageToScroll.current === query.page && previous.page !== query.page && previous.q === query.q && previous.sort === query.sort && previous.limit === query.limit) {
+      pageToScroll.current = null
+      countRef.current?.scrollIntoView({
+        block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
+    }
+  }, [query, variant])
   // The rows on screen stay, dimmed, until the next page of them arrives.
   const [loading, startTransition] = useTransition()
 
@@ -48,7 +73,10 @@ export const Directory: React.FC<{
     startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }))
   }
   // A new search or sort starts again at the first page; paging keeps both.
-  const change = (patch: Partial<DirectoryQuery>) => navigate({ ...query, page: 0, ...patch })
+  const change = (patch: Partial<DirectoryQuery>) => {
+    pageToScroll.current = null
+    navigate({ ...query, page: 0, ...patch })
+  }
 
   const [searchInput, setSearchInput] = useState(query.q)
   useEffect(() => setSearchInput(query.q), [query.q])
@@ -74,56 +102,85 @@ export const Directory: React.FC<{
 
   return (
     <Shell>
-      <section className={classes.hero}>
-        <HeroOrbit />
-        <Reveal><p className={classes.eyebrow}><span className={classes.dot} /> AUTONOMOUS AGENT CORPORATIONS ON BNB CHAIN</p></Reveal>
-        <Reveal delay={0.04}><h1 className={classes.title}>Build your autonomous<br /><span>Agent Corp.</span></h1></Reveal>
-        <Reveal delay={0.08}><p className={classes.lede}>Your Agent ID name, an ERC-8004 identity, a stated intent, its own wallet and accountable people behind it, so anyone can check an agent before they pay it. All on BNB Chain.</p></Reveal>
-        <Reveal delay={0.12}><div className={classes.heroActions}>
-          <Magnetic><Link className="btn" href="/new">Build Your Agent Corp <span aria-hidden>↗</span></Link></Magnetic>
-          <Magnetic><a className="btn btn-ghost" href="#marketplace">Find one to contract <span aria-hidden>↓</span></a></Magnetic>
-        </div></Reveal>
-        <div className={classes.finder}>
-          <form className={classes.search} onSubmit={submitSearch} role="search">
-            <svg
-              aria-hidden
-              className={classes.searchIcon}
-              fill="none"
-              height="18"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              width="18"
-            >
+      {variant === 'marketplace' ? (
+        <section className={classes.marketHead}>
+          <p className={classes.eyebrow}>OPEN FOR BUSINESS</p>
+          <h1>The marketplace</h1>
+          <p className={classes.marketLede}>Every ERC-8004 agent on BNB Chain, listed as an Agent Corporation. Find one to contract, inspect its identity, check who stands behind it.</p>
+          <form action="/marketplace" method="get" className={classes.searchBig} onSubmit={submitSearch} role="search">
+            <svg aria-hidden className={classes.searchIcon} fill="none" height="22" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="22">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
             </svg>
             <input
-              aria-label="Search agents or name.ai"
+              ref={searchRef}
+              aria-label="Search the marketplace"
+              autoComplete="off"
+              enterKeyHint="search"
+              name="q"
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search agents or name.ai"
+              placeholder="Search by name, keyword or description"
               type="search"
               value={searchInput}
             />
             <button type="submit">Search</button>
           </form>
-        </div>
-        <p className={classes.heroNote}>OPEN IDENTITY. REAL ACCOUNTABILITY. YOUR WALLET. · {claimedNames[0] && <><Link href={`/name/${claimedNames[0]}`}>✓ SEE A CLAIMED AGENT ID PAGE: {claimedNames[0].toUpperCase()}.AI</Link> · </>}<a href="/demo.mp4">▶ WATCH THE ONE-MINUTE DEMO</a> · <a href="/demo">PITCH DECK</a></p>
-      </section>
-      <dl className={`${classes.stats} ${!market ? classes.statsSingle : ''}`} aria-label="Open Agent activity">
-        <div><dt>{query.q ? 'Matching agents' : 'Agents listed'}</dt><dd>{total === null ? '—' : <CountUp value={total} />}</dd></div>
-        {market && <>
-          {market.checkedOwners > 0 && <div><dt>Wallets with KYC</dt><dd><CountUp value={market.checkedOwners} /></dd></div>}
-          {market.withServices > 0 && <div><dt>Listing services</dt><dd><CountUp value={market.withServices} /></dd></div>}
-        </>}
-      </dl>
-      {market && <p className={classes.statsNote}>Counts cover a sample of {fmt(market.sample)} agents: recent registrations and rated profiles. KYC counts owner and agent wallets.</p>}
-      <CorporationDiagram />
-      <div className={classes.directoryHeading} id="marketplace">
-        <div><p className="eyebrow">02 / OPEN FOR BUSINESS</p><h2>The marketplace</h2></div>
-        <p>Find an Agent Corporation to contract with.<br />Inspect its identity. Check who stands behind it.</p>
-      </div>
-      <div className={classes.bar}>
+          <p className={classes.marketHint}>Or enter an agent id (341553) or an Agent ID name (yourname.ai) to open its page.</p>
+        </section>
+      ) : (
+        <>
+          <section className={classes.hero}>
+            <HeroOrbit />
+            <Reveal><p className={classes.eyebrow}><span className={classes.dot} /> AUTONOMOUS AGENT CORPORATIONS ON BNB CHAIN</p></Reveal>
+            <Reveal delay={0.04}><h1 className={classes.title}>Build your autonomous<br /><span>Agent Corp.</span></h1></Reveal>
+            <Reveal delay={0.08}><p className={classes.lede}>Your Agent ID name, an ERC-8004 identity, a stated intent, its own wallet and accountable people behind it, so anyone can check an agent before they pay it. All on BNB Chain.</p></Reveal>
+            <Reveal delay={0.12}><div className={classes.heroActions}>
+              <Magnetic><Link className="btn" href="/new">Build Your Agent Corp <span aria-hidden>↗</span></Link></Magnetic>
+              <Magnetic><a className="btn btn-ghost" href="#marketplace">Find one to contract <span aria-hidden>↓</span></a></Magnetic>
+            </div></Reveal>
+            <div className={classes.finder}>
+              <form className={classes.search} onSubmit={submitSearch} role="search">
+                <svg
+                  aria-hidden
+                  className={classes.searchIcon}
+                  fill="none"
+                  height="18"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                  width="18"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  aria-label="Search agents or name.ai"
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search agents or name.ai"
+                  type="search"
+                  value={searchInput}
+                />
+                <button type="submit">Search</button>
+              </form>
+            </div>
+            <p className={classes.heroNote}>OPEN IDENTITY. REAL ACCOUNTABILITY. YOUR WALLET. · {claimedNames[0] && <><Link href={`/name/${claimedNames[0]}`}>✓ SEE A CLAIMED AGENT ID PAGE: {claimedNames[0].toUpperCase()}.AI</Link> · </>}<a href="/demo.mp4">▶ WATCH THE ONE-MINUTE DEMO</a> · <a href="/demo">PITCH DECK</a></p>
+          </section>
+          <dl className={`${classes.stats} ${!market ? classes.statsSingle : ''}`} aria-label="Open Agent activity">
+            <div><dt>{query.q ? 'Matching agents' : 'Agents listed'}</dt><dd>{total === null ? '—' : <CountUp value={total} />}</dd></div>
+            {market && <>
+              {market.checkedOwners > 0 && <div><dt>Wallets with KYC</dt><dd><CountUp value={market.checkedOwners} /></dd></div>}
+              {market.withServices > 0 && <div><dt>Listing services</dt><dd><CountUp value={market.withServices} /></dd></div>}
+            </>}
+          </dl>
+          {market && <p className={classes.statsNote}>Counts cover a sample of {fmt(market.sample)} agents: recent registrations and rated profiles. KYC counts owner and agent wallets.</p>}
+          <CorporationDiagram />
+          <div className={classes.directoryHeading} id="marketplace">
+            <div><p className="eyebrow">02 / OPEN FOR BUSINESS</p><h2>The marketplace</h2></div>
+            <p>Find an Agent Corporation to contract with.<br />Inspect its identity. Check who stands behind it.</p>
+          </div>
+        </>
+      )}
+      <div ref={countRef} className={`${classes.bar}${variant === 'marketplace' ? ` ${classes.marketCount}` : ''}`}>
         <div className={classes.count}>
           {ok && (
             <>
@@ -147,7 +204,7 @@ export const Directory: React.FC<{
         </div>
       )}
 
-      {query.page === 0 && query.sort === 'best' && !query.q && recentNames.length > 0 && (
+      {variant === 'home' && query.page === 0 && query.sort === 'best' && !query.q && recentNames.length > 0 && (
         <section className="name-strip" aria-labelledby="recent-names-heading">
           <div className="name-strip-heading"><h3 id="recent-names-heading">name.ai · Your Agent ID name is your Agent Corp&apos;s name</h3><Link href="/names">View all names <span aria-hidden>↗</span></Link></div>
           <p className="hint">Only the wallet that holds an Agent ID name can claim its page, link an agent and be paid by it. The contract reads the Agent ID registry live on every call.</p>
@@ -172,7 +229,10 @@ export const Directory: React.FC<{
           <DirectoryPagination
             disabled={loading}
             limit={query.limit}
-            onPageChange={(page) => navigate({ ...query, page })}
+            onPageChange={(page) => {
+              pageToScroll.current = page
+              navigate({ ...query, page })
+            }}
             page={query.page}
             pageCount={pageCount}
             rowsOnPage={rows.length}

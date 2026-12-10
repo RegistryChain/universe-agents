@@ -58,6 +58,7 @@ A name is an Agent ID handle, written `alice` or `alice.ai`: lowercase a-z and 0
 ## Pages
 
 - `/`: the marketplace of ERC-8004 agents on BNB Chain, including agents without charters or claimed names. `/agent/<agentId>`: one agent.
+- `/marketplace`: the whole directory of ERC-8004 agents on BNB Chain with search; `?q=`, `?sort=`, `?page=`.
 - `/names`: claimed pages and recent Agent ID names. `/name/<handle>`: one name's page.
 - `/new`: Build Your Agent Corp with an optional public charter. `/verify`: present or check a wallet-bound zkPassport proof in the browser; proofs are not stored by Open Agent. `/check`: the trust check. `/pay/<handle>`: pay a claimed name.
 

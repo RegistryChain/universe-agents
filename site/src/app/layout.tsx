@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="brand-wordmark">Open <em>Agent</em><small className="brand-descriptor">Autonomous Agent Corporations</small></span>
             </Link>
             <nav aria-label="Main navigation">
-              <Link href="/">Marketplace</Link>
+              <Link href="/marketplace">Marketplace</Link>
               <Link href="/new">Build</Link>
               <Link href="/toolkit">Toolkit</Link>
               <Link href="/verify">Verify</Link>

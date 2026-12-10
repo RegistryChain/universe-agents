@@ -196,7 +196,7 @@ export default function CreateAgentPage() {
   return (
     <div className="register-page">
       <div className="record-breadcrumb">
-        <Link href="/">Marketplace</Link>
+        <Link href="/marketplace">Marketplace</Link>
         <span>/</span>
         <span>Build</span>
       </div>

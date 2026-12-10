@@ -111,7 +111,7 @@ export default async function AgentPage({ params }: Params) {
   return (
     <article className="agent-record">
       <div className="record-breadcrumb">
-        <Link href="/">← All agents</Link>
+        <Link href="/marketplace">← All agents</Link>
         <span>/</span>
         <span>Agent #{row.agentId}</span>
       </div>
