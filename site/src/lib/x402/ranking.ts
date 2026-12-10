@@ -1,5 +1,5 @@
 import type { IndexedService } from './catalogue'
-export const RANKING_RULE = "Agent Corporations first, then services with a verified endpoint, then those accepting BNB Chain, then by reported calls in 30 days. Featured and used results keep each operator's first two services in place and move its further services to the end. No payment, plan or sponsorship changes the order."
+export const RANKING_RULE = "Services with an endpoint verified live come first: Agent Corporations, then services that accept BNB Chain, then the rest. Unverified services follow by reported calls. Each operator's first two services keep their place and its others go to the end. No payment, plan or sponsorship changes the order."
 export function registrableDomain(domain: string) {
   // shortcut: last two labels of the host, wrong for hosts under suffixes like co.uk or workers.dev; use the Public Suffix List if operators start hiding behind them.
   return new URL(`https://${domain}`).hostname.toLowerCase().replace(/\.$/, '').split('.').slice(-2).join('.')
@@ -9,7 +9,7 @@ export function sortServices(rows: IndexedService[], sort: Sort): IndexedService
   const used = (a: IndexedService, b: IndexedService) => (b.calls30d ?? 0) - (a.calls30d ?? 0)
   return [...rows].sort((a,b) => {
     let n = 0
-    if (sort === 'featured') n = Number(b.source === 'bsc') - Number(a.source === 'bsc') || Number(b.verified > 0) - Number(a.verified > 0) || Number(b.acceptsBnb) - Number(a.acceptsBnb) || used(a,b)
+    if (sort === 'featured') n = Number(b.verified > 0) - Number(a.verified > 0) || (a.verified > 0 && b.verified > 0 ? Number(b.source === 'bsc') - Number(a.source === 'bsc') || Number(b.acceptsBnb) - Number(a.acceptsBnb) : 0) || used(a,b)
     if (sort === 'used') n = used(a,b)
     if (sort === 'checked') n = (b.lastChecked ?? '').localeCompare(a.lastChecked ?? '')
     if (sort === 'price-asc' || sort === 'price-desc') n = a.priceMin === null ? (b.priceMin === null ? 0 : 1) : b.priceMin === null ? -1 : sort === 'price-asc' ? a.priceMin - b.priceMin : (b.priceMax ?? b.priceMin) - (a.priceMax ?? a.priceMin)
@@ -25,7 +25,7 @@ export function operators(rows: IndexedService[]) {
     return r
   }
   for (const s of rows) {
-    for (const key of s.wallets.length ? s.wallets.map(w => `wallet:${w.toLowerCase()}`) : [`domain:${registrableDomain(s.domain)}`]) {
+    for (const key of s.wallets.length ? s.wallets.map(w => `wallet:${w.toLowerCase()}`) : [`domain:${s.domain ? registrableDomain(s.domain) : s.id}`]) {
       const seen = keys.get(key)
       if (seen) parent.set(root(s.id), root(seen)); else keys.set(key, s.id)
     }

@@ -68,6 +68,7 @@ export function DetailContent({ data }: { data: ServiceAnswer }) {
         {service.agentId ? <><Link className="pill" href={`/agent/${encodeURIComponent(service.agentId)}`}>Agent Corporation</Link><Link className="btn" href={`/contract?agent=${encodeURIComponent(service.agentId)}`}>Contract this agent</Link></> : <span className="pill">Agent Corporation</span>}
       </> : <span className="pill">From the x402 discovery list · not an Agent Corporation</span>}</div>
       <p>{service.description}</p>
+      {service.source === 'bsc' && !service.confirmed && <span className="pill">Declares x402 · not confirmed</span>}
     </header>
     <Payees payTo={payTo} />
     <section className={styles.section} aria-labelledby="endpoints-heading"><h2 id="endpoints-heading">Endpoints</h2>

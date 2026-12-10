@@ -8,17 +8,18 @@ import { categories, facets, publicService, summarize, type IndexedService } fro
 import { loadEndpoints, loadIndex } from './store'
 import { checkEndpoint, verifyEndpoint, withStoredCheck } from './check'
 import { CatalogueError, checksEnabled, chunks, evm, httpsUrl, jsonBody, methods, rateLimit } from './shared'
-import { diverseOrder, sortServices, type Sort } from './ranking'
+import { networkName } from './tokens'
+import { RANKING_RULE, diverseOrder, sortServices, type Sort } from './ranking'
 import type { PayTo, ServiceAnswer, ServicesAnswer } from './types'
 export function queryServices(services: IndexedService[], stats: ServicesAnswer['stats'], query: URLSearchParams): ServicesAnswer {
   const q = (query.get('q') ?? '').trim().toLowerCase(), category = query.get('category') ?? '', network = query.get('network') ?? '', source = query.get('source') ?? '', sort = (query.get('sort') || 'featured') as Sort
   const integer = (key: string, fallback: number, min: number, max: number) => { const raw = query.get(key); if (raw === null || raw === '') return fallback; if (!/^\d+$/.test(raw) || Number(raw) < min || Number(raw) > max) throw new CatalogueError(`Use a valid ${key}.`, 400); return Number(raw) }
   const limit = integer('limit', 25, 1, 100), offset = integer('offset', 0, 0, Number.MAX_SAFE_INTEGER)
-  if (q.length > 200 || category && !categories.includes(category as never) || network.length > 100 || source && !['bazaar','bsc'].includes(source) || !['featured','price-asc','price-desc','used','checked'].includes(sort) || ['verified','kyc','bnb'].some(k => query.has(k) && !['','0','1'].includes(query.get(k)!))) throw new CatalogueError('Use valid catalogue filters.', 400)
-  const base = services.filter(s => (!q || [s.name,s.domain,s.description,...s.tags,...s.words].join(' ').toLowerCase().includes(q)) && (!source || s.source === source) && (query.get('verified') !== '1' || s.verified > 0) && (query.get('kyc') !== '1' || s.payToKyc) && (query.get('bnb') !== '1' || s.acceptsBnb))
-  const categoryMatch = (s: IndexedService) => !category || s.category === category, networkMatch = (s: IndexedService) => !network || s.networks.includes(network)
+  if (q.length > 200 || category && !categories.includes(category as never) || network.length > 100 || source && !['bazaar','bsc'].includes(source) || !['featured','price-asc','price-desc','used','checked'].includes(sort) || ['verified','kyc','bnb','declared'].some(k => query.has(k) && !['','0','1'].includes(query.get(k)!))) throw new CatalogueError('Use valid catalogue filters.', 400)
+  const base = services.filter(s => (query.get('declared') === '1' ? s.source === 'bsc' && !s.confirmed : s.source !== 'bsc' || s.confirmed) && (!q || [s.name,s.domain,s.description,...s.tags,...s.words].join(' ').toLowerCase().includes(q)) && (!source || s.source === source) && (query.get('verified') !== '1' || s.verified > 0) && (query.get('kyc') !== '1' || s.payToKyc) && (query.get('bnb') !== '1' || s.acceptsBnb))
+  const categoryMatch = (s: IndexedService) => !category || s.category === category, networkMatch = (s: IndexedService) => !network || s.networks.some(n => networkName(n) === networkName(network))
   const filtered = base.filter(s => categoryMatch(s) && networkMatch(s)), sorted = sortServices(filtered,sort), ordered = ['featured','used'].includes(sort) ? diverseOrder(sorted,services) : sorted
-  return { total: filtered.length, services: ordered.slice(offset,offset+limit).map(publicService), facets: { categories: facets(base.filter(networkMatch)).categories, networks: facets(base.filter(categoryMatch)).networks }, stats }
+  return { rankingRule: RANKING_RULE, total: filtered.length, services: ordered.slice(offset,offset+limit).map(publicService), facets: { categories: facets(base.filter(networkMatch)).categories, networks: facets(base.filter(categoryMatch)).networks }, stats }
 }
 export async function listServices(request: Request) {
   rateLimit(request); const index = await loadIndex(); return queryServices(index.services,index.meta.stats,new URL(request.url).searchParams)
@@ -34,7 +35,8 @@ export async function payToDetails(endpoints: ServiceAnswer['endpoints']): Promi
   const payees = new Map<string, PayTo>()
   for (const e of endpoints) for (const o of e.verification.options?.length ? e.verification.options : e.options) {
     const key = evm(o.payTo) ? o.payTo.toLowerCase() : o.payTo, row = payees.get(key) ?? { address: o.payTo, networks: [], kyc: null, name: null, agentId: null }
-    if (!row.networks.includes(o.network)) row.networks.push(o.network); payees.set(key,row)
+    const name = networkName(o.network)
+    if (!row.networks.includes(name)) row.networks.push(name); payees.set(key,row)
   }
   const wallets = [...payees.keys()].filter(evm), [holders, names] = await Promise.all([kycHolders(wallets).catch(() => null), namesOf(wallets)])
   await chunks(wallets, 8, async wallet => {
@@ -62,7 +64,7 @@ export async function verifyListed(request: Request) {
   if (!validId(body.endpoint)) throw new CatalogueError('Use a valid endpoint id.',400)
   const { endpoints } = await resolveService(body.id), endpoint = endpoints.find(e => e.id === body.endpoint)
   if (!endpoint) throw new CatalogueError('That endpoint was not found.',404)
-  return checkEndpoint(endpoint,120_000)
+  return checkEndpoint(endpoint,6 * 60 * 60_000)
 }
 export async function checkSeller(request: Request) {
   rateLimit(request,true); checksEnabled()

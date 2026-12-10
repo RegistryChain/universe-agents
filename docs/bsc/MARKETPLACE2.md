@@ -1,6 +1,6 @@
 # Marketplace2
 
-Marketplace2 lists paid HTTP APIs. A service is a host with one or more endpoints. The catalogue combines the public x402 Bazaar discovery list with Agent Corporations in our read-only ERC-8004 index on BNB Chain that declare x402 support. A declaration alone is not verification. Agent Corporations are grouped by agent and host, so their identities stay separate from Bazaar listings.
+Marketplace2 lists paid HTTP APIs. A Bazaar service is a host with one or more endpoints. Each Agent Corporation is one service, keyed only by its agent ID, with its permitted endpoints inside. The catalogue combines the public x402 Bazaar discovery list with Agent Corporations in our read-only ERC-8004 index on BNB Chain that declare x402 support. A declaration alone is not verification. Agent Corporation identities stay separate from Bazaar listings even when they share endpoints.
 
 Catalogue data comes from the public x402 discovery list served by the Coinbase Developer Platform facilitator. Open Agent is not affiliated with Coinbase or the x402 Foundation. The page idea is inspired by agentic.market and x402scan.com; no code or data was taken from either site.
 
@@ -11,6 +11,8 @@ Every payment option shows its network, asset, raw integer amount, pay-to addres
 For other supported networks, the small native-USDC table was checked against [Circle's contract list](https://developers.circle.com/stablecoins/usdc-contract-addresses) on 10 December 2026. It covers Ethereum, Base, Arbitrum, Avalanche, Polygon, Optimism and Solana. Their ERC-20 or Solana token amounts use six decimals, as documented in [Circle's USDC integration guidance](https://github.com/circlefin/skills/blob/master/plugins/circle/skills/use-usdc/SKILL.md). Testnet assets, bridged assets outside the BNB Chain allowlist and unknown contracts have no computed dollar price.
 
 A dollar price requires a known dollar stablecoin, known decimals and the `exact` scheme. BNB Chain's existing USDT and USDC contract constants are the allowlist there. A token symbol alone never qualifies a contract. Other tokens can show a human amount without a dollar estimate. Variable `upto`, bundles and custom schemes do not become fixed per-call prices. Amount strings retain decimal precision; sorting uses a finite number no greater than JavaScript's safe integer maximum. A service's minimum and maximum cover its known exact payment options. Unknown prices sort last in either price direction.
+
+The list prints dollar prices as `$0.01` and ranges as `$0.001 to $1`. The API uses `currency: USD`. Prices are per call in US-dollar stablecoins, as asked by the service. Detail rows keep the actual amount and token. Different tokens are separate options even on the same network at the same price.
 
 Each allowed dollar stablecoin counts as 1.00. This is a catalogue convention, not a market quote. Use a price feed if non-dollar tokens become common.
 
@@ -24,7 +26,7 @@ The checker accepts a v2 base64 `PAYMENT-REQUIRED` header or a v1 JSON body with
 
 A seller's standalone check and an Agent Corporation with no listed payment options can report a readable demand as `verified`, with the note `valid x402 demand`. This confirms demand syntax, not a match against an earlier price. Live checks never pay, sign, send payment headers, send cookies or retain sessions. GET has no body; POST, PUT and PATCH send `{}`. Responses are capped at 256 KB and requests have an eight-second budget. The HTTP wrapper is separate from the MCP helper so it does not send MCP protocol headers. It rechecks each redirect target, with at most two redirects. The shared URL guard requires HTTPS and rejects private DNS answers. Its existing limit remains: DNS validation happens before fetch rather than being pinned to the connection.
 
-Checks are reused for six hours in batch runs. A visitor's listed-endpoint check reuses evidence under two minutes old. Older evidence remains visible with its timestamp until checked again. A stored observation is compared again with the current listed options before reuse.
+Batch checks reuse evidence younger than 24 hours. On-demand listed-endpoint checks reuse evidence younger than six hours. Older evidence remains visible with its timestamp until checked again. A stored observation is compared again with the current listed options before reuse.
 
 ## Who gets paid
 
@@ -34,7 +36,7 @@ The detail answer uses the latest stored demand when available. It checks recipi
 
 ## Order and search
 
-Agent Corporations first, then services with a verified endpoint, then those accepting BNB Chain, then by reported calls in 30 days.
+Services with an endpoint verified live come first: Agent Corporations, then services that accept BNB Chain, then the rest. Unverified services follow by reported calls. Each operator's first two services keep their place and its others go to the end. No payment, plan or sponsorship changes the order.
 
 Featured and used orders apply one diversity pass before paging. Each operator's first two services keep their position. Further services move to the end, preserving their relative order. Services sharing an EVM pay-to wallet belong to one operator, including transitive overlaps. Without an EVM recipient, the fallback is the host's last two labels. This rough fallback can group unrelated hosts under suffixes such as `co.uk` or `workers.dev`; use the Public Suffix List if operators start hiding behind them. Pages keep ordinary offset/limit pagination and the full count.
 
@@ -42,17 +44,56 @@ The diversity pass limits how much one operator can dominate results by paying i
 
 Other orders are price ascending, price descending and latest check. IDs break ties deterministically. Search matches the service name, host, description, tags and the 100 most frequent words from its endpoint descriptions. It is not an endpoints-wide search. Category facets ignore the selected category while keeping the network filter; network facets do the reverse.
 
-Categories use first-match keyword rules over descriptions, tags and URLs, in this order: Travel (flight, hotel, booking), Trading (tokens, swaps, prices), Storage (files, IPFS), Social (social networks), Media (images, video, audio), Inference (LLMs, embeddings), Search (search, scraping, research), Infra (hosting, RPC, compute), Data (weather, analytics, news), then Other. These rules can misclassify mixed services. Replace them if the discovery list starts publishing categories.
+Categories use whole-word keyword matches on the service name, its most frequent endpoint description, and its own tags. Endpoint URLs do not contribute. A category needs at least two different keyword hits in the prose, or one hit in the tags. Repeating one word does not qualify. The first qualifying category wins in this order: Travel, Trading, Storage, Social, Media, Inference, Search, Infra, Data. Otherwise the category is Other. Broad triggers such as booking, token, price, crypto, stock, upload, bucket, model, completion, reasoning, lookup and research were removed after reviewing the 20 largest services per category in the official crawl. There are no prefix matches such as `transcri*` or `monitor*`. Wallet analytics belongs to Data. Mixed-purpose hosts can still have several categories of endpoints; the catalogue gives each host one category.
+
+Desktop filters have Category, Network and Sort in one row, chips below, and the server's exported ranking rule below the chips. `declared=1` selects only Agent Corporations without confirmation. They are excluded by default. `confirmed` means a listed option has a computed dollar price or an endpoint returned a readable live payment demand, including a demand whose token is unknown. A declaration alone does not confirm a service. Declared rows say `Declares x402 · not confirmed`; confirmed rows with unknown prices still say `Price not readable`.
+
+The four stat tiles are followed by `<agentCorpsConfirmed> Agent Corporations with a confirmed price · <agentCorpsDeclared> declare x402 without one.` The API keeps `agentCorps` as the sum. The legend explains: Declared, not confirmed = an Agent Corporation whose registration says it takes x402 payments, but no endpoint answered with a payment demand when Open Agent asked.
+
+## Network names and payment variants
+
+Service networks, network facet keys and pay-to networks contain display names. Payment options retain the protocol ID plus `networkName`. The network filter accepts the display name or protocol ID. The shared name table serves both the API and screens. Existing short display names such as BNB Chain and Base remain.
+
+The following additions were verified on 10 December 2026 against the public [ethereum-lists/chains registry distributed by chainid.network](https://chainid.network/chains.json). This source confirmed every entry in the table. IDs outside the verified table retain their original text, including non-EVM IDs the EVM registry cannot confirm.
+
+| Network ID | Registry name |
+| --- | --- |
+| `eip155:11142220` | Celo Sepolia Testnet |
+| `eip155:1187947933` | SKALE Base |
+| `eip155:130` | Unichain |
+| `eip155:1329` | Sei Network |
+| `eip155:143` | Monad |
+| `eip155:146` | Sonic Mainnet |
+| `eip155:1776` | Injective |
+| `eip155:1868` | Soneium |
+| `eip155:196` | X Layer Mainnet |
+| `eip155:24101` | Incentiv Mainnet |
+| `eip155:42220` | Celo Mainnet |
+| `eip155:42793` | Etherlink Mainnet |
+| `eip155:4326` | MegaETH Mainnet |
+| `eip155:4663` | Robinhood Chain |
+| `eip155:46630` | Robinhood Chain Testnet |
+| `eip155:480` | World Chain |
+| `eip155:50` | XDC Network |
+| `eip155:5042` | Arc |
+| `eip155:5042002` | Arc Network Testnet |
+| `eip155:57073` | Ink |
+| `eip155:8217` | Kaia Mainnet |
+| `eip155:999` | Wanchain Testnet |
+
+The registry currently calls `eip155:999` Wanchain Testnet. The name table follows the registry, not seller text.
+
+The apparent duplicate `0.01 U on BNB Chain` on CoinMarketCap's `/x402/v1/dex/search` is two exact schemes with different `extra.assetTransferMethod`: `permit2-exact` (with a spender address) and `eip3009`. Both remain, with `PayOption.note` labels `Transfer: Permit2` and `Transfer: EIP-3009`. Other scheme or signing-setup differences remain separate and are labelled. Identical normalized demands are deduplicated, ignoring only discovery IDs and price-breakdown metadata. The detail table prints notes and never groups different tokens into one row.
 
 ## Refresh and limits
 
-`GET` or `POST /api/x402/reindex` requires the exact `Authorization: Bearer <CRON_SECRET>` header. A missing `CRON_SECRET` always denies access. `site/vercel.json` schedules this route daily at 03:17 UTC. Vercel's project root is `site`. Its request limit is 300 seconds; the worker reserves time to save results. The route does not expose or log the secret.
+`GET` or `POST /api/x402/reindex` requires the exact `Authorization: Bearer <CRON_SECRET>` header. A missing `CRON_SECRET` always denies access. `site/vercel.json` schedules this route every six hours at 00:17, 06:17, 12:17 and 18:17 UTC. Vercel's project root is `site`. Its request limit is 300 seconds; the worker reserves time to save results. The route does not expose or log the secret.
 
 The official discovery URL is `https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources?limit=1000&offset=0`. Pages are fetched four at a time, with two retries per failed page. More than five percent failed pages aborts the build before any index write, keeping the previous catalogue. A partial crawl below that threshold reports its failed-page count. A changing upstream total is not a transactional snapshot. A 200,000-resource safety bound rejects growth beyond the current budget rather than silently truncating it. Each response is bounded to 24 MB. The user agent is `OpenAgent/0.1 (+https://openagent.ing)`.
 
-Agent Corporations come from a bounded, cached read of the newest 20,000 visible BNB Chain records, using the directory's connection and index-hint pattern. The read checks registration metadata for `x402Support`, `x402support` or a service named `x402`. Its HTTPS service endpoints begin with no price and a declaration note. Older declarations outside this pool are not covered. MongoDB is read-only.
+Agent Corporations come from a bounded, cached read of the newest 20,000 visible BNB Chain records, using the directory's connection and index-hint pattern. The read checks registration metadata for `x402Support`, `x402support` or a service named `x402`. Only HTTPS endpoints of services named x402, MCP, A2A, api or web (case-insensitive) are kept. Social and code hosts, including their subdomains, are excluded: t.me, telegram.org, discord.com, discord.gg, x.com, twitter.com, github.com, linkedin.com, youtube.com, medium.com, facebook.com, instagram.com and reddit.com. Eligible endpoints begin with no price and a declaration note. Registrations without an eligible API endpoint remain declared-only rows with zero endpoints. They do not gain a social host or a fabricated API. Older declarations outside this pool are not covered. MongoDB is read-only.
 
-Services retain the most-used 300 endpoints each while `endpointCount` records the full count. After saving the index, the worker checks retained endpoints in this order: BNB Chain options, Agent Corporations, then the most-used endpoint of each service in reported-use order. It checks at most 600, eight at a time and at most two per original host, stopping before the remaining budget runs out. This priority order can consume a run before later groups are reached. Checks on an Agent Corporation populate its observed options and prices. Prior stored index evidence is carried forward for endpoints not checked in this run. `X402_CHECKS=off` disables batch and visitor checks.
+Services retain the most-used 300 endpoints each while `endpointCount` records the full count. After saving the index, the worker checks breadth first: one most-used endpoint per service, ordered by Agent Corporations, then services accepting BNB Chain, then the rest by reported calls. Only after that round finishes does it check second endpoints, then later endpoints. Checks younger than 24 hours count toward each service's completed rounds, so later runs advance to services without a fresh check. A run checks at most 2,000 endpoints, 16 at a time, at most two per original host, and stops when less than ten seconds remain in its checking budget. Shared endpoints are checked once. Checks on an Agent Corporation populate its observed options and prices. Prior stored index evidence is carried forward for endpoints not checked in this run. `X402_CHECKS=off` disables batch and visitor checks.
 
 All API answers use `Cache-Control: no-store`. Read routes share a 30-per-minute visitor limit. Verify and seller-check routes share a six-per-minute limit. The first forwarded IP entry identifies a visitor. These in-memory counters are per instance; move to Vercel Firewall rate limits before production.
 
@@ -85,8 +126,28 @@ Live BNB Chain reads returned 18 decimals for all five observed token contracts:
 
 Only the existing USDT and USDC allowlist counts toward dollar sorting on BNB Chain. The sample also contains custom bundle schemes; the token amount is shown but is not labelled a fixed per-call dollar price. Measurements here are a development snapshot, not a promised live count. No Blob index was published during development.
 
+## Category audit after the first real run
+
+The preview originally reported 3,837 services, including 1,453 Trading and 179 Travel. A later read-only official crawl on 10 December 2026 gave 3,794 Bazaar host services. The following comparison applies the old and new rules to that same saved snapshot, so changes in the live feed do not distort it. It excludes the MongoDB Agent Corporation index. No Blob writes or endpoint checks were made for this audit.
+
+| Category | Before | After |
+| --- | ---: | ---: |
+| Data | 302 | 216 |
+| Search | 407 | 217 |
+| Inference | 145 | 35 |
+| Media | 130 | 110 |
+| Infra | 118 | 100 |
+| Social | 87 | 71 |
+| Storage | 25 | 0 |
+| Trading | 1,432 | 286 |
+| Travel | 180 | 14 |
+| Other | 968 | 2,745 |
+| Total | 3,794 | 3,794 |
+
+The audit printed the largest 20 rows in each category before and after. The stricter threshold leaves ambiguous services in Other. No service met the final Storage rule in this snapshot. Nansen moved from Trading to Data. The faucet and broad utility hosts no longer match Travel through incidental booking or flight text.
+
 ## Tests and scope
 
-From `site/`, run `./node_modules/.bin/tsc --noEmit` and `./node_modules/.bin/vitest run`. The x402 tests mock Blob, chain and endpoint requests. `X402_LIVE=1 ./node_modules/.bin/vitest run src/lib/x402/live.test.ts` opts into one real discovery-page read. `X402_MEASURE_FILE=<local-crawl-json>` optionally measures a saved official crawl and reads BNB token metadata without writing Blob.
+From `site/`, run `./node_modules/.bin/tsc --noEmit` and `./node_modules/.bin/vitest run`. The x402 tests mock Blob, chain and endpoint requests. `X402_LIVE=1 ./node_modules/.bin/vitest run src/lib/x402/live.test.ts` opts into one real discovery-page read. `X402_AUDIT=1 ./node_modules/.bin/vitest run src/lib/x402/live.test.ts` reads the full official feed, prints category counts, the largest 20 rows per category, network IDs and a raw duplicate payment demand. `X402_AUDIT_SAVE=<path>` saves that public snapshot; `X402_AUDIT_FILE=<path>` reuses it for comparisons. These opt-in tests never write Blob. `X402_MEASURE_FILE=<local-crawl-json>` optionally measures a saved official crawl and reads BNB token metadata without writing Blob.
 
 Paying from the page, on-chain payment activity and an endpoints-wide search are not built. The service is a discovery and unpaid demand-checking tool.

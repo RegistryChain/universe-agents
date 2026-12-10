@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { RANKING_RULE } from '@/lib/x402/ranking'
 import type { PaidService, ServicesAnswer } from '@/lib/x402/types'
 import { MAX_PAGE_INDEX } from '@/lib/directory/query'
 import { DirectoryPagination } from '@/components/directory/DirectoryPagination'
@@ -18,6 +19,7 @@ export function StatTiles({ stats }: { stats?: Stats }) {
   return <><dl className={styles.stats}>{([
     ['services', 'Services listed'], ['endpoints', 'Endpoints priced'], ['verified', 'Endpoints verified live'], ['acceptBnb', 'Accept payment on BNB Chain'],
   ] as const).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{count(stats?.[key])}</dd></div>)}</dl>
+    <p className="hint">{count(stats?.agentCorpsConfirmed)} Agent Corporations with a confirmed price · {count(stats?.agentCorpsDeclared)} declare x402 without one.</p>
     <p className="hint">Catalogue read {stats?.indexedAt ? <time dateTime={stats.indexedAt}>{timeAgo(stats.indexedAt)}</time> : '—'}</p></>
 }
 export function ServiceRow({ service, rank }: { service: PaidService; rank: number }) {
@@ -31,7 +33,7 @@ export function ServiceRow({ service, rank }: { service: PaidService; rank: numb
       </div></div></td>
     <td role="cell" data-label="Category">{service.category}</td>
     <td role="cell" data-label="Endpoints">{count(service.endpointCount)}</td>
-    <td role="cell" data-label="Price per call" className={styles.price}>{priceLabel(service)}</td>
+    <td role="cell" data-label="Price per call" className={styles.price}>{service.source === 'bsc' && !service.confirmed ? <span className="pill">Declares x402 · not confirmed</span> : priceLabel(service)}</td>
     <td role="cell" data-label="Networks">{networkList(service.networks)}</td>
     <td role="cell" data-label="Used">{service.calls30d == null ? '—' : `${count(service.calls30d)} calls in 30 days`}</td>
     <td role="cell" data-label="Last checked">{service.lastChecked ? <time dateTime={service.lastChecked}>{timeAgo(service.lastChecked)}</time> : 'Not checked'}</td>
@@ -40,7 +42,7 @@ export function ServiceRow({ service, rank }: { service: PaidService; rank: numb
 export function EmptyResults() {
   return <p className="notice" role="status">No paid service matched. Try fewer words or clear a filter.</p>
 }
-export function Filters({ state, facets, onChange }: { state: MarketState; facets?: ServicesAnswer['facets']; onChange: (patch: Partial<MarketState>) => void }) {
+export function Filters({ state, facets, rankingRule = RANKING_RULE, onChange }: { state: MarketState; facets?: ServicesAnswer['facets']; rankingRule?: string; onChange: (patch: Partial<MarketState>) => void }) {
   const categories = Object.entries(facets?.categories ?? {})
   const networks = Object.entries(facets?.networks ?? {}).sort(([a], [b]) => Number(networkName(b) === 'BNB Chain') - Number(networkName(a) === 'BNB Chain') || networkName(a).localeCompare(networkName(b)))
   return <><div className={styles.filters}>
@@ -52,11 +54,10 @@ export function Filters({ state, facets, onChange }: { state: MarketState; facet
       <option value="">All</option>{state.network && !networks.some(([key]) => key === state.network) && <option value={state.network}>{networkName(state.network)}</option>}
       {networks.map(([key, value]) => <option key={key} value={key}>{networkName(key)} ({count(value)})</option>)}
     </select></label>
-    <div className={styles.chips}>{([['verified', 'Verified live'], ['bnb', 'Accepts BNB Chain'], ['kyc', 'Paid-to wallet has KYC']] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={state[key]} onClick={() => onChange({ [key]: !state[key] })}>{label}</button>)}
-      <button type="button" aria-pressed={state.source === 'bsc'} onClick={() => onChange({ source: state.source === 'bsc' ? '' : 'bsc' })}>Agent Corporations only</button>
-    </div>
     <label>Sort<select value={state.sort} onChange={e => onChange({ sort: e.target.value as MarketState['sort'] })}>{Object.entries(sorts).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-  </div><p className="hint">Featured order: Agent Corporations first, then services with a verified endpoint, then those that accept BNB Chain, then by reported calls. It cannot be bought.</p></>
+  </div><div className={styles.chips}>{([['verified', 'Verified live'], ['bnb', 'Accepts BNB Chain'], ['kyc', 'Paid-to wallet has KYC'], ['declared', 'Declared, not confirmed']] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={state[key]} onClick={() => onChange({ [key]: !state[key] })}>{label}</button>)}
+    <button type="button" aria-pressed={state.source === 'bsc'} onClick={() => onChange({ source: state.source === 'bsc' ? '' : 'bsc' })}>Agent Corporations only</button>
+  </div><p className="hint">Featured order: {rankingRule}</p></>
 }
 function Search({ state, onSearch }: { state: MarketState; onSearch: (q: string) => void }) {
   const [q, setQ] = useState(state.q)
@@ -84,7 +85,7 @@ export function Catalogue({ state }: { state: MarketState }) {
     </header>
     <StatTiles stats={data?.stats} />
     <Search key={state.q} state={state} onSearch={q => change({ q })} />
-    <Filters state={state} facets={data?.facets} onChange={change} />
+    <Filters state={state} facets={data?.facets} rankingRule={data?.rankingRule} onChange={change} />
     <section className={styles.results} aria-label="Paid services" aria-busy={!data && !error}>
       {error ? <Failure error={error} onRetry={retry} /> : !data ? <Loading /> : <>
         <p className={styles.count} role="status">{count(data.total)} services</p>
@@ -104,7 +105,8 @@ export function Catalogue({ state }: { state: MarketState }) {
       <div><dt>Verified live</dt><dd>Open Agent asked the endpoint without paying and it answered with the payment demand the catalogue lists. It says nothing about the quality or safety of the service.</dd></div>
       <div><dt>KYC wallet</dt><dd>Every wallet this service is paid to holds a Binance KYC token on BNB Chain.</dd></div>
       <div><dt>Agent Corporation</dt><dd>An ERC-8004 agent on BNB Chain with a page here.</dd></div>
-    </dl></section>
+      <div><dt>Declared, not confirmed</dt><dd>An Agent Corporation whose registration says it takes x402 payments, but no endpoint answered with a payment demand when Open Agent asked.</dd></div>
+    </dl><p>Prices are per call in US-dollar stablecoins, as asked by the service.</p></section>
     <p className="hint">Catalogue data comes from the public x402 discovery list served by the Coinbase Developer Platform facilitator. Open Agent is not affiliated with Coinbase or the x402 Foundation.</p>
   </div>
 }

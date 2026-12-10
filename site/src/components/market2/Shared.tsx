@@ -33,7 +33,7 @@ export function PaymentOptions({ options, copy = false }: { options: PayOption[]
     <caption className={styles.srOnly}>Payment options</caption>
     <thead><tr><th scope="col">Amount and token</th><th scope="col">Network</th><th scope="col">Pay-to wallet</th></tr></thead>
     <tbody>{options.map((option, i) => <tr key={`${option.network}:${option.asset}:${option.payTo}:${i}`}>
-      <td>{option.amount === null ? 'Price not readable' : `${option.amount} ${option.symbol ?? option.asset}`}{option.amount === null && <small className={styles.mono}>{option.symbol ?? option.asset} · {option.amountRaw} raw units</small>}</td>
+      <td>{option.amount === null ? 'Price not readable' : `${option.amount} ${option.symbol ?? option.asset}`}{option.note && <small>{option.note}</small>}{option.amount === null && <small className={styles.mono}>{option.symbol ?? option.asset} · {option.amountRaw} raw units</small>}</td>
       <td>{option.networkName || networkName(option.network)}</td>
       <td className={styles.mono}>{copy ? <CopyText text={option.payTo} /> : <abbr title={option.payTo}>{option.payTo.length > 20 ? `${option.payTo.slice(0, 8)}…${option.payTo.slice(-6)}` : option.payTo}</abbr>}</td>
     </tr>)}</tbody>

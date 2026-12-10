@@ -14,16 +14,16 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 const remote = vi.mocked(useRemote)
 beforeEach(() => remote.mockReturnValue({ retry: vi.fn() }))
 const option: PayOption = { network: 'eip155:56', networkName: 'BNB Chain', asset: '0xasset', symbol: 'USDC', decimals: 6, amountRaw: '4000', amount: '0.004', payTo: '0x1234567890abcdef1234567890abcdef12345678', scheme: 'exact' }
-const service: PaidService = { id: 'bazaar:search', source: 'bazaar', name: 'Public Search', domain: 'api.example.test', description: 'Search public documents.', image: '', category: 'Search', tags: ['web', 'documents'], networks: ['eip155:56'], endpointCount: 8, priceMin: .004, priceMax: .004, currency: 'USDC', calls30d: 1641, verified: 1, checked: 1, lastChecked: '2026-12-10T12:00:00Z', acceptsBnb: true, payToKyc: true, agentId: null }
+const service: PaidService = { id: 'bazaar:search', source: 'bazaar', confirmed: true, name: 'Public Search', domain: 'api.example.test', description: 'Search public documents.', image: '', category: 'Search', tags: ['web', 'documents'], networks: ['eip155:56'], endpointCount: 8, priceMin: .004, priceMax: .004, currency: 'USD', calls30d: 1641, verified: 1, checked: 1, lastChecked: '2026-12-10T12:00:00Z', acceptsBnb: true, payToKyc: true, agentId: null }
 const endpoint: PaidEndpoint = { id: 'search-endpoint', url: 'https://api.example.test/search', method: 'POST', description: 'Search with a query.', options: [option], price: .004, params: [{ name: 'query', in: 'body', type: 'string', required: true, description: 'Words to find.', example: '<script>evil()</script>' }, { name: 'count', in: 'query', type: 'number', required: false, description: 'Results to return.', example: 10 }], lastUpdated: null, usage: { calls30d: 1641, payers30d: 12 }, verification: { status: 'verified', checkedAt: '2026-12-10T12:00:00Z', latencyMs: 82, options: [option] } }
 const detail: ServiceAnswer = { service, endpoints: [endpoint], endpointsShown: 1, payTo: [{ address: option.payTo, networks: ['eip155:56'], kyc: true, name: 'search', agentId: '42' }] }
-const stats: ServicesAnswer['stats'] = { services: 24, endpoints: 81, verified: 12, acceptBnb: 3, agentCorps: 2, indexedAt: '2026-12-10T12:00:00Z' }
+const stats: ServicesAnswer['stats'] = { services: 24, endpoints: 81, verified: 12, acceptBnb: 3, agentCorps: 2, agentCorpsConfirmed: 1, agentCorpsDeclared: 1, indexedAt: '2026-12-10T12:00:00Z' }
 const statuses: [Verification['status'], string][] = [['verified', '✓ Verified live'], ['changed', 'Price changed'], ['no-payment-asked', 'Answered without asking for payment'], ['down', 'Did not answer'], ['unchecked', 'Not checked']]
 
 describe('catalogue', () => {
   it('renders a discovery row with prices, counts and the detail link', () => {
     const html = render(<table><tbody><ServiceRow service={service} rank={26} /></tbody></table>)
-    for (const text of ['Public Search', 'api.example.test', 'Search', '0.004 USDC', 'BNB Chain', '1,641 calls in 30 days', '✓ Verified live', 'KYC wallet', '/marketplace2/bazaar%3Asearch', '>26<']) expect(html).toContain(text)
+    for (const text of ['Public Search', 'api.example.test', 'Search', '$0.004', 'BNB Chain', '1,641 calls in 30 days', '✓ Verified live', 'KYC wallet', '/marketplace2/bazaar%3Asearch', '>26<']) expect(html).toContain(text)
     expect(html).not.toContain('Agent Corporation')
   })
   it('marks an Agent Corporation and preserves absent values', () => {
@@ -35,12 +35,12 @@ describe('catalogue', () => {
   it('renders API stats, date and null placeholders', () => {
     const html = render(<StatTiles stats={stats} />)
     for (const text of ['Services listed', 'Endpoints priced', 'Endpoints verified live', 'Accept payment on BNB Chain', '>24<', '>81<', '>12<', '>3<', 'Catalogue read', 'dateTime=']) expect(html).toContain(text)
-    const unknown = render(<StatTiles stats={{ services: null, endpoints: null, verified: null, acceptBnb: null, agentCorps: null, indexedAt: null }} />)
-    expect(unknown.match(/—/g)).toHaveLength(5)
+    const unknown = render(<StatTiles stats={{ services: null, endpoints: null, verified: null, acceptBnb: null, agentCorps: null, agentCorpsConfirmed: null, agentCorpsDeclared: null, indexedAt: null }} />)
+    expect(unknown.match(/—/g)).toHaveLength(7)
   })
   it('announces loading and serves a native GET search form', () => {
     const html = render(<Catalogue state={parseMarketState({ network: 'eip155:56', source: 'bazaar', q: 'search' })} />)
-    for (const text of ['PAY PER CALL', 'Paid services', 'role="status"', 'aria-busy="true"', 'method="get"', 'action="/marketplace2"', 'aria-label="Search paid services"', 'name="q"', 'name="network"', 'name="source"', 'No account and no API key.', 'It cannot be bought.', 'What the marks mean', 'How paying works', 'Open Agent is not affiliated']) expect(html).toContain(text)
+    for (const text of ['PAY PER CALL', 'Paid services', 'role="status"', 'aria-busy="true"', 'method="get"', 'action="/marketplace2"', 'aria-label="Search paid services"', 'name="q"', 'name="network"', 'name="source"', 'No account and no API key.', 'No payment, plan or sponsorship changes the order.', 'What the marks mean', 'How paying works', 'Open Agent is not affiliated']) expect(html).toContain(text)
     expect(html.match(/class="[^"]*skeleton[^"]*"/g)).toHaveLength(3)
   })
   it('renders empty results and service counts', () => {
@@ -57,7 +57,7 @@ describe('catalogue', () => {
     expect(html).toContain('Try again')
   })
   it('uses facet counts, BNB first, accessible toggles and all sorts', () => {
-    const html = render(<Filters state={parseMarketState({ verified: '1', kyc: '1', bnb: '1', source: 'bsc' })} facets={{ categories: { Data: 5, Search: 8 }, networks: { 'eip155:8453': 7, 'eip155:56': 2 } }} onChange={() => {}} />)
+    const html = render(<Filters state={parseMarketState({ verified: '1', kyc: '1', bnb: '1', source: 'bsc' })} facets={{ categories: { Data: 5, Search: 8 }, networks: { Base: 7, 'BNB Chain': 2 } }} onChange={() => {}} />)
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(4)
     expect(html).toContain('Data (5)')
     expect(html.indexOf('BNB Chain (2)')).toBeLessThan(html.indexOf('Base (7)'))
@@ -159,4 +159,25 @@ describe('untrusted catalogue media', () => {
     expect(html).toContain('&lt;script&gt;')
     expect(html).toContain('&lt;img')
   })
+})
+it('shows declared rows, the stat breakdown and the prices legend',()=>{
+ const html=render(<table><tbody><ServiceRow service={{...service,source:'bsc',confirmed:false,priceMin:null,priceMax:null}} rank={1}/></tbody></table>)
+ expect(html).toContain('Declares x402 · not confirmed');expect(html).not.toContain('Price not readable')
+ expect(render(<StatTiles stats={stats}/>)).toContain('1 Agent Corporations with a confirmed price · 1 declare x402 without one.')
+ const catalogue=render(<Catalogue state={parseMarketState({declared:'1'})}/>)
+ expect(catalogue).toContain('Declared, not confirmed')
+ expect(catalogue).toContain('An Agent Corporation whose registration says it takes x402 payments, but no endpoint answered with a payment demand when Open Agent asked.')
+ expect(catalogue).toContain('Prices are per call in US-dollar stablecoins, as asked by the service.')
+})
+it('places the three selects before the chips and prints the supplied server rule',()=>{
+ const html=render(<Filters state={parseMarketState({declared:'1'})} rankingRule="Server ranking rule." onChange={()=>{}} />)
+ expect(html.match(/<select/g)).toHaveLength(3)
+ expect(html.lastIndexOf('</select>')).toBeLessThan(html.indexOf('aria-pressed='))
+ expect(html).toContain('aria-pressed="true">Declared, not confirmed')
+ expect(html).toContain('Featured order: Server ranking rule.')
+})
+it('keeps separate token rows and displays each transfer note',()=>{
+ const html=render(<EndpointCard endpoint={{...endpoint,options:[{...option,note:'Transfer: Permit2'},{...option,note:'Transfer: EIP-3009'},{...option,symbol:'USDT',asset:'other-token'}]}} serviceId={service.id}/>)
+ expect(html).toContain('Transfer: Permit2');expect(html).toContain('Transfer: EIP-3009')
+ expect(html.match(/0.004 USDC/g)).toHaveLength(2);expect(html).toContain('0.004 USDT')
 })
