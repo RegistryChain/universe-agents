@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { redirect } from 'next/navigation'
 
 import { loadDirectory, loadMarket } from '@/app/actions'
 import { Directory } from '@/components/directory/Directory'
@@ -17,6 +18,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 // The page of corporations comes with the HTML, so the rows do not wait for the scripts to load and run.
 export default async function Home({ searchParams }: Props) {
+  if (process.env.OPENAGENT_V2 === '1') redirect('/marketplace')
   const raw = Object.fromEntries(Object.entries(await searchParams).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]))
   const query = parseDirectoryQuery(raw)
   // The contract's own counters and the marketplace sample, beside the list; a failed read leaves that number out

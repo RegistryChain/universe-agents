@@ -4,6 +4,16 @@ Marketplace2 lists paid HTTP APIs. A Bazaar service is a host with one or more e
 
 Catalogue data comes from the public x402 discovery list served by the Coinbase Developer Platform facilitator. Open Agent is not affiliated with Coinbase or the x402 Foundation. The page idea is inspired by agentic.market and x402scan.com; no code or data was taken from either site.
 
+## V2 interface and deployment
+
+The `find-and-call` branch serves the revised marketplace at `https://v2.openagent.ing`, separately from `main` at `https://openagent.ing`. The v2 project sets `OPENAGENT_V2=1` and `SITE_URL=https://v2.openagent.ing`; the flag opens the agents marketplace at `/` and uses a shorter marketplace navigation. Scheduled checks run in the v2 project's production environment.
+
+V2 shares the catalogue and probe storage but has its own call ledger (`FIND_RECEIPT_PREFIX=calls-v2`) and caller-hashing key. Existing preview receipts remain under `calls/`; their caller identities and quotas are not combined with v2's new key. Keep both the v2 prefix and key stable across deployments. Anonymous and signed call evidence starts fresh on v2.
+
+`/marketplace` separates callable resources from the full identity index (`?view=all`). `/marketplace2` leads with search, categories and service descriptions beside price, network and check status. Endpoint request details, payment recipients and verification methodology are available through disclosures. `/ranking` explains the score components before the detailed formula. Prices and evidence remain backed by the existing APIs.
+
+The December 2026 interface review compared agentic.market's capability/price hierarchy with x402scan's readable descriptions and explicit actions. Open Agent does not display payment-volume charts without its own supporting data, and the paid API page does not initiate payments.
+
 ## Prices and request details
 
 Every payment option shows its network, asset, raw integer amount, pay-to address and scheme. A known token's human amount uses its actual decimals. For BNB Chain, the server reads and caches `symbol()` and `decimals()` through the site's public client. It does not trust token metadata supplied by a seller.
@@ -26,7 +36,7 @@ The checker accepts a v2 base64 `PAYMENT-REQUIRED` header or a v1 JSON body with
 
 A seller's standalone check and an Agent Corporation with no listed payment options can report a readable demand as `verified`, with the note `valid x402 demand`. This confirms demand syntax, not a match against an earlier price. Live checks never pay, sign, send payment headers, send cookies or retain sessions. GET has no body; POST, PUT and PATCH send `{}`. Responses are capped at 256 KB and requests have an eight-second budget. The HTTP wrapper is separate from the MCP helper so it does not send MCP protocol headers. It rechecks each redirect target, with at most two redirects. The shared URL guard requires HTTPS and rejects private DNS answers. Its existing limit remains: DNS validation happens before fetch rather than being pinned to the connection.
 
-Batch checks reuse evidence younger than 24 hours. On-demand listed-endpoint checks reuse evidence younger than six hours. Older evidence remains visible with its timestamp until checked again. A stored observation is compared again with the current listed options before reuse.
+Batch checks reuse evidence younger than 24 hours. On-demand listed-endpoint checks reuse evidence younger than two minutes. Older evidence remains visible with its timestamp until checked again. A stored observation is compared again with the current listed options before reuse.
 
 ## Who gets paid
 

@@ -25,6 +25,12 @@ describe('ranked cards', () => {
     const html = render(<ResultCard item={item} rank={1} />)
     for (const text of ['Score 88 out of 100', 'Skill 50%', 'Liveness 20%', 'Accountability 20%', 'Price 10%', 'Owner KYC (Binance)', 'research.ai', 'Charter', 'Rated by 8 wallets', 'Probed', 'Find facts', 'Why this rank', 'Similarity', 'Credit', 'search', 'Tool answered.', 'Review the answer.', 'Call it · free during launch', 'Contract this agent', 'answered 18 of the last 20 checks']) expect(html).toContain(text)
     expect(html).toContain('/contract?agent=42')
+    const beforeDetails = html.split('<details')[0]
+    expect(beforeDetails).toContain('Provider price')
+    expect(beforeDetails).toContain('Call it · free during launch')
+    expect(beforeDetails).not.toContain('Score 88')
+    expect(beforeDetails).not.toContain('Similarity')
+    expect(html).not.toMatch(/<details[^>]*\bopen(?:=|[ >])/)
   })
   it('labels registry resources and opens their page separately without a contract action', () => {
     const html = render(<ResultCard item={{ ...item, resource: { ...resource, id: 'mcp:search', source: 'mcp-registry', agentId: undefined, url: 'https://registry.example.test/search', accountability: { kyc: false, name: null, charter: false, ratedBy: null } } }} rank={2} />)
@@ -49,7 +55,7 @@ describe('ranked cards', () => {
   })
   it('keeps rejections in a closed disclosure', () => {
     const html = render(<RejectedList items={[{ resource, why: 'Needs an API key.' }]} />)
-    for (const text of ['<details>', 'Not eligible (1)', 'Research Agent', 'Needs an API key.']) expect(html).toContain(text)
+    for (const text of ['<details ', 'Not eligible (1)', 'Research Agent', 'Needs an API key.']) expect(html).toContain(text)
   })
 })
 
@@ -74,9 +80,12 @@ describe('find states', () => {
   })
   it('uses toggle semantics with registry enabled by default', () => {
     const html = render(<FindFilters state={parseFindState({})} onChange={() => {}} />)
-    expect(html.match(/aria-pressed="false"/g)).toHaveLength(5)
+    expect(html.match(/aria-pressed="false"/g)).toHaveLength(4)
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
     expect(html).toContain('Filters are pass or fail. They never change a score.')
+    const a2a = render(<FindFilters state={parseFindState({ protocol: 'a2a' })} onChange={() => {}} />)
+    expect(a2a).toContain('aria-label="Resource protocol"')
+    expect(a2a).toContain('<option value="a2a" selected="">A2A agents</option>')
   })
 })
 
@@ -152,8 +161,8 @@ it('reports signed status and never labels anonymous completions as proven', () 
 
 it.each([
   [undefined, 'The first check of all declared addresses has not run yet.'],
-  [{ declared: 17, valid: 12, checked: 9, answered: 0, at: '2026-12-10T12:00:00Z' }, 'No Agent Corporation answered in the last 24 hours.'],
-  [{ declared: 17, valid: 12, checked: 9, answered: 4, at: '2026-12-10T12:00:00Z' }, '4 of 12 Agent Corporations with a usable address answered in the last 24 hours. 5 more declare an address that cannot work.'],
+  [{ declared: 17, valid: 12, checked: 9, answered: 0, at: '2026-12-10T12:00:00Z' }, 'No agent answered in the last 24 hours.'],
+  [{ declared: 17, valid: 12, checked: 9, answered: 4, at: '2026-12-10T12:00:00Z' }, '4 of 12 agents with a usable address answered in the last 24 hours. 5 more declare an address that cannot work.'],
 ])('shows the stored browse pool state', (pool, sentence) => {
   remote.mockReturnValue({ retry: vi.fn(), data: { task: '', sources: [], probed: 0, ranked: [], rejected: [], sponsored: [], pool } })
   expect(render(<FindResults state={parseFindState({})} />)).toContain(sentence)
@@ -161,7 +170,7 @@ it.each([
 })
 
 it('shows a best match only for a task and a different description', () => {
-  const visible = (task: string, text: string) => render(<ResultCard item={{ ...item, matches: [{ ...item.matches[0], text }], reasons: [`closest skill (probed): ${text}`] }} task={task} />).split('<details>')[0]
+  const visible = (task: string, text: string) => render(<ResultCard item={{ ...item, matches: [{ ...item.matches[0], text }], reasons: [`closest skill (probed): ${text}`] }} task={task} />).split('<details')[0]
   expect(visible('', 'Find facts')).not.toContain('Find facts')
   expect(visible('facts', resource.description).match(/Find public facts\./g)).toHaveLength(1)
   expect(visible('facts', 'Find facts')).toContain('Find facts')
@@ -170,7 +179,7 @@ it('shows a best match only for a task and a different description', () => {
 it('shows only the pool line in browse and formats pool and task source counts', () => {
   remote.mockReturnValue({ retry: vi.fn(), data: { task: '', sources: [{ id: 'bsc', label: 'Agent Corporations on BNB Chain', found: 7365 }], probed: 0, ranked: [], rejected: [], sponsored: [], pool: { declared: 7365, valid: 884, checked: 884, answered: 780, at: '2026-12-10T12:00:00Z' } } })
   const browse = render(<FindResults state={parseFindState({})} />)
-  expect(browse).toContain('780 of 884 Agent Corporations')
+  expect(browse).toContain('780 of 884 agents')
   expect(browse).toContain('6,481 more declare an address')
   expect(browse).not.toContain('endpoints checked just now')
   expect(browse).not.toContain('found')

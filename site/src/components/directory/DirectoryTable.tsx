@@ -50,11 +50,11 @@ export const DirectoryTable: React.FC<{
   // Newest, oldest, then back to the most complete profiles.
   const next: DirectorySort = sort === 'new' ? 'old' : sort === 'old' ? 'best' : 'new'
   return (
-    <div className={classes.tbl} tabIndex={0} role="region" aria-label="Corporations. Scroll horizontally to see all details.">
+    <div className={classes.tbl} tabIndex={0} role="region" aria-label="Agents. Scroll horizontally to see all details.">
       <table className={classes.table}>
         <thead>
           <tr>
-            <th>Agent Corporation</th>
+            <th>Agent</th>
             <th>Identity</th>
             <th className={classes.hideSm}>Owner</th>
 
@@ -77,7 +77,7 @@ export const DirectoryTable: React.FC<{
           {rows.length === 0 ? (
             <tr>
               <td className={classes.empty} colSpan={5}>
-                No corporations match this search.
+                No agents match this search.
               </td>
             </tr>
           ) : (

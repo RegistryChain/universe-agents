@@ -2,6 +2,7 @@ import { networkName } from '@/lib/x402/networks'
 export { networkName } from '@/lib/x402/networks'
 import type { PaidService, Verification } from '@/lib/x402/types'
 
+export const categoryLabel = (category: string) => category === 'Other' ? 'Uncategorized' : category
 export const PAGE_SIZE = 25
 export const sorts = { featured: 'Featured', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low', used: 'Most used', checked: 'Recently checked' } as const
 export type MarketState = { q: string; category: string; network: string; verified: boolean; kyc: boolean; bnb: boolean; declared: boolean; source: '' | 'bazaar' | 'bsc'; sort: keyof typeof sorts; page: number }

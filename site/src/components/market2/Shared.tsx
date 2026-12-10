@@ -31,11 +31,11 @@ export function PaymentOptions({ options, copy = false }: { options: PayOption[]
   if (!options.length) return <p className="muted">No readable payment options.</p>
   return <div className={styles.scroll}><table className={styles.options}>
     <caption className={styles.srOnly}>Payment options</caption>
-    <thead><tr><th scope="col">Amount and token</th><th scope="col">Network</th><th scope="col">Pay-to wallet</th></tr></thead>
+    <thead><tr><th scope="col">Amount and token</th><th scope="col">Network</th>{copy && <th scope="col">Pay-to wallet</th>}</tr></thead>
     <tbody>{options.map((option, i) => <tr key={`${option.network}:${option.asset}:${option.payTo}:${i}`}>
       <td>{option.amount === null ? 'Price not readable' : `${option.amount} ${option.symbol ?? option.asset}`}{option.note && <small>{option.note}</small>}{option.amount === null && <small className={styles.mono}>{option.symbol ?? option.asset} · {option.amountRaw} raw units</small>}</td>
       <td>{option.networkName || networkName(option.network)}</td>
-      <td className={styles.mono}>{copy ? <CopyText text={option.payTo} /> : <abbr title={option.payTo}>{option.payTo.length > 20 ? `${option.payTo.slice(0, 8)}…${option.payTo.slice(-6)}` : option.payTo}</abbr>}</td>
+      {copy && <td className={styles.mono}><CopyText text={option.payTo} /></td>}
     </tr>)}</tbody>
   </table></div>
 }

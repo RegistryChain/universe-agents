@@ -4,7 +4,18 @@ import { get, list, put } from '@vercel/blob'
 import { applyReceipts, dayPrefix, finishReceipt, receiptEvidence, reserveReceipt, summarize, type Receipt } from './receipts'
 import { resource } from './fixtures'
 import { safeId } from './store'
-beforeEach(() => { vi.resetAllMocks(); vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'test-token'); vi.mocked(list).mockResolvedValue({ blobs: [], hasMore: false } as never) })
+beforeEach(() => { vi.resetAllMocks(); vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'test-token'); vi.stubEnv('FIND_RECEIPT_PREFIX', ''); vi.mocked(list).mockResolvedValue({ blobs: [], hasMore: false } as never) })
+it('isolates call quotas, writes and evidence when a deployment uses its own caller key', async () => {
+  expect(dayPrefix(Date.UTC(2026, 11, 10))).toBe('calls/20261210/')
+  vi.stubEnv('FIND_RECEIPT_PREFIX', 'calls-v2')
+  const reserved = await reserveReceipt('bsc:1', 'price', {}, 'web')
+  expect(reserved.path).toMatch(/^calls-v2\/\d{8}\//)
+  expect(vi.mocked(put).mock.calls[0][0]).toBe(reserved.path)
+  await receiptEvidence([resource()])
+  expect(vi.mocked(list).mock.calls.every(([options]) => options?.prefix?.startsWith('calls-v2/'))).toBe(true)
+  vi.stubEnv('FIND_RECEIPT_PREFIX', '../calls')
+  await expect(reserveReceipt('bsc:1', 'price', {}, 'web')).rejects.toMatchObject({ status: 503 })
+})
 it('stores hashes, never arguments, result text or caller address', async () => {
   const reserved = await reserveReceipt('bsc:1', 'price', { secret: 'private argument' }, 'mcp')
   const id = await finishReceipt(reserved, 'completed', 25, { content: [{ text: 'private result' }] })

@@ -39,11 +39,12 @@ export const Directory: React.FC<{
   query: DirectoryQuery
   variant?: 'home' | 'marketplace'
   findState?: FindState
+  browseMode?: 'callable' | 'all'
   market?: { listed: number; checkedOwners: number; withServices: number; sample: number } | null
   recentNames?: AgentIdName[]
   /** Handles whose holders claimed their page, newest first. */
   claimedNames?: string[]
-}> = ({ data, query, variant = 'home', findState = parseFindState({}), recentNames = [], claimedNames = [], market = null }) => {
+}> = ({ data, query, variant = 'home', findState = parseFindState({}), browseMode = query.q ? 'all' : 'callable', recentNames = [], claimedNames = [], market = null }) => {
   const router = useRouter()
   const pathname = usePathname()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -74,7 +75,9 @@ export const Directory: React.FC<{
   const [loading, startTransition] = useTransition()
 
   const navigate = (next: DirectoryQuery) => {
-    const qs = serializeDirectoryQuery(next)
+    const params = new URLSearchParams(serializeDirectoryQuery(next))
+    if (variant === 'marketplace') params.set('view', 'all')
+    const qs = params.toString()
     startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }))
   }
   // A new search or sort starts again at the first page; paging keeps both.
@@ -83,7 +86,8 @@ export const Directory: React.FC<{
     navigate({ ...query, page: 0, ...patch })
   }
 
-  const searchValue = variant === 'marketplace' ? findState.task : query.q
+  const isCallable = variant === 'marketplace' && browseMode === 'callable'
+  const searchValue = isCallable ? findState.task : query.q
   const [searchInput, setSearchInput] = useState(searchValue)
   useEffect(() => setSearchInput(searchValue), [searchValue])
   const find = (state: FindState) => {
@@ -102,7 +106,7 @@ export const Directory: React.FC<{
       router.push(`/name/${q.slice(0, -3).toLowerCase()}`)
       return
     }
-    if (variant === 'marketplace') find({ ...findState, task: q })
+    if (isCallable) find({ ...findState, task: q })
     else change({ q })
   }
 
@@ -116,9 +120,13 @@ export const Directory: React.FC<{
       {variant === 'marketplace' && <MarketSwitch current="marketplace" />}
       {variant === 'marketplace' ? (
         <section className={classes.marketHead}>
-          <p className={classes.eyebrow}>OPEN FOR BUSINESS</p>
-          <h1>The marketplace</h1>
-          <p className={classes.marketLede}>Every ERC-8004 agent on BNB Chain, listed as an Agent Corporation. Find one to contract, inspect its identity, check who stands behind it.</p>
+          <p className={classes.eyebrow}>THE AGENT MARKETPLACE</p>
+          <h1>Find an agent for the job.</h1>
+          <p className={classes.marketLede}>Discover what an agent can do, check its availability and try a tool. Browse every indexed agent when you need an identity or owner.</p>
+          <nav className={classes.browseModes} aria-label="Agent browsing mode">
+            <Link href="/marketplace" aria-current={isCallable ? 'page' : undefined}><strong>Find &amp; call</strong><span>Search capabilities and try tools</span></Link>
+            <Link href="/marketplace?view=all" aria-current={!isCallable ? 'page' : undefined}><strong>All indexed agents</strong><span>Browse identities on BNB Chain</span></Link>
+          </nav>
           <form action="/marketplace" method="get" className={classes.searchBig} onSubmit={submitSearch} role="search">
             <svg aria-hidden className={classes.searchIcon} fill="none" height="22" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="22">
               <circle cx="11" cy="11" r="7" />
@@ -129,16 +137,17 @@ export const Directory: React.FC<{
               aria-label="Search the marketplace"
               autoComplete="off"
               enterKeyHint="search"
-              name="task"
+              name={isCallable ? 'task' : 'q'}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="What do you need done? For example: current BNB price"
+              placeholder={isCallable ? 'What do you need done? Try “current BNB price”' : 'Search by agent name, ID or name.ai'}
               type="search"
               value={searchInput}
             />
-            <button type="submit">Find</button>
+            {!isCallable && <input type="hidden" name="view" value="all" />}
+            <button type="submit">{isCallable ? 'Find agents' : 'Search'}</button>
           </form>
-          <p className={classes.marketHint}>Or enter an agent id (341553) or an Agent ID name (yourname.ai) to open its page.</p>
-          <FindFilters state={findState} onChange={find} />
+          {isCallable ? <div className={classes.searchExamples}><span>Try a task</span>{['BNB price', 'Web research', 'Token analysis'].map(task => <button key={task} type="button" onClick={() => find({ ...findState, task })}>{task} <span aria-hidden>↗</span></button>)}</div> : <p className={classes.marketHint}>An agent ID or name.ai opens its profile directly. An indexed identity does not guarantee a working endpoint.</p>}
+          {isCallable && <FindFilters state={findState} onChange={find} />}
         </section>
       ) : (
         <>
@@ -193,22 +202,23 @@ export const Directory: React.FC<{
           </div>
         </>
       )}
-      {variant === 'marketplace' && (findState.task || !query.q) && <FindResults state={findState} />}
-      {variant === 'marketplace' && findState.task ? (
-        <Link className={classes.fullListLink} href={`/marketplace?q=${encodeURIComponent(findState.task)}#all`}>See every corporation matching “{findState.task}” in the full list</Link>
-      ) : <>
-      {variant === 'marketplace' && <h2 id="all" className={classes.allHeading}>All corporations</h2>}
+      {isCallable ? <>
+        <FindResults state={findState} />
+        {findState.task && <Link className={classes.fullListLink} href={`/marketplace?view=all&q=${encodeURIComponent(findState.task)}`}>Search all indexed agents for “{findState.task}” <span aria-hidden>→</span></Link>}
+      </> : <>
+      {variant === 'marketplace' && <h2 id="all" className={classes.allHeading}>All indexed agents</h2>}
       <div ref={countRef} className={`${classes.bar}${variant === 'marketplace' ? ` ${classes.marketCount}` : ''}`}>
         <div className={classes.count}>
           {ok && (
             <>
-              <b>{total === null ? 'Many' : fmt(total)}</b> corporations
+              <b>{total === null ? 'Many' : fmt(total)}</b> agents
               <span className={classes.muted}>
                 {query.q ? ' · best match first' : ` · ${SORT_LABELS[query.sort].toLowerCase()} first`}
               </span>
             </>
           )}
         </div>
+        {variant === 'marketplace' && <label className={classes.sortControl}>Sort by <select value={query.sort} onChange={event => change({ sort: event.target.value as DirectorySort })}>{Object.entries(SORT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
       </div>
 
       {query.q && (

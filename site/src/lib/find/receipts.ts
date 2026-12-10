@@ -5,7 +5,13 @@ import { listDay, readBlob, safeId, writeBlob } from './store'
 import type { CallAnswer, Resource, ResourceAnswer, Price, Usage } from './types'
 export type Receipt = { v: 1; id: string; resourceId: string; tool: string; outcome: CallAnswer['outcome']; ms: number; at: string; argsHash: string; resultHash?: string; via: 'web' | 'mcp'; caller: string | null; self: boolean; providerPrice: Price | null; paid: false }
 export const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex')
-export const dayPrefix = (now: number) => `calls/${new Date(now).toISOString().slice(0, 10).replaceAll('-', '')}/`
+export function dayPrefix(now: number) {
+  const prefix = process.env.FIND_RECEIPT_PREFIX || 'calls'
+  // A separate deployment with its own caller-hashing key needs its own receipt ledger.
+  // Keep one path segment so resource IDs remain in the same position when reading evidence.
+  if (!/^calls(?:-[a-z0-9]{1,32})?$/.test(prefix)) throw new FindError('Call receipt storage is not configured.', 503)
+  return `${prefix}/${new Date(now).toISOString().slice(0, 10).replaceAll('-', '')}/`
+}
 // shortcut: Blob quotas are non-atomic across instances; use an atomic store before scaling call traffic.
 let pending: Promise<void> = Promise.resolve()
 async function serial<T>(run: () => Promise<T>): Promise<T> {

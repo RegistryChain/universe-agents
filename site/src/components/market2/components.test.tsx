@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaidEndpoint, PaidService, PayOption, ServiceAnswer, ServicesAnswer, Verification, VerifyAnswer } from '@/lib/x402/types'
 import { Catalogue, EmptyResults, Filters, ServiceRow, StatTiles } from './Catalogue'
 import { CheckResult, EndpointCheck } from './EndpointCheck'
-import { DetailContent, EndpointCard, Payees, ServiceDetail } from './ServiceDetail'
+import { DetailContent, EndpointCard, EndpointList, Payees, ServiceDetail } from './ServiceDetail'
 import { ServiceImage } from './Shared'
 import { MarketSwitch } from './MarketSwitch'
 import { parseMarketState } from './helpers'
@@ -23,28 +23,28 @@ const statuses: [Verification['status'], string][] = [['verified', '✓ Verified
 describe('catalogue', () => {
   it('renders a discovery row with prices, counts and the detail link', () => {
     const html = render(<table><tbody><ServiceRow service={service} rank={26} /></tbody></table>)
-    for (const text of ['Public Search', 'api.example.test', 'Search', '$0.004', 'BNB Chain', '1,641 calls in 30 days', '✓ Verified live', 'KYC wallet', '/marketplace2/bazaar%3Asearch', '>26<']) expect(html).toContain(text)
+    for (const text of ['Public Search', 'api.example.test', 'Search', '$0.004', 'BNB Chain', 'Search public documents.', '1 of 8 endpoints', 'Verified live', 'KYC wallet', '/marketplace2/bazaar%3Asearch', '>26<']) expect(html).toContain(text)
     expect(html).not.toContain('Agent Corporation')
   })
-  it('marks an Agent Corporation and preserves absent values', () => {
-    const html = render(<table><tbody><ServiceRow service={{ ...service, source: 'bsc', agentId: '42', priceMin: null, calls30d: null, lastChecked: null, verified: 0, payToKyc: false }} rank={1} /></tbody></table>)
-    for (const text of ['Agent Corporation', 'Price not readable', 'Not checked', '—']) expect(html).toContain(text)
+  it('marks a registered agent and preserves absent prices', () => {
+    const html = render(<table><tbody><ServiceRow service={{ ...service, source: 'bsc', agentId: '42', priceMin: null, calls30d: null, lastChecked: null, verified: 0, checked: 0, payToKyc: false }} rank={1} /></tbody></table>)
+    for (const text of ['Registered agent', 'Price not readable', 'Not checked', 'No live check yet']) expect(html).toContain(text)
     expect(html).not.toContain('✓ Verified live')
     expect(html).not.toContain('KYC wallet')
   })
-  it('renders API stats, date and null placeholders', () => {
+  it('renders compact evidence stats and null placeholders', () => {
     const html = render(<StatTiles stats={stats} />)
-    for (const text of ['Services listed', 'Endpoints priced', 'Endpoints verified live', 'Accept payment on BNB Chain', '>24<', '>81<', '>12<', '>3<', 'Catalogue read', 'dateTime=']) expect(html).toContain(text)
+    for (const text of ['Services', 'Listed endpoints', 'Verified live endpoints', 'Services on BNB Chain', '>24<', '>81<', '>12<', '>3<']) expect(html).toContain(text)
     const unknown = render(<StatTiles stats={{ services: null, endpoints: null, verified: null, acceptBnb: null, agentCorps: null, agentCorpsConfirmed: null, agentCorpsDeclared: null, indexedAt: null }} />)
-    expect(unknown.match(/—/g)).toHaveLength(7)
+    expect(unknown.match(/—/g)).toHaveLength(4)
   })
   it('announces loading and serves a native GET search form', () => {
     const html = render(<Catalogue state={parseMarketState({ network: 'eip155:56', source: 'bazaar', q: 'search' })} />)
-    for (const text of ['PAY PER CALL', 'Paid services', 'role="status"', 'aria-busy="true"', 'method="get"', 'action="/marketplace2"', 'aria-label="Search paid services"', 'name="q"', 'name="network"', 'name="source"', 'No account and no API key.', 'No payment, plan or sponsorship changes the order.', 'What the marks mean', 'How paying works', 'Open Agent is not affiliated']) expect(html).toContain(text)
+    for (const text of ['THE x402 MARKETPLACE', 'Find the right API.', 'role="status"', 'aria-busy="true"', 'method="get"', 'action="/marketplace2"', 'aria-label="Search paid services"', 'name="q"', 'name="network"', 'name="source"', 'Compare per-request prices', 'No payment, plan or sponsorship changes the order.', 'Understand the checks', 'How paying works', 'Open Agent is not affiliated']) expect(html).toContain(text)
     expect(html.match(/class="[^"]*skeleton[^"]*"/g)).toHaveLength(3)
   })
   it('renders empty results and service counts', () => {
-    expect(render(<EmptyResults />)).toContain('No paid service matched. Try fewer words or clear a filter.')
+    expect(render(<EmptyResults />)).toContain('Try a different search or remove a filter to see more services.')
     remote.mockReturnValue({ retry: vi.fn(), data: { total: 0, services: [], facets: { categories: {}, networks: {} }, stats } })
     expect(render(<Catalogue state={parseMarketState({})} />)).toContain('0 services')
   })
@@ -58,8 +58,9 @@ describe('catalogue', () => {
   })
   it('uses facet counts, BNB first, accessible toggles and all sorts', () => {
     const html = render(<Filters state={parseMarketState({ verified: '1', kyc: '1', bnb: '1', source: 'bsc' })} facets={{ categories: { Data: 5, Search: 8 }, networks: { Base: 7, 'BNB Chain': 2 } }} onChange={() => {}} />)
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(4)
-    expect(html).toContain('Data (5)')
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(2)
+    expect(html.match(/checked=""/g)).toHaveLength(2)
+    expect(html).toContain('Data<span>5</span>')
     expect(html.indexOf('BNB Chain (2)')).toBeLessThan(html.indexOf('Base (7)'))
     for (const label of ['Featured', 'Price: low to high', 'Price: high to low', 'Most used', 'Recently checked']) expect(html).toContain(label)
   })
@@ -107,7 +108,7 @@ describe('unpaid checks', () => {
 describe('service detail', () => {
   it.each([[true, 'Holds a Binance KYC token'], [false, 'No Binance KYC token'], [null, 'Not checked']] as const)('renders KYC %s with identity and trust-check links', (kyc, label) => {
     const html = render(<Payees payTo={[{ ...detail.payTo[0], kyc }]} />)
-    for (const text of ['Who gets paid', option.payTo, 'BNB Chain', label, 'search.ai', '/name/search', 'Agent Corporation #42', '/agent/42', '/check?q=', 'Run the full trust check']) expect(html).toContain(text)
+    for (const text of ['Who gets paid', option.payTo, 'BNB Chain', label, 'search.ai', '/name/search', 'Agent #42', '/agent/42', '/check?q=', 'Run the full trust check']) expect(html).toContain(text)
   })
   it('accepts a payee name with the API suffix already attached', () => {
     const html = render(<Payees payTo={[{ ...detail.payTo[0], name: 'search.ai' }]} />)
@@ -117,14 +118,14 @@ describe('service detail', () => {
   })
   it.each(statuses)('renders an endpoint for %s with parameters and unpaid curl', (status, label) => {
     const html = render(<EndpointCard endpoint={{ ...endpoint, verification: { ...endpoint.verification, status } }} serviceId={service.id} />)
-    for (const text of ['POST', '/search', endpoint.url, 'Search with a query.', '0.004 USDC', '1,641 calls and 12 payers in 30 days', label, 'Check now', 'Parameters', 'query', 'body', 'Required', 'Optional', 'Words to find.', 'Example', '&lt;script&gt;', 'Try the unpaid call', 'curl -i -X', '--data', 'Without payment it answers 402 with the price.']) expect(html).toContain(text)
+    for (const text of ['POST', '/search', endpoint.url, 'Search with a query.', '0.004 USDC', '1,641 calls and 12 payers in 30 days', label, 'Check now', 'Listed price per call', 'Listed price and payment network', 'Parameters', 'query', 'body', 'Required', 'Optional', 'Words to find.', 'Example', '&lt;script&gt;', 'Try the unpaid call', 'curl -i -X', '--data', 'this example sends no payment.']) expect(html).toContain(text)
     expect(html.includes('It asks now:')).toBe(status === 'changed')
     expect(html).not.toContain('<details open')
     expect(html).not.toContain('<script>')
   })
   it('renders discovery provenance, limited endpoint count and external-link protections', () => {
     const html = render(<DetailContent data={detail} />)
-    for (const text of ['From the x402 discovery list · not an Agent Corporation', 'Showing the 1 most used of 8.', 'Endpoints', 'Who gets paid', 'Search public documents.', 'target="_blank"', 'rel="noreferrer nofollow"', 'documents']) expect(html).toContain(text)
+    for (const text of ['Source: public x402 discovery list via the Coinbase Developer Platform facilitator.', 'Showing the 1 most used of 8.', 'Available endpoints', 'Who gets paid', 'Search public documents.', 'target="_blank"', 'rel="noreferrer nofollow"', 'documents']) expect(html).toContain(text)
     expect(html).not.toContain('Contract this agent')
   })
   it('links an Agent Corporation and its contract action', () => {
@@ -142,7 +143,8 @@ describe('service detail', () => {
     expect(render(<Payees payTo={[]} />)).toContain('No pay-to wallet is listed.')
     const html = render(<EndpointCard endpoint={{ ...endpoint, params: [], usage: { calls30d: null, payers30d: null } }} serviceId={service.id} />)
     expect(html).toContain('No parameters are listed.')
-    expect(html).toContain('Reported use: —')
+    expect(html).not.toContain('calls in 30 days')
+    expect(html).not.toContain('payers in 30 days')
   })
 })
 
@@ -160,24 +162,53 @@ describe('untrusted catalogue media', () => {
     expect(html).toContain('&lt;img')
   })
 })
-it('shows declared rows, the stat breakdown and the prices legend',()=>{
- const html=render(<table><tbody><ServiceRow service={{...service,source:'bsc',confirmed:false,priceMin:null,priceMax:null}} rank={1}/></tbody></table>)
- expect(html).toContain('Declares x402 · not confirmed');expect(html).not.toContain('Price not readable')
- expect(render(<StatTiles stats={stats}/>)).toContain('1 Agent Corporations with a confirmed price · 1 declare x402 without one.')
- const catalogue=render(<Catalogue state={parseMarketState({declared:'1'})}/>)
- expect(catalogue).toContain('Declared, not confirmed')
- expect(catalogue).toContain('An Agent Corporation whose registration says it takes x402 payments, but no endpoint answered with a payment demand when Open Agent asked.')
- expect(catalogue).toContain('Prices are per call in US-dollar stablecoins, as asked by the service.')
+it('distinguishes declared services from confirmed prices and documents their source', () => {
+  const html = render(<table><tbody><ServiceRow service={{ ...service, source: 'bsc', confirmed: false, priceMin: null, priceMax: null }} rank={1} /></tbody></table>)
+  expect(html).toContain('Declares x402 · not confirmed')
+  expect(html).toContain('Price not confirmed')
+  expect(html).not.toContain('Price not readable')
+  remote.mockReturnValue({ retry: vi.fn(), data: { total: 1, services: [service], facets: { categories: {}, networks: {} }, stats } })
+  const catalogue = render(<Catalogue state={parseMarketState({ declared: '1' })} />)
+  for (const text of ['1 registered agents with confirmed prices', '1 declared only', 'Catalogue read', 'Declared, not confirmed', 'no endpoint has returned a confirmed payment demand', 'Prices are per call in US-dollar stablecoins']) expect(catalogue).toContain(text)
 })
-it('places the three selects before the chips and prints the supplied server rule',()=>{
- const html=render(<Filters state={parseMarketState({declared:'1'})} rankingRule="Server ranking rule." onChange={()=>{}} />)
- expect(html.match(/<select/g)).toHaveLength(3)
- expect(html.lastIndexOf('</select>')).toBeLessThan(html.indexOf('aria-pressed='))
- expect(html).toContain('aria-pressed="true">Declared, not confirmed')
- expect(html).toContain('Featured order: Server ranking rule.')
+it('keeps advanced filters and ranking explanation in disclosures', () => {
+  const html = render(<Filters state={parseMarketState({ declared: '1', source: 'bazaar' })} rankingRule="Server ranking rule." onChange={() => {}} />)
+  expect(html).toContain('More filters')
+  expect(html).toContain('checked=""')
+  expect(html).toContain('option value="bazaar" selected=""')
+  expect(html).toContain('Server ranking rule.')
+  expect(html).not.toContain('<details open')
 })
-it('keeps separate token rows and displays each transfer note',()=>{
- const html=render(<EndpointCard endpoint={{...endpoint,options:[{...option,note:'Transfer: Permit2'},{...option,note:'Transfer: EIP-3009'},{...option,symbol:'USDT',asset:'other-token'}]}} serviceId={service.id}/>)
- expect(html).toContain('Transfer: Permit2');expect(html).toContain('Transfer: EIP-3009')
- expect(html.match(/0.004 USDC/g)).toHaveLength(2);expect(html).toContain('0.004 USDT')
+it('keeps separate transfer options and wallet details behind a disclosure', () => {
+  const html = render(<EndpointCard endpoint={{ ...endpoint, options: [{ ...option, note: 'Transfer: Permit2' }, { ...option, note: 'Transfer: EIP-3009' }, { ...option, symbol: 'USDT', asset: 'other-token' }] }} serviceId={service.id} />)
+  for (const text of ['Transfer: Permit2', 'Transfer: EIP-3009', '0.004 USDT', 'Payment wallets and protocol', option.payTo]) expect(html).toContain(text)
+  expect(html.indexOf('Pay-to wallet')).toBeGreaterThan(html.indexOf('Payment wallets and protocol'))
+  expect(html).not.toContain('<details open')
+})
+it('shows an honest starting price for services with multiple prices', () => {
+  const html = render(<table><tbody><ServiceRow service={{ ...service, priceMax: 20 }} rank={1} /></tbody></table>)
+  expect(html).toContain('From ')
+  expect(html).toContain('$0.004')
+  expect(html).not.toContain('$20')
+  expect((html.match(/role="cell"/g) ?? []).length).toBe(4)
+})
+it('keeps unknown categories recognizable without changing their filter value', () => {
+  const html = render(<Filters state={parseMarketState({ category: 'Other' })} facets={{ categories: { Other: 50 }, networks: {} }} onChange={() => {}} />)
+  expect(html).toContain('aria-pressed="true">Uncategorized')
+})
+it('puts endpoint access before provider wallets and keeps help collapsed', () => {
+  const detailHtml = render(<DetailContent data={detail} />)
+  expect(detailHtml.indexOf('Available endpoints')).toBeLessThan(detailHtml.indexOf('Who gets paid'))
+  const catalogueHtml = render(<Catalogue state={parseMarketState({})} />)
+  expect(catalogueHtml).toContain('Inspect a service without making a payment')
+  expect(catalogueHtml).not.toContain('<details open')
+})
+it('keeps large endpoint lists searchable and limits the initial rendered list', () => {
+  const endpoints = Array.from({ length: 45 }, (_, i) => ({ ...endpoint, id: `endpoint-${i}`, url: `https://api.example.test/task-${i}` }))
+  const html = render(<EndpointList endpoints={endpoints} serviceId={service.id} />)
+  expect(html).toContain('aria-label="Search available endpoints"')
+  expect(html).toContain('45 matching endpoints')
+  expect(html).toContain('Show more endpoints (25 remaining)')
+  expect(html).toContain('/task-19')
+  expect(html).not.toContain('/task-20')
 })

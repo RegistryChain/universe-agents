@@ -2026,3 +2026,16 @@ header.site-header nav a:hover { color: var(--text); }
 .names-more { margin-top: 18px; }
 .names-more > summary { cursor: pointer; padding: 12px 0; color: var(--accent); font-size: 14px; }
 .names-more[open] > summary { margin-bottom: 14px; }
+
+/* The v2 marketplace puts discovery first and keeps the application header compact. */
+.marketplace-v2 main { padding-top: 28px; }
+.marketplace-v2 .site-header { box-shadow: none; }
+.marketplace-v2 .site-header nav { font-size: 14px; }
+@media (min-width: 901px) {
+  .marketplace-v2 .site-header nav { order: initial; flex-basis: auto; justify-content: center; }
+}
+@media (max-width: 640px) {
+  .marketplace-v2 main { padding-top: 20px; }
+  .marketplace-v2 .site-header nav { gap: 24px; mask-image: none; -webkit-mask-image: none; }
+  .marketplace-v2 .site-header nav a:last-child { padding-right: 0; }
+}

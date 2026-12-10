@@ -15,9 +15,10 @@ import './globals.css'
 // Inter for text, Roboto Mono for names and ids.
 const heading = Inter({ subsets: ['latin'], variable: '--font-heading' })
 const mono = Roboto_Mono({ subsets: ['latin'], variable: '--font-mono' })
+const isV2 = process.env.OPENAGENT_V2 === '1'
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://openagent.ing'),
+  metadataBase: new URL(process.env.SITE_URL || 'https://openagent.ing'),
   title: { default: 'Open Agent · Autonomous Agent Corporations on BNB Chain', template: '%s · Open Agent' },
   description:
     'Build Your Agent Corp. Your Agent ID name, an ERC-8004 identity, a stated intent, its own wallet and accountable people behind it, so anyone can check an agent before they pay it, all on BNB Chain.',
@@ -26,23 +27,28 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html className={`${heading.variable} ${mono.variable}`} lang="en">
-      <body>
+      <body className={isV2 ? 'marketplace-v2' : undefined}>
         <WalletProvider>
           <a className="skip-link" href="#main-content">Skip to content</a>
-          <DotField />
+          {!isV2 && <DotField />}
           <header className="site-header">
             <Link aria-label="Open Agent home" className="logo" href="/">
               <Logo />
-              <span className="brand-wordmark">Open <em>Agent</em><small className="brand-descriptor">Autonomous Agent Corporations</small></span>
+              <span className="brand-wordmark">Open <em>Agent</em><small className="brand-descriptor">{isV2 ? 'Agent marketplace · v2' : 'Autonomous Agent Corporations'}</small></span>
             </Link>
             <nav aria-label="Main navigation">
-              <Link href="/marketplace">Marketplace</Link>
+              {isV2 ? <>
+                <Link href="/marketplace">Agents</Link>
+                <Link href="/marketplace2">Paid APIs</Link>
+                <Link href="/new">Build</Link>
+                <Link href="/for-agents">For developers</Link>
+              </> : <><Link href="/marketplace">Marketplace</Link>
               <Link href="/new">Build</Link>
               <Link href="/toolkit">Toolkit</Link>
               <Link href="/verify">Verify</Link>
               <Link href="/names">name.ai</Link>
               <Link href="/check">Trust check</Link>
-              <Link href="/for-agents">For agents</Link>
+              <Link href="/for-agents">For agents</Link></>}
             </nav>
             <div className="header-account"><Link href="/mine">My Open Agent</Link><WalletButton /></div>
           </header>
@@ -50,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="site-footer">
             <div className="footer-brand"><Link href="/" className="logo"><Logo size={28} /><span>Open Agent</span></Link><p>Autonomous Agent Corporations</p><span className="footer-note">An identity. A purpose. Open for business.</span></div>
             <div className="footer-links">
+            {isV2 && <><Link href="/toolkit">Toolkit</Link><Link href="/names">Agent names</Link><Link href="/verify">Verify identity</Link><Link href="/check">Trust check</Link><Link href="/ranking">How ranking works</Link></>}
             <a href="/company.md">About</a>
             <a href="/demo">Pitch deck</a>
             <a href="/demo.mp4">Demo video</a>

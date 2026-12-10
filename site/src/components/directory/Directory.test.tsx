@@ -19,19 +19,19 @@ describe('marketplace directory', () => {
   it('renders a task search without the full directory and links to name search', () => {
     const html = renderToStaticMarkup(<Directory data={empty} query={parseDirectoryQuery({})} variant="marketplace" findState={parseFindState({ task: 'BNB price' })} />)
     expect(html).toContain('value="BNB price"')
-    expect(html).toContain('/marketplace?q=BNB%20price#all')
+    expect(html).toContain('/marketplace?view=all&amp;q=BNB%20price')
     expect(html).not.toContain('id="all"')
     expect(html).not.toContain('<table')
     expect(html).toContain('role="status"')
   })
-  it('keeps the task bar empty for the existing name search and shows its clear chip', () => {
+  it('keeps legacy name searches in all-agents mode and shows the query in the search bar', () => {
     const html = renderToStaticMarkup(<Directory data={empty} query={parseDirectoryQuery({ q: 'Research' })} variant="marketplace" />)
-    expect(html.match(/<input\b[^>]*>/)?.[0]).toContain('value=""')
+    expect(html.match(/<input\b[^>]*>/)?.[0]).toContain('value="Research"')
     expect(html).toContain('Clear search')
     expect(html).toContain('id="all"')
     expect(html).not.toContain('Callable resources')
   })
-  it('renders a dedicated search and directory while preserving the default home hero', () => {
+  it('separates callable search from the full directory while preserving the home hero', () => {
     const data: DirectoryPage = {
       status: 'ok',
       rows: [
@@ -45,7 +45,7 @@ describe('marketplace directory', () => {
     const query = parseDirectoryQuery({})
     const html = renderToStaticMarkup(<Directory data={data} query={query} variant="marketplace" />)
 
-    expect(html).toContain('<h1>The marketplace</h1>')
+    expect(html).toContain('<h1>Find an agent for the job.</h1>')
     const form = html.match(/<form\b[^>]*>/)?.[0]
     expect(form).toContain('action="/marketplace"')
     expect(form).toContain('method="get"')
@@ -53,10 +53,16 @@ describe('marketplace directory', () => {
     expect(input).toContain('aria-label="Search the marketplace"')
     expect(input).toContain('name="task"')
     expect(input).toContain('type="search"')
-    expect(html).toContain('What do you need done? For example: current BNB price')
-    expect(html).toContain('href="/agent/1"')
-    expect(html).toContain('href="/agent/2"')
-    expect(html).toContain('<b>2</b> corporations')
+    expect(html).toContain('What do you need done? Try “current BNB price”')
+    expect(html).toContain('aria-label="Callable resources"')
+    expect(html).not.toContain('<table')
+    const directory = renderToStaticMarkup(<Directory data={data} query={query} variant="marketplace" browseMode="all" />)
+    expect(directory).toContain('href="/agent/1"')
+    expect(directory).toContain('href="/agent/2"')
+    expect(directory).toContain('<b>2</b> agents')
+    expect(directory).toContain('name="view" value="all"')
+    expect(directory).not.toContain('aria-label="Callable resources"')
+    expect(directory).not.toContain('aria-label="Resource filters"')
     expect(html).not.toContain('Build Your Agent Corp')
     expect(html).not.toContain('corporation-diagram')
     expect(html).not.toContain('Open Agent activity')
