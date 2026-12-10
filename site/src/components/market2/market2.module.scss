@@ -256,6 +256,7 @@
   .params > div { grid-template-columns: 120px 1fr; gap: 16px; }
 }
 @media (max-width: 480px) {
+  .endpointRail { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .heading { margin-block: 26px 20px; }
   .heading h1 { font-size: 32px; }
   .heading > p:last-child { font-size: 14px; }

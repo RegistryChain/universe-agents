@@ -80,11 +80,15 @@ export function CallForm({ resource, tools }: { resource: Resource; tools: Tool[
     if (name === selected) return
     setSelected(name); setValues(Object.create(null)); setJson('{}'); setEditJson(false); setErrors({}); setAnswer(undefined); setError(''); setTab('request')
   }
+  function activateTab(value: 'request' | 'response') {
+    setTab(value)
+    document.getElementById(`${uid}-${value}-tab`)?.focus()
+  }
   function switchTab(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
     const next = event.key === 'Home' ? 'request' : event.key === 'End' ? 'response' : tab === 'request' ? 'response' : 'request'
-    setTab(next); document.getElementById(`${uid}-${next}-tab`)?.focus()
+    activateTab(next)
   }
   const fields = schemaFields(tool?.inputSchema)
   const jsonMode = editJson || fields === null
@@ -99,7 +103,7 @@ export function CallForm({ resource, tools }: { resource: Resource; tools: Tool[
     setErrors(problems)
     if (Object.keys(problems).length || !plainObject(args)) return
     setPending(true)
-    setTab('response')
+    activateTab('response')
     setError('')
     setAnswer(undefined)
     const active = new AbortController()
@@ -171,7 +175,7 @@ export function CallForm({ resource, tools }: { resource: Resource; tools: Tool[
         </form>
       </div>
       <div id={`${uid}-response-panel`} role="tabpanel" aria-labelledby={`${uid}-response-tab`} hidden={tab !== 'response'} className={styles.responsePane}>
-        {pending ? <div className={styles.responseEmpty} role="status"><strong>Running {tool.name}…</strong><p>Waiting for {resource.name}. This can take up to 25 seconds.</p></div> : error ? <div className={styles.responseEmpty}><p role="alert">{error}</p><button type="button" className="btn btn-ghost" onClick={() => setTab('request')}>Back to request</button></div> : answer ? <CallResult answer={answer} resource={resource} /> : <div className={styles.responseEmpty}><strong>Your response will appear here</strong><p>Choose a tool, fill in its inputs, and run the request.</p><button type="button" className="btn btn-ghost" onClick={() => setTab('request')}>Set up request</button></div>}
+        {pending ? <div className={styles.responseEmpty} role="status"><strong>Running {tool.name}…</strong><p>Waiting for {resource.name}. This can take up to 25 seconds.</p></div> : error ? <div className={styles.responseEmpty}><p role="alert">{error}</p><button type="button" className="btn btn-ghost" onClick={() => activateTab('request')}>Back to request</button></div> : answer ? <CallResult answer={answer} resource={resource} /> : <div className={styles.responseEmpty}><strong>Your response will appear here</strong><p>Choose a tool, fill in its inputs, and run the request.</p><button type="button" className="btn btn-ghost" onClick={() => activateTab('request')}>Set up request</button></div>}
       </div>
     </section>
   </div>

@@ -236,6 +236,14 @@ it('does not invent an endpoint workspace for an empty service', () => {
   expect(html).not.toContain('role="tablist"')
   expect(html).not.toContain('>Check now<')
 })
+it('restores a saved live check instead of falling back to stale catalogue verification', () => {
+  const savedAnswer = { url: endpoint.url, method: endpoint.method, verification: { ...endpoint.verification, status: 'changed' as const, options: [{ ...endpoint.options[0], amount: '0.123' }] }, raw: 'Fresh payment demand' }
+  const html = render(<EndpointCard endpoint={endpoint} serviceId={service.id} savedAnswer={savedAnswer} />)
+  expect(html).toContain('It asks now:')
+  expect(html).toContain('0.123')
+  expect(html).toContain('Fresh payment demand')
+  expect(html).toContain('aria-label="Result available"')
+})
 it('formats a JSON payment demand for readable inspection without interpreting its contents', () => {
   const html = render(<CheckResult answer={{ url: endpoint.url, method: endpoint.method, verification: endpoint.verification, raw: '{"price":1,"description":"<script>bad()</script>"}' }} />)
   expect(html).toContain('\n  &quot;price&quot;: 1,\n')

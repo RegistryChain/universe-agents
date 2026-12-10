@@ -199,6 +199,7 @@
   .toolRail { padding: 12px 16px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
   .toolRailHeading { display: none; }
   .toolSearch { margin-bottom: 8px; }
+  .toolSearch input, .requestFields .field input, .requestFields .field select, .requestFields .field textarea { font-size: 16px !important; }
   .toolChoices { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
   .toolChoices > button { width: auto; max-width: 220px; padding: 9px 12px; }
   .toolChoices strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

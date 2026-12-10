@@ -25,13 +25,14 @@ export function Payees({ payTo }: { payTo: PayTo[] }) {
     </div>)}
   </section>
 }
-export function EndpointCard({ endpoint, serviceId }: { endpoint: PaidEndpoint; serviceId: string }) {
+export function EndpointCard({ endpoint, serviceId, savedAnswer, onVerified }: { endpoint: PaidEndpoint; serviceId: string; savedAnswer?: VerifyAnswer; onVerified?: (answer: VerifyAnswer) => void }) {
   const panelId = useId()
   const [activeTab, setActiveTab] = useState('request')
   const [answer, setAnswer] = useState<VerifyAnswer>()
+  const currentAnswer = savedAnswer ?? answer
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const verification = answer?.verification ?? endpoint.verification
+  const verification = currentAnswer?.verification ?? endpoint.verification
   const listedOption = endpoint.options.find(option => option.amount !== null)
   const tabs = [{ id: 'request', label: 'Request' }, { id: 'payment', label: 'Payment' }, { id: 'check', label: 'Live check' }]
   return <section className={styles.endpointWorkspace} aria-label={`${endpoint.method} ${endpointPath(endpoint.url)} workspace`}>
@@ -40,10 +41,11 @@ export function EndpointCard({ endpoint, serviceId }: { endpoint: PaidEndpoint; 
       <p className={styles.workspaceDescription}>{endpoint.description || 'View request details and payment options.'}</p>
       <div className={styles.workspaceMeta}><div><span className={styles.cellNote}>Listed price per call</span><span className={styles.price}>{listedOption ? `${listedOption.amount} ${listedOption.symbol ?? listedOption.asset}` : 'Price not readable'}</span></div><button className="btn btn-ghost" type="button" disabled={busy} onClick={async () => {
         if (busy) return
-        setActiveTab('check'); setBusy(true); setError('')
+        setActiveTab('check'); document.getElementById(`${panelId}-check-tab`)?.focus(); setBusy(true); setError('')
         try {
           const response = await fetch('/api/x402/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: serviceId, endpoint: endpoint.id }) })
-          setAnswer(await readResponse<VerifyAnswer>(response))
+          const result = await readResponse<VerifyAnswer>(response)
+          setAnswer(result); onVerified?.(result)
         } catch (error) { setError(errorMessage(error)) } finally { setBusy(false) }
       }}>{busy ? 'Checking…' : 'Check now'}</button></div>
     </header>
@@ -52,7 +54,7 @@ export function EndpointCard({ endpoint, serviceId }: { endpoint: PaidEndpoint; 
       if (next < 0) return
       event.preventDefault(); setActiveTab(tabs[next].id)
       event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
-    }}>{tab.label}{tab.id === 'check' && answer && <span className={styles.resultDot} aria-label="Result available" />}</button>)}</div>
+    }}>{tab.label}{tab.id === 'check' && currentAnswer && <span className={styles.resultDot} aria-label="Result available" />}</button>)}</div>
     <div className={styles.workspacePanel} role="tabpanel" id={`${panelId}-request`} aria-labelledby={`${panelId}-request-tab`} hidden={activeTab !== 'request'} tabIndex={0}>
       <h3>Request URL</h3><div className={styles.requestUrl}><CopyText text={endpoint.url} /></div>
       <h3>Parameters</h3>
@@ -71,7 +73,7 @@ export function EndpointCard({ endpoint, serviceId }: { endpoint: PaidEndpoint; 
       <p className={styles.cellNote}>Checks the payment demand without spending funds. A live check is not a completed paid call.</p>
       {busy && <p role="status">Checking the endpoint without paying…</p>}
       {error && <Failure error={error} />}
-      {answer ? <CheckResult answer={answer} /> : <><VerificationStatus verification={verification} /><p className={styles.cellNote}>Use Check now to inspect the current payment demand.</p></>}
+      {currentAnswer ? <CheckResult answer={currentAnswer} /> : <><VerificationStatus verification={verification} /><p className={styles.cellNote}>Use Check now to inspect the current payment demand.</p></>}
       {endpoint.usage.calls30d != null && endpoint.usage.payers30d != null ? <p className={styles.cellNote}>{count(endpoint.usage.calls30d)} calls and {count(endpoint.usage.payers30d)} payers in 30 days</p> : endpoint.usage.calls30d != null ? <p className={styles.cellNote}>{count(endpoint.usage.calls30d)} calls in 30 days</p> : endpoint.usage.payers30d != null ? <p className={styles.cellNote}>{count(endpoint.usage.payers30d)} payers in 30 days</p> : null}
     </div>
   </section>
@@ -80,6 +82,7 @@ export function EndpointList({ endpoints, serviceId }: { endpoints: PaidEndpoint
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(20)
   const [selectedId, setSelectedId] = useState(endpoints[0]?.id ?? '')
+  const [checks, setChecks] = useState<Record<string, VerifyAnswer>>({})
   const workspaceId = useId()
   const normalized = query.trim().toLowerCase()
   const matches = normalized ? endpoints.filter(endpoint => `${endpoint.method} ${endpoint.url} ${endpoint.description}`.toLowerCase().includes(normalized)) : endpoints
@@ -91,11 +94,11 @@ export function EndpointList({ endpoints, serviceId }: { endpoints: PaidEndpoint
       <div className={styles.endpointChoices}>{matches.slice(0, shown).map(endpoint => <button className={styles.endpointChoice} type="button" key={endpoint.id} aria-pressed={endpoint.id === selected?.id} aria-controls={workspaceId} onClick={() => setSelectedId(endpoint.id)}>
         <span className={styles.endpointChoiceTitle}><span className={styles.method}>{endpoint.method}</span><span className={styles.endpointPath} title={endpointPath(endpoint.url)}>{endpointPath(endpoint.url)}</span></span>
         <span className={styles.endpointChoiceDescription}>{endpoint.description || 'View request details'}</span>
-        <span className={styles.cellNote}>{statusLabel(endpoint.verification.status)}</span>
+        <span className={styles.cellNote}>{statusLabel(checks[endpoint.id]?.verification.status ?? endpoint.verification.status)}</span>
       </button>)}
       {matches.length > shown && <button type="button" className={styles.moreEndpoints} onClick={() => setShown(value => value + 20)}>Show more endpoints ({count(matches.length - shown)} remaining)</button>}</div>
     </aside>
-    <div id={workspaceId} className={styles.selectedEndpoint}>{selected ? <EndpointCard key={selected.id} endpoint={selected} serviceId={serviceId} /> : <p className="notice">{endpoints.length ? 'No endpoints match this search.' : 'No endpoints are listed.'}</p>}</div>
+    <div id={workspaceId} className={styles.selectedEndpoint}>{selected ? <EndpointCard key={selected.id} endpoint={selected} serviceId={serviceId} savedAnswer={checks[selected.id]} onVerified={answer => setChecks(previous => ({ ...previous, [selected.id]: answer }))} /> : <p className="notice">{endpoints.length ? 'No endpoints match this search.' : 'No endpoints are listed.'}</p>}</div>
   </div>
 }
 export function DetailContent({ data }: { data: ServiceAnswer }) {
